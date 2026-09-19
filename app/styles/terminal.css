@@ -1,0 +1,429 @@
+/* =============================================================================
+   CHOSEN — terminal layer: the private intelligence surface.
+
+   Same tokens, true-black ground (set by [data-surface="terminal"] in tokens.css). This surface
+   reads as operational rather than published: a rail, lifted panels, quiet labels, and figures
+   that sit close enough together that a whole account fits on one screen.
+
+   The structure used to be drawn in hairlines — a box around every panel, a rule under every
+   head, a grid painted on the scorecard. It is now carried by surface and space: the rail is a
+   different surface from the main column, a panel is a lifted rounded plate, and the only rules
+   left are the two sticky edges, which a gap cannot stand in for.
+   ============================================================================= */
+
+.term {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-block-size: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* -----------------------------------------------------------------------------
+   Rail
+   -------------------------------------------------------------------------- */
+
+/* The rail is its own surface, which is what separates it from the main column — a full-height
+   sunken plane beside a black one needs no line down its edge. */
+.term__rail {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  block-size: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-4);
+  background: var(--bg-sunken);
+  overflow-y: auto;
+}
+
+.term__account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.term__account b {
+  font-size: var(--step-1);
+  font-weight: 650;
+  letter-spacing: var(--tracking-tight);
+}
+
+.term__account span {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+}
+
+.rail-group {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.rail-group__label {
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg-subtle);
+  margin-block-end: var(--space-2);
+  margin-block-start: 0;
+}
+
+.rail-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--step--1);
+  color: var(--fg-muted);
+  transition:
+    background var(--dur-control) var(--ease-out),
+    color var(--dur-control) var(--ease-out);
+}
+
+/* The rail is sunken, so a hover has to lift. It used to drop to --bg-alt, which on this ground
+   is darker than the rail itself and read as the row switching off under the pointer. */
+.rail-link:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+/* Selection is a filled rounded plate with full-contrast type, which is what an Apple sidebar does
+   and what this already did — checked against the convention and left alone. The inset accent bar
+   it carried before that was a rule, and against a rounded row it drew as a crescent.
+
+   The weight is doing real work: the plate is also what a row takes under the pointer, and these
+   are the only two greys the rail has, so the persistent state has to say something the transient
+   one does not. */
+.rail-link[aria-current="page"] {
+  background: var(--bg-hover);
+  color: var(--fg);
+  font-weight: 590;
+}
+
+/* --fg-subtle is legal on the rail's own surface (4.65:1) but not on the --bg-hover plate every one
+   of these rows fills with when selected or hovered (4.26:1), so the note sits one step up and
+   reads in all three states. The selected row's note used to turn blue on top of that: a coloured
+   badge inside the navigation, in the one place a reader is already being told where they are by
+   the plate under it. The count is secondary information on every row, selected or not. */
+.rail-link em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-muted);
+}
+
+/* -----------------------------------------------------------------------------
+   Main
+   -------------------------------------------------------------------------- */
+
+.term__main {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.term__bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  /* Kept: the body scrolls underneath this bar and both are the same black, so the edge is the
+     only thing keeping a passing figure from running into the run id. */
+  border-block-end: 1px solid var(--hairline);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+}
+
+.term__bar b {
+  font-weight: 400;
+  color: var(--fg);
+}
+
+.term__body {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-5) var(--space-9);
+}
+
+/* -----------------------------------------------------------------------------
+   Panels
+   -------------------------------------------------------------------------- */
+
+/* A lifted, rounded plate. The box it used to be drawn in said nothing the lift does not. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  min-inline-size: 0;
+}
+
+.panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Sized to the 17px body it heads: at 13px it was smaller than the text underneath it, which is
+   an inversion no amount of weight fixes. This is also the dashboard's h1, in the term bar. */
+.panel__title {
+  /* Named explicitly because this class is also the dashboard's h1, and the term bar around it is
+     set in mono — a page title should not change typeface with its container. */
+  font-family: var(--font-sans);
+  font-size: var(--step-0);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+}
+
+.panel__meta {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+}
+
+.panel--wide {
+  grid-column: 1 / -1;
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+/* -----------------------------------------------------------------------------
+   Scorecard
+   -------------------------------------------------------------------------- */
+
+/*
+ * Six figures, set as figures: a label, a number and a note, spaced far enough apart that nothing
+ * has to be fenced off from its neighbour. There is no surface and no rule here, which is also
+ * what makes it safe in both of its homes — on the black body of the overview, where it is the
+ * first thing anyone sees, and nested inside a panel on the loss breakdown, where a raised plate
+ * would have vanished into the plate it sits on. The old grid painted its rules on the cells
+ * because painting them on a gap left the empty tail of an incomplete last row reading as an
+ * orphaned block; with nothing painted at all, that failure has nowhere to happen.
+ */
+.score {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-6) var(--space-5);
+  padding-block: var(--space-2);
+}
+
+.score__cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+/* Also used on its own as a small heading over a list (the calibration panel), so it carries
+   enough weight to lead one and enough restraint not to compete with the figure below it. */
+.score__label {
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg-muted);
+}
+
+.score__value {
+  font-family: var(--font-serif);
+  font-size: var(--step-3);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: var(--leading-display);
+}
+
+.score__note {
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+}
+
+/* -----------------------------------------------------------------------------
+   Alerts
+   -------------------------------------------------------------------------- */
+
+/* Alerts are the panel's flex children, so the panel's own gap already spaces them; the rule
+   between them was a table row separator on a list that is not a table. */
+.alert {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: start;
+  padding-block: var(--space-3);
+}
+
+.alert__sev {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  margin-block-start: 0.4rem;
+  background: var(--fg-subtle);
+}
+
+.alert[data-sev="high"] .alert__sev {
+  background: var(--down);
+}
+
+/* Kept blue. This is the one dot in the two files that is not decoration: it is the middle rung of
+   a severity scale — red, blue, grey — inside a data panel, where --mark still means "a measured
+   quantity worth looking at", not "you can act on this". The dot is aria-hidden and the row states
+   what moved and by how much in its own words, so the colour is a way to scan the list rather than
+   the only thing carrying the severity. */
+.alert[data-sev="mark"] .alert__sev {
+  background: var(--mark);
+}
+
+.alert__title {
+  font-weight: 650;
+  font-size: var(--step-0);
+}
+
+.alert__detail {
+  margin-block-start: var(--space-1);
+  font-size: var(--step--1);
+  color: var(--fg-muted);
+}
+
+/* A hypothesis is labelled as a hypothesis. The alert never asserts a cause — it is set apart as
+   a small well inside the panel rather than by a quote bar down its side. */
+.alert__hypothesis {
+  margin-block-start: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  font-size: var(--step--1);
+  color: var(--fg-subtle);
+}
+
+.alert__hypothesis b {
+  display: block;
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg-muted);
+}
+
+/* -----------------------------------------------------------------------------
+   Experiments
+   -------------------------------------------------------------------------- */
+
+.experiment {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.experiment__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: 0;
+}
+
+.experiment__state[data-state="registered"] {
+  color: var(--fg-subtle);
+}
+
+/* Running is blue, the way a system says in progress — a status word in a panel, not a control.
+   The three states read as a scale with green at the end of it, and each one carries its label. */
+.experiment__state[data-state="running"] {
+  color: var(--mark);
+}
+
+.experiment__state[data-state="complete"] {
+  color: var(--up);
+}
+
+/* A well nested inside a panel, so its corners are tighter than the plate holding it. */
+.prereg {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--step--1);
+  padding: var(--space-4);
+  background: var(--bg-sunken);
+  border-radius: var(--radius-sm);
+}
+
+.prereg dt {
+  font-size: var(--step--1);
+  letter-spacing: 0;
+  color: var(--fg-subtle);
+}
+
+.prereg dd {
+  color: var(--fg-muted);
+}
+
+/* -----------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+/* Six across only while six will fit. Below that the scorecard steps to three and then two,
+   rather than letting auto-fit strand a single figure on a row of its own. */
+@media (max-width: 78rem) {
+  .score {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 62rem) {
+  .term {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .term__rail {
+    position: static;
+    block-size: auto;
+  }
+
+  .panel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The rail costs the main column 15rem before a single panel is drawn, so a two-up panel grid is
+   already cramped at laptop widths — a chart in a half-panel had about 59px of bar left. Panels go
+   full width well before the rail does. */
+@media (max-width: 78rem) {
+  .panel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .score {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .prereg {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1) 0;
+  }
+
+  .prereg dd {
+    margin-block-end: var(--space-2);
+  }
+}

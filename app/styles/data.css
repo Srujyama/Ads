@@ -1,0 +1,1145 @@
+/* =============================================================================
+   CHOSEN — data layer: tables, metrics, figures, chips, charts.
+
+   Space carries the structure. A rule survives here only where it is doing work that a gap or a
+   lift to --bg-raised cannot do: the rows of a table, the boundary a row scrolls under, the
+   endpoints of an interval. Numbers stay serif and tabular, provenance stays mono.
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   Data table
+   -------------------------------------------------------------------------- */
+
+.dt {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.dt caption {
+  text-align: left;
+  padding-block-end: var(--space-4);
+  color: var(--fg-muted);
+  font-size: var(--step--1);
+}
+
+.dt thead th {
+  position: sticky;
+  /* Offset by the masthead, which is itself sticky — otherwise the column headers park underneath
+     it and read as a rendering bug. */
+  top: var(--masthead-h);
+  z-index: 1;
+  background: var(--bg);
+  padding: var(--space-3) var(--space-3);
+  /* The one rule the head keeps: it is the line the rows scroll under, and it has to stay visible
+     while a row is passing beneath it, which four sRGB points of surface change would not be. */
+  border-block-end: 1px solid var(--hairline-strong);
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg-subtle);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dt thead th:first-child {
+  text-align: left;
+}
+
+.dt tbody td {
+  padding: var(--space-4) var(--space-3);
+  border-block-end: 1px solid var(--hairline);
+  text-align: right;
+  vertical-align: middle;
+}
+
+.dt tbody td:first-child {
+  text-align: left;
+}
+
+.dt tbody tr {
+  transition: background var(--dur-hover) var(--ease-out);
+}
+
+/* --fg-subtle is 4.65:1 on --bg-raised and 5.15:1 on the page, but only 4.26:1 on --bg-hover — and
+   a row is full of it: the rank, the sub-label, the caveat under a delta, the interval. The hovered
+   surface re-points the token rather than every component in the row having to know it is hovered. */
+.dt tbody tr:hover {
+  background: var(--bg-hover);
+  --fg-subtle: var(--fg-muted);
+}
+
+.dt--roomy tbody td {
+  padding-block: var(--space-5);
+}
+
+/* A row that links through to a record. The anchor fills the first cell so the whole name is the
+   target, which keeps the table keyboard-navigable without wrapping rows in anchors. */
+.dt__link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  font-size: var(--step-2);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+}
+
+.dt__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.dt__rank {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--fg-subtle);
+  font-weight: 400;
+}
+
+.dt__share {
+  font-family: var(--font-serif);
+  font-size: var(--step-2);
+  letter-spacing: var(--tracking-display);
+}
+
+.dt__sub {
+  display: block;
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+  font-family: var(--font-mono);
+  margin-block-start: 2px;
+}
+
+/* Adjacent ranks whose intervals overlap are joined by a bracket and annotated. The leaderboard
+   has to be able to say "these two are not separable" or it is not a measurement. */
+.dt__tie td {
+  border-block-end-color: transparent;
+}
+
+.dt__tienote td {
+  padding-block: var(--space-2) var(--space-4);
+  border-block-end: 1px solid var(--hairline);
+  text-align: left;
+  font-size: var(--step--1);
+  color: var(--fg-subtle);
+  font-family: var(--font-mono);
+}
+
+.dt__tienote span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dt__tienote span::before {
+  content: "";
+  inline-size: 1.5rem;
+  block-size: 1px;
+  background: var(--hairline-strong);
+}
+
+/* -----------------------------------------------------------------------------
+   Metric cells
+   -------------------------------------------------------------------------- */
+
+/* This was a ruled grid: a rule over the set, a rule under every cell, a divider between each pair.
+   The gutter between two metrics was already 3rem of air, so every one of those rules was
+   separating something that space had separated first. */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  column-gap: var(--space-7);
+}
+
+/* No inline padding at all: the column gap is the gutter now, which is also what lets the narrow
+   breakpoints collapse the set to two columns and then one without anything to unpick. */
+.metric {
+  padding-block: var(--space-6);
+}
+
+.metric__label {
+  display: block;
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg-subtle);
+}
+
+.metric__value {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: var(--step-4);
+  font-weight: 400;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.15;
+  margin-block: var(--space-2) var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.metric__note {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--fg-muted);
+}
+
+.metric__interval {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+  margin-block-start: var(--space-2);
+}
+
+/* -----------------------------------------------------------------------------
+   Deltas and flags
+   -------------------------------------------------------------------------- */
+
+.delta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.delta--up {
+  color: var(--up);
+}
+
+.delta--down {
+  color: var(--down);
+}
+
+.delta--flat {
+  color: var(--fg-subtle);
+}
+
+.delta__main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25em;
+  white-space: nowrap;
+}
+
+/* Inside a dense table the caveat sits under the figure rather than beside it. Run inline it is the
+   widest cell on the row and pushes the last column off the frame entirely. */
+.dt .delta {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+
+.dt .delta__note {
+  white-space: normal;
+  text-align: right;
+}
+
+/* Direction is never carried by colour alone: the arrow and the sign both encode it. */
+.delta__arrow {
+  font-size: 0.85em;
+}
+
+.delta__note {
+  font-weight: 400;
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+  font-family: var(--font-mono);
+}
+
+/* The flag is the one badge that keeps its outline. Four variants encode state in the border and
+   nothing else — three colours and a dash, so the state survives without colour — and a filled
+   equivalent would need a second accent to say them. */
+.flag {
+  display: inline-block;
+  padding: 0.15em 0.45em;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.flag--sig {
+  border-color: var(--fg);
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.flag--watch {
+  border-style: dashed;
+}
+
+.flag--invalid {
+  border-color: var(--down);
+  color: var(--down);
+}
+
+.flag--hedged {
+  border-color: var(--fg-subtle);
+  color: var(--fg-subtle);
+}
+
+/* Blue fills a control now, so a filled blue pill reads as a button — and every use of this is a
+   static <span>: "wins", "this assistant", "Demo · example data". It marks the way the rest of the
+   family marks, in the border and the ink, which is also what keeps it a badge standing next to a
+   real one. */
+.flag--mark {
+  border-color: var(--mark);
+  color: var(--mark);
+  font-weight: 700;
+}
+
+/*
+ * A `.flag` is a badge at the caption size, which is fine when it is only a label. Several surfaces
+ * use it as a filter control, and three of them disagreed about the size — 44px, 40px, and an unset
+ * ~18px where it is the page's primary control. Anchors and buttons get the touch target; static
+ * badges stay compact.
+ */
+a.flag,
+button.flag {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.9em;
+  /* At a control's height a tag radius reads as a chipped corner, and a control is a pill. */
+  border-radius: var(--radius-pill);
+  transition: background var(--dur-hover) var(--ease-out);
+}
+
+/* Every variant is an outline now, so they all take the same pointer surface — the mark no longer
+   needs an exception for a fill it does not have. The hedged variant's ink and border are
+   --fg-subtle, which is below the contrast floor on --bg-hover, so the hovered control re-points
+   it the same way a hovered table row does. */
+a.flag:hover,
+button.flag:hover {
+  background: var(--bg-hover);
+  --fg-subtle: var(--fg-muted);
+}
+
+/* -----------------------------------------------------------------------------
+   Chips
+   -------------------------------------------------------------------------- */
+
+/* A chip renders on the page ground and also inside a --bg-raised record, so a fill would vanish
+   on one of the two. The hairline is the only treatment that reads on both. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0.55em 0.2em 0.4em;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+  font-size: var(--step--1);
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.chip::before {
+  content: "";
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border-radius: 50%;
+  background: var(--chip-color, var(--fg-subtle));
+  flex: none;
+}
+
+.chip--plain::before {
+  display: none;
+}
+
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* -----------------------------------------------------------------------------
+   Reason codes and constraint checks
+   -------------------------------------------------------------------------- */
+
+.reason {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45em;
+  font-size: var(--step--1);
+}
+
+.reason__owner {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+  letter-spacing: 0;
+}
+
+/* The separators between rows stay — they are doing the same job as a table's — but the lid over
+   the first row and the rule under the last one were the edges of a printed box. */
+.checks {
+  display: grid;
+  gap: 0;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--hairline);
+  font-size: var(--step--1);
+}
+
+.check:last-child {
+  border-block-end: 0;
+}
+
+.check__mark {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.check--pass .check__mark {
+  color: var(--up);
+}
+
+.check--fail .check__mark {
+  color: var(--down);
+}
+
+.check--fail {
+  color: var(--down);
+}
+
+.check__code {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+}
+
+/* -----------------------------------------------------------------------------
+   Charts. Every chart is server-rendered SVG; these rules only handle sizing,
+   the draw-in animation, and the caption contract.
+   -------------------------------------------------------------------------- */
+
+.chart {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.chart__frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.chart__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.chart__title {
+  font-size: var(--step-0);
+  font-weight: 590;
+  letter-spacing: 0;
+}
+
+/* The caption contract: n, interval and method version accompany every published figure. */
+.chart__caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--fg-subtle);
+}
+
+.chart__caption b {
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+
+/* SVG element roles. A set of bars is grey and exactly one of them is blue. --fg is far brighter
+   than --mark on a black ground, so a figure of white bars with one blue one leaves the marked bar
+   the quietest thing in it — the opposite of a mark. This is the same contract as .bar-fill further
+   down, which is the HTML twin of these. */
+.c-bar {
+  fill: var(--hairline-strong);
+}
+
+.c-bar--mark {
+  fill: var(--mark);
+}
+
+/* Pushed further back still: a bar that is context for the reading rather than a reading. */
+.c-bar--muted {
+  fill: var(--hairline);
+}
+
+.c-interval {
+  stroke: var(--fg);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.c-band {
+  fill: var(--fg);
+  opacity: 0.12;
+}
+
+.c-line {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.c-line--mark {
+  stroke: var(--mark);
+}
+
+.c-grid {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+
+.c-axis {
+  fill: var(--fg-subtle);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+/* The last point of a series — the reading the printed figure beside it is pinned to — so it stays
+   marked. The ring is the ground rather than the ink: a white halo is brighter than the blue it
+   surrounds, which made the mark read as a hole in the line instead of the point of it. */
+.c-dot {
+  fill: var(--mark);
+  stroke: var(--bg);
+  stroke-width: 1;
+}
+
+.c-label {
+  fill: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.c-value {
+  fill: var(--fg);
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* `both` rather than `forwards` was hiding these permanently: an engine can report support for
+   `animation-timeline: view()` through @supports and still never advance the timeline, and the
+   backwards fill then pins the element to the 0% keyframe for good. Verified — every share bar on
+   the dashboard rendered as an empty track. `forwards` behaves identically where the timeline does
+   run (the before-phase is off-screen, below `entry`), and leaves the element simply visible where
+   it does not. This is the rule the comment above already claimed to follow. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .c-draw {
+      transform-box: fill-box;
+      transform-origin: left center;
+      animation: draw-x var(--dur-draw) var(--ease-out) forwards;
+      animation-timeline: view();
+      animation-range: entry 10% cover 30%;
+    }
+  }
+}
+
+@keyframes draw-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   Heatmap matrix
+   -------------------------------------------------------------------------- */
+
+.matrix {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--step--1);
+}
+
+.matrix th {
+  padding: var(--space-2);
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg-subtle);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.matrix thead th {
+  border-block-end: 1px solid var(--hairline-strong);
+}
+
+.matrix tbody th {
+  text-align: left;
+  color: var(--fg);
+}
+
+/* The row rule stays. A heat cell at --heat 0 is transparent, so on a black ground whole rows of a
+   sparse matrix would have nothing at all to sit on and the row label would float free of its
+   numbers. This is a table, and it separates the way the other tables do. */
+.matrix td {
+  padding: var(--space-3) var(--space-2);
+  text-align: right;
+  border-block-end: 1px solid var(--hairline);
+  /* --heat is set inline per cell, 0..1. The ramp stops at 70% of --mark rather than reaching it:
+     the number is printed in every cell, so this is a surface carrying text first and a heat
+     reading second, and at full strength the hottest cell leaves --fg at 3.1:1. At 70% it is 4.6:1
+     over either ground the matrix sits on. The scale is compressed, not re-ordered. */
+  background: color-mix(in oklch, var(--mark) calc(var(--heat, 0) * 70%), transparent);
+}
+
+.matrix td[data-self="true"] {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 3px,
+    var(--hairline) 3px,
+    var(--hairline) 4px
+  );
+  color: var(--fg-subtle);
+}
+
+/* -----------------------------------------------------------------------------
+   Provenance stamp
+   -------------------------------------------------------------------------- */
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.35em 0.75em;
+  border-radius: var(--radius-xs);
+  background: var(--bg-raised);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: 0;
+  color: var(--fg-muted);
+}
+
+/* The dot is a bullet, not a measurement. The stamp exists to say the figures beside it are
+   illustrative, so wearing the colour that means "this is the measured quantity" said the reverse
+   of what it is for. */
+.stamp::before {
+  content: "";
+  inline-size: 0.45em;
+  block-size: 0.45em;
+  border-radius: 50%;
+  background: var(--fg-subtle);
+  flex: none;
+}
+
+/* A full-width band rather than a tag, so it takes the panel radius rather than the chip one. */
+.stamp--block {
+  display: flex;
+  justify-content: space-between;
+  inline-size: 100%;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius);
+}
+
+/* -----------------------------------------------------------------------------
+   Bar figures.
+
+   These are HTML rather than SVG on purpose: text inside a stretched <svg> scales with the
+   viewBox and goes soft, and an HTML bar is natively readable by a screen reader. SVG is reserved
+   for genuinely path-based figures (sparklines, interval series).
+   -------------------------------------------------------------------------- */
+
+.bars {
+  display: grid;
+  gap: var(--bars-gap, var(--space-3));
+  container-type: inline-size;
+  container-name: bars;
+}
+
+/* The bar must never be the track that loses. Below these widths the label and the value give
+   their space back to it, and below the second one the label takes its own line. */
+@container bars (max-width: 26rem) {
+  .bar-row {
+    --bar-label: 5.5rem;
+    --bar-value: 3.5rem;
+    gap: var(--space-3);
+  }
+}
+
+@container bars (max-width: 17rem) {
+  .bar-row {
+    grid-template-columns: minmax(0, 1fr) var(--bar-value, 3.5rem);
+  }
+
+  .bar-row__label {
+    grid-column: 1 / -1;
+  }
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: var(--bar-label, 7rem) minmax(0, 1fr) var(--bar-value, 4.5rem);
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.bar-row__label {
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-row__label a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The rule under the track was a printed baseline. The track is the baseline. */
+.bar-track {
+  position: relative;
+  block-size: var(--bar-height, 1.5rem);
+  border-radius: var(--radius-pill);
+  background: var(--bg-sunken);
+}
+
+.bar-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--v);
+  border-radius: var(--radius-pill);
+  background: var(--hairline-strong);
+}
+
+.bar-fill[data-mark="true"] {
+  background: var(--mark);
+}
+
+/* `both` rather than `forwards` was hiding these permanently: an engine can report support for
+   `animation-timeline: view()` through @supports and still never advance the timeline, and the
+   backwards fill then pins the element to the 0% keyframe for good. Verified — every share bar on
+   the dashboard rendered as an empty track. `forwards` behaves identically where the timeline does
+   run (the before-phase is off-screen, below `entry`), and leaves the element simply visible where
+   it does not. This is the rule the comment above already claimed to follow. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .bar-fill {
+      transform-origin: left center;
+      animation: draw-x var(--dur-draw) var(--ease-out) forwards;
+      animation-timeline: view();
+      animation-range: entry 6% cover 24%;
+    }
+  }
+}
+
+/* The interval is drawn on the bar, not described in a footnote. A point estimate without its
+   uncertainty is the thing this whole product exists to argue against. */
+.bar-ci {
+  position: absolute;
+  inset-block: 50%;
+  inset-inline-start: var(--lo);
+  inline-size: calc(var(--hi) - var(--lo));
+  block-size: 9px;
+  translate: 0 -50%;
+  border-inline: 1px solid var(--fg);
+  opacity: 0.75;
+}
+
+.bar-ci::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--fg);
+  translate: 0 -50%;
+}
+
+.bar-row__value {
+  font-family: var(--font-serif);
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-display);
+  text-align: right;
+}
+
+.bar-row__value small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+  letter-spacing: 0;
+}
+
+/* -----------------------------------------------------------------------------
+   Funnel
+   -------------------------------------------------------------------------- */
+
+.funnel {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.funnel__step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-4) var(--space-4) var(--space-4) 0;
+  position: relative;
+  /* The step carries no surface of its own, so the radius is here to round the leading end of the
+     proportional bar. The measured end stays a straight cut at exactly --v, which is the whole
+     point: a rounded tip on the value side would be a rounded answer. */
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.funnel__bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--v);
+  background: var(--bg-sunken);
+  z-index: 0;
+}
+
+/* The marked stage, as a tint rather than a slab. The step's text sits over a bar whose width is
+   the value, so any line longer than the bar crosses off it onto the page: a solid fill forces one
+   ink on the bar and the opposite ink beside it, and whichever is chosen, half the sentence
+   disappears. At 35% the bar is still unmistakably the blue one and the step keeps the page's own
+   ink, legible on it and off it. */
+.funnel__step[data-mark="true"] .funnel__bar {
+  background: color-mix(in oklch, var(--mark) 35%, transparent);
+}
+
+.funnel__step[data-unmeasured="true"] .funnel__bar {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    var(--hairline) 4px,
+    var(--hairline) 5px
+  );
+  inline-size: 100%;
+}
+
+.funnel__text,
+.funnel__value {
+  position: relative;
+  z-index: 1;
+  padding-inline-start: var(--space-4);
+}
+
+.funnel__label {
+  font-size: var(--step-2);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+}
+
+.funnel__note {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--fg-muted);
+}
+
+.funnel__value {
+  font-family: var(--font-serif);
+  font-size: var(--step-3);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-display);
+  padding-inline: 0 var(--space-4);
+}
+
+.funnel__value[data-unmeasured="true"] {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--fg-subtle);
+  letter-spacing: 0;
+  max-inline-size: 12rem;
+  text-align: right;
+}
+
+/* -----------------------------------------------------------------------------
+   Small multiples — one mini figure per platform
+   -------------------------------------------------------------------------- */
+
+/* Was a 1px-gap grid boxed in a hairline, with the seams showing the parent through — a print
+   table of five cells. The same five readings separate as spaced panels, which is what they are. */
+.smalls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--space-3);
+}
+
+.small {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.small__name {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+}
+
+.small__name::before {
+  content: "";
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border-radius: 50%;
+  background: var(--chip-color, var(--fg-subtle));
+  flex: none;
+}
+
+.small__value {
+  font-family: var(--font-serif);
+  font-size: var(--step-2);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-display);
+}
+
+.small__track {
+  position: relative;
+  block-size: 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-sunken);
+}
+
+/* One measurement, read five times over — so it is one colour, not five. Painting each bar its
+   platform's hue turned a row of small multiples into a pie chart, and with the identity colours
+   now spanning orange to purple it would be the loudest thing on the page. Identity stays where it
+   belongs at this size: the dot beside the name. The bar is the reading, and --fg would swallow the
+   baseline tick that crosses it. */
+.small__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--v);
+  border-radius: var(--radius-pill);
+  background: var(--mark);
+}
+
+/* The baseline tick makes over/under-indexing legible without reading the number. */
+.small__base {
+  position: absolute;
+  inset-block: -3px;
+  inset-inline-start: var(--base);
+  inline-size: 1px;
+  background: var(--fg);
+}
+
+.small__note {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+}
+
+/* -----------------------------------------------------------------------------
+   Diverging reason profile
+   -------------------------------------------------------------------------- */
+
+.diverge {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.diverge__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem minmax(0, 1fr);
+  gap: var(--space-3);
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg-subtle);
+  padding-block-end: var(--space-2);
+  /* Kept: the two columns read in opposite directions, so the head has to be fixed to the figure
+     rather than floating above it. */
+  border-block-end: 1px solid var(--hairline-strong);
+}
+
+.diverge__head :first-child {
+  text-align: right;
+}
+
+.diverge__head :nth-child(2) {
+  text-align: center;
+}
+
+.diverge__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  padding-block: var(--space-2);
+}
+
+.diverge__side {
+  position: relative;
+  block-size: 1.1rem;
+}
+
+.diverge__side span {
+  position: absolute;
+  inset-block: 0;
+  inline-size: var(--v);
+}
+
+/* Both bars are anchored to the centre column and grow outward, so only the growing end rounds.
+   A rounded end on the axis side would put a gap between the bar and the thing it measures from. */
+.diverge__side--win span {
+  inset-inline-end: 0;
+  border-start-start-radius: var(--radius-pill);
+  border-end-start-radius: var(--radius-pill);
+  background: var(--mark);
+}
+
+.diverge__side--loss span {
+  inset-inline-start: 0;
+  border-start-end-radius: var(--radius-pill);
+  border-end-end-radius: var(--radius-pill);
+  background: var(--hairline-strong);
+}
+
+.diverge__label {
+  text-align: center;
+  font-size: var(--step--1);
+}
+
+.diverge__label small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+}
+
+/* -----------------------------------------------------------------------------
+   Sparkline / series SVG sizing
+   -------------------------------------------------------------------------- */
+
+.spark {
+  display: block;
+  inline-size: var(--spark-w, 5.5rem);
+  block-size: var(--spark-h, 1.6rem);
+  overflow: visible;
+}
+
+.series {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: var(--series-ratio, 5 / 2);
+  overflow: visible;
+}
+
+.series__axis {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+}
+
+.series__marker {
+  stroke: var(--fg-subtle);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+@media (max-width: 34rem) {
+  .bar-row {
+    --bar-label: 5rem;
+    --bar-value: 3.75rem;
+  }
+
+  .diverge__head,
+  .diverge__row {
+    grid-template-columns: minmax(0, 1fr) 7rem minmax(0, 1fr);
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   Narrow viewports: a dense table has to stay reachable.
+
+   `body { overflow-x: clip }` means a table wider than the viewport simply loses its right-hand
+   columns — the data is rendered but unreachable, which is worse than not rendering it. Below the
+   layout breakpoint the table itself becomes the scroll container.
+
+   Sticky headers are switched off in the same breakpoint on purpose: `position: sticky` resolves
+   against the nearest scroll container, so a sticky `thead` inside a horizontally scrollable table
+   stops tracking the viewport and parks mid-table. Horizontal reach matters more than a pinned
+   header at this width.
+
+   One consequence to know about: overriding `display` on a `<table>` drops its implicit table role
+   in Chrome and WebKit, which would take the `scope` and `<caption>` work down with it. Every table
+   in the codebase therefore carries an explicit `role="table"` so the mapping survives the switch.
+   An unreachable column is worse than an unlabelled one, but neither is acceptable, so we pay for
+   both.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 62rem) {
+  .dt,
+  .matrix {
+    display: block;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    /* Hint that there is more table off-screen. The two radial shadows this pattern normally pairs
+       with were black at 14% on a black page — they had nothing to fall on, so only the fades that
+       travel with the content are left. */
+    background:
+      linear-gradient(to right, var(--bg) 30%, transparent),
+      linear-gradient(to left, var(--bg) 30%, transparent) 100% 0;
+    background-repeat: no-repeat;
+    background-size: 3rem 100%, 3rem 100%;
+    background-attachment: local, local;
+  }
+
+  .dt thead th,
+  .matrix thead th {
+    position: static;
+  }
+
+  .dt tbody td,
+  .dt thead th {
+    white-space: nowrap;
+  }
+
+  /* The first column stays the anchor while the rest scrolls under it. */
+  .dt tbody td:first-child,
+  .dt thead th:first-child,
+  .matrix tbody th,
+  .matrix thead th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 2;
+    background: var(--bg);
+  }
+}

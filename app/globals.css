@@ -1,0 +1,17 @@
+/* =============================================================================
+   CHOSEN — stylesheet entry point.
+
+   Layer order matters: tokens define the vocabulary, base sets element defaults and layout
+   primitives, then the three composition layers. Page files should not need their own CSS —
+   if a page reaches for a one-off style, the primitive is probably missing.
+
+   Design contract: docs/11-design-system.md
+   ============================================================================= */
+
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+@import "./styles/chrome.css";
+@import "./styles/data.css";
+@import "./styles/editorial.css";
+@import "./styles/terminal.css";
+@import "./styles/motion.css";

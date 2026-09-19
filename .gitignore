@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.verify/
+target/
+*.tsbuildinfo
+.DS_Store
+.env*.local
+
+# Playwright audit artifacts
+audit/
+nextshot/
+
+# Agent tooling installed per-machine
+.agents/
+.impeccable/

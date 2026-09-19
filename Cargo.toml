@@ -1,0 +1,8 @@
+[workspace]
+members = ["engine"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+license = "Proprietary"
+rust-version = "1.92"

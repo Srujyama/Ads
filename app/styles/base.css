@@ -1,0 +1,645 @@
+/* =============================================================================
+   CHOSEN — base layer: reset, element defaults, layout primitives, utilities.
+   ============================================================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--step-0);
+  line-height: var(--leading-body);
+  font-kerning: normal;
+  font-synthesis-weight: none;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+dl,
+dd {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * Underline metrics are set once, on the element, rather than in each of the six rules that turn an
+ * underline on. A browser default underline sits on the baseline at whatever weight the font
+ * reports, which on a 13px sans line reads as a strikethrough through the descenders; 0.18em of
+ * offset clears them at every step of the scale, and `skip-ink` lifts the rule around a "g".
+ */
+a {
+  color: inherit;
+  text-decoration: none;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-skip-ink: auto;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Kept blue. A selection is not decoration — it is the reader acting on the page, and the accent
+   is what every macOS text field already paints that with. `--mark-ink` on `--mark` is 6.96:1,
+   and it is the pairing that flips correctly on the emphasis panel (white ground, blue ink). */
+::selection {
+  background: var(--mark);
+  color: var(--mark-ink);
+}
+
+/* The ring is the interface blue at two pixels with three of offset, so it clears the letterforms
+   of whatever it is wrapping rather than tracing them. Verified present on every focusable thing;
+   `.search__line:focus-within` restates it only because a bare input outranks this on specificity. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 1px;
+}
+
+/* -----------------------------------------------------------------------------
+   The surfaces we did not draw.
+
+   Scrollbars, carets, placeholders, list markers and form accents are drawn by the browser from
+   its own defaults unless the page says otherwise, and a true-black page with a default grey scroll
+   thumb down the side of it is a page that stopped at the parts the designer could see. Every
+   value here is a semantic token, so they all follow a [data-surface] band without being told.
+   -------------------------------------------------------------------------- */
+
+/* Firefox and the standard property. `thin` rather than `auto`: the bar is chrome on a reading
+   page, and the track is transparent so it takes whatever surface it happens to be scrolling —
+   the rail is sunken, the sheet is raised, the page is black, and one hard-coded track colour
+   would be wrong on two of the three. */
+html {
+  scrollbar-color: var(--hairline) transparent;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  inline-size: 11px;
+  block-size: 11px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* The transparent border plus `padding-box` clipping is what insets the thumb from the edge of the
+   track without a second element: the border shows the surface underneath, so the thumb reads as a
+   6px lozenge floating in an 11px gutter. */
+::-webkit-scrollbar-thumb {
+  background: var(--hairline);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: var(--radius-pill);
+}
+
+/* It responds rather than dims: the thumb steps up to the load-bearing hairline. */
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--hairline-strong);
+}
+
+/* The caret is the one part of a text field the reader owns, and the system paints it with the
+   accent — the same blue ::selection uses, because they are the same gesture one character wide. */
+input,
+textarea,
+[contenteditable] {
+  caret-color: var(--mark);
+}
+
+/* Firefox ships placeholders at an opacity rather than a colour, which compounds with the token and
+   lands the hint below the contrast floor. The colour is stated and the opacity is taken back. */
+::placeholder {
+  color: var(--fg-subtle);
+  opacity: 1;
+}
+
+/* Checkbox, radio, range and progress — none of which the site draws today, all of which would
+   otherwise arrive in the browser's own blue rather than ours. */
+:root {
+  accent-color: var(--accent);
+}
+
+/* Lists are unstyled site-wide, so this only ever catches a marker inside prose. It should be the
+   quietest ink on the page: a bullet is punctuation, not content. */
+::marker {
+  color: var(--fg-subtle);
+}
+
+/*
+ * Tabular figures, wherever figures are read down a column rather than across a line.
+ *
+ * Proportional numerals set a "1" narrower than a "7", so a column of them zig-zags and the eye
+ * has to re-find the decimal on every row — which is the single most visible difference between a
+ * table of numbers that was designed and one that was merely output. Every table on this site is a
+ * table of measurements; the named sets are the figures that are compared without being in one.
+ */
+table,
+.metrics,
+.score,
+.shortlist,
+.bars,
+.funnel,
+.diverge,
+.smalls,
+.checks,
+.prereg,
+.scene__stack {
+  font-variant-numeric: tabular-nums;
+}
+
+/* -----------------------------------------------------------------------------
+   Layout primitives
+   -------------------------------------------------------------------------- */
+
+/* The page frame. Everything that is not deliberately full-bleed sits inside it. */
+.frame {
+  width: min(100% - (var(--gutter) * 2), var(--frame));
+  margin-inline: auto;
+}
+
+/* Full-bleed band that still aligns its contents to the frame. */
+.band {
+  padding-block: var(--space-9);
+  padding-inline: max(var(--gutter), calc((100vw - var(--frame)) / 2));
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.band--tight {
+  padding-block: var(--space-8);
+}
+
+.band--flush {
+  padding-block: 0;
+}
+
+/*
+ * `.band` and `.frame` solve the same problem two different ways: the band is full-bleed and pads
+ * its contents in to the frame line, the frame is a constrained centred column. Combining them
+ * compounds both, so on a display wider than the frame the content collapses to a narrow strip.
+ * When both are present the frame wins and the band contributes only its vertical rhythm.
+ */
+.band.frame {
+  padding-inline: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-gap, var(--space-4));
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--row-gap, var(--space-4));
+}
+
+.row--wrap {
+  flex-wrap: wrap;
+}
+
+.row--between {
+  justify-content: space-between;
+}
+
+.row--baseline {
+  align-items: baseline;
+}
+
+.grid {
+  display: grid;
+  gap: var(--grid-gap, var(--space-5));
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+}
+
+/* Editorial split: a narrow column of argument beside a wide column of evidence. */
+.split {
+  display: grid;
+  gap: clamp(var(--space-6), 6vw, var(--space-9));
+  grid-template-columns: minmax(0, var(--split-a, 0.8fr)) minmax(0, var(--split-b, 1.2fr));
+  align-items: start;
+}
+
+.rule {
+  height: 1px;
+  border: 0;
+  background: var(--hairline);
+}
+
+.rule--strong {
+  background: var(--hairline-strong);
+}
+
+/* -----------------------------------------------------------------------------
+   Typography
+   -------------------------------------------------------------------------- */
+
+/*
+ * There is no `.kicker`. An eyebrow above a heading is the single most reliable tell of a generated
+ * page and the craft floor bans it outright — "no brief earns it back" — so the class is gone
+ * rather than unused, because a rule that still exists is a rule someone reaches for again. The
+ * heading carries its own weight; if it cannot, the heading is the thing to rewrite.
+ */
+
+.display-1,
+.display-2,
+.display-3,
+.display-4 {
+  font-weight: 600;
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+  text-wrap: balance;
+}
+
+.display-1 {
+  font-size: var(--step-6);
+  line-height: 1;
+  letter-spacing: var(--tracking-hero);
+  font-weight: 610;
+}
+
+.display-2 {
+  font-size: var(--step-5);
+}
+
+.display-3 {
+  font-size: var(--step-4);
+}
+
+.display-4 {
+  font-size: var(--step-3);
+  line-height: 1.12;
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Serif italic inside a display line. This is the single strongest identity cue we have: it makes
+   the page read as published rather than dashboarded. */
+.display-1 em,
+.display-2 em,
+.display-3 em,
+.display-4 em {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-style: italic;
+}
+
+.lead {
+  font-size: var(--step-1);
+  line-height: 1.45;
+  letter-spacing: var(--tracking-tight);
+  text-wrap: pretty;
+}
+
+.body {
+  color: var(--fg-muted);
+  text-wrap: pretty;
+}
+
+.micro {
+  font-size: var(--step--1);
+  letter-spacing: 0;
+  color: var(--fg-subtle);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+}
+
+/* Serif numerals. Every headline figure uses this. */
+.figure {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.prose {
+  max-width: 38rem;
+  color: var(--fg-muted);
+}
+
+.prose p + p {
+  margin-top: var(--space-4);
+}
+
+.prose strong {
+  color: var(--fg);
+  font-weight: 650;
+}
+
+/*
+ * Inside running text a link is underlined from the start. This is the one place Apple does not
+ * wait for the pointer, because a link mid-sentence has no other position or shape to give it
+ * away, and there was no rule here at all: the global `a { color: inherit }` was leaving every
+ * link in body copy indistinguishable from the prose around it.
+ */
+.prose a:not(.link-quiet) {
+  color: var(--mark);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-thickness var(--dur-hover) var(--ease-out);
+}
+
+.prose a:not(.link-quiet):hover {
+  text-decoration-thickness: 2px;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.measure {
+  max-width: 34rem;
+}
+
+/* -----------------------------------------------------------------------------
+   Links and controls
+   -------------------------------------------------------------------------- */
+
+/*
+ * An Apple link is blue and bare, and grows an underline under the pointer. The underline is
+ * always present and merely colourless at rest, so arriving at one moves nothing on the line.
+ *
+ * Two things went with the old rule. The permanent 1px border was a rule drawn where colour now
+ * does the work, and the `opacity: 0.55` hover was a contrast failure: fading `--mark` to 55% on
+ * the page ground lands at 2.65:1, so the link became least legible at the moment it was being
+ * pointed at. Weight comes down from 650 for the same reason — once the link is blue, bolding it
+ * is saying the same thing twice.
+ */
+.link {
+  display: inline-block;
+  color: var(--mark);
+  font-weight: 590;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The quiet link stays in the colour of the text it sits in — a table cell full of blue names
+   would be a decorated table, not a scannable one — and shows it is a link by underlining. The
+   fade it used to do dropped a `--fg-muted` cell to 2.89:1 on hover. */
+.link-quiet {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+}
+
+.link-quiet:hover {
+  text-decoration-color: currentColor;
+}
+
+/*
+ * Apple has exactly two buttons and neither of them is an outlined box. The primary is a filled
+ * blue pill that hugs its label; the secondary is a blue text link with a chevron. The old pair —
+ * a 13rem outlined pill with the label and the arrow pushed to opposite ends — was a print caption
+ * rule wrapped around a control, and it made every call to action the same width as every other
+ * one regardless of how much it had to say.
+ *
+ * The fill is `--accent`, which exists for exactly this: the blue dark enough to carry white type.
+ * `--mark` would not — it is the lighter blue that stays legible AS text on a dark ground, and
+ * white on it measures 2.8:1. The ink is `--fg-on-accent` and never `--fg`: the page's white is
+ * very slightly off-white, which lands at 4.31:1 here and misses the floor by a hair nobody would
+ * see and an audit would fail. It is the same rule and the same two tokens as the masthead pill in
+ * chrome.css; this is that control at reading size.
+ */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.875rem;
+  padding: var(--space-3) var(--space-6);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--fg-on-accent);
+  font-weight: 590;
+  font-size: var(--step-0);
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out);
+}
+
+/* It does not levitate and it does not dim — the fill itself moves, which is the whole reason
+   `--accent-hover` is a token rather than an opacity. It moves darker rather than lighter, which
+   is the one place this parts company with Apple: lighter is the nicer gesture, but it puts white
+   at 4.32:1 and the hovered state is not the one to lose. */
+.button:hover {
+  background: var(--accent-hover);
+}
+
+/* The default already is the filled pill; the modifier is kept so the 4 call sites that name it
+   keep reading as the deliberate primary of their section. */
+.button--solid {
+  background: var(--accent);
+  color: var(--fg-on-accent);
+}
+
+/* The secondary action is a link, not a quieter box. No fill, no border, no indent — it sits flush
+   with the paragraph above it and keeps the 46px height only so it stays a comfortable tap target.
+   `--mark` rather than `--accent`, because here the blue IS the text. */
+.button--ghost {
+  padding-inline: 0;
+  background: transparent;
+  color: var(--mark);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+}
+
+.button--ghost:hover {
+  background: transparent;
+  text-decoration-color: currentColor;
+}
+
+/*
+ * There is no `[data-surface="mark"]` correction here, and there should not be. The emphasis panel
+ * turns the whole band blue and both call sites that live in one put a primary button there, so
+ * the control has to invert — but it inverts by itself: the panel re-points `--accent` to white
+ * and `--fg-on-accent` to its own blue, and `--mark` to white for the text button. Writing the
+ * white button as `--fg` and patching it back per surface was the version of this that needed
+ * three rules and still broke the next time a band was added.
+ */
+
+/* -----------------------------------------------------------------------------
+   Registration marks — the motif borrowed from the specimen photography.
+   -------------------------------------------------------------------------- */
+
+.crosshair {
+  position: relative;
+}
+
+.crosshair::before,
+.crosshair::after {
+  content: "";
+  position: absolute;
+  inline-size: 9px;
+  block-size: 9px;
+  border-color: var(--hairline-strong);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.crosshair::before {
+  inset-block-start: -1px;
+  inset-inline-start: -1px;
+  border-width: 1px 0 0 1px;
+}
+
+.crosshair::after {
+  inset-block-end: -1px;
+  inset-inline-end: -1px;
+  border-width: 0 1px 1px 0;
+}
+
+/* -----------------------------------------------------------------------------
+   Utilities
+   -------------------------------------------------------------------------- */
+
+/* Off-canvas until focused. Every public page puts a signal bar, a wordmark, a five-item nav with
+   two mega-menus and two masthead actions ahead of the h1, which a keyboard user would otherwise
+   tab through on every navigation. */
+.skip {
+  position: absolute;
+  inset-inline-start: var(--space-4);
+  inset-block-start: -4rem;
+  z-index: calc(var(--z-header) + 1);
+  padding: var(--space-3) var(--space-4);
+  background: var(--fg);
+  color: var(--bg);
+  font-size: var(--step--1);
+  font-weight: 650;
+  /* A control that hugs its label, so it is a pill — the same corner as every other button on the
+     site. It was taking the card radius, which is the corner of a container. */
+  border-radius: var(--radius-pill);
+  transition: inset-block-start var(--dur-control) var(--ease-out);
+}
+
+.skip:focus-visible {
+  inset-block-start: var(--space-3);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+
+.no-wrap {
+  white-space: nowrap;
+}
+
+.full-bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* -----------------------------------------------------------------------------
+   Motion. Scroll-driven reveal is progressive: without support, content is simply visible.
+   Nothing is ever hidden behind an animation that might not run.
+   -------------------------------------------------------------------------- */
+
+/* `both` rather than `forwards` was hiding these permanently: an engine can report support for
+   `animation-timeline: view()` through @supports and still never advance the timeline, and the
+   backwards fill then pins the element to the 0% keyframe for good. Verified — every share bar on
+   the dashboard rendered as an empty track. `forwards` behaves identically where the timeline does
+   run (the before-phase is off-screen, below `entry`), and leaves the element simply visible where
+   it does not. This is the rule the comment above already claimed to follow. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-in linear forwards;
+      animation-timeline: view();
+      animation-range: entry 8% cover 26%;
+    }
+  }
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

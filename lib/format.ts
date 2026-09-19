@@ -1,0 +1,204 @@
+/**
+ * Presentation helpers. Pure and dependency-free, so client components can import them without
+ * dragging the corpus across the server boundary.
+ */
+
+import type {
+  ConstraintCode,
+  Experience,
+  PlatformId,
+  Priority,
+  ReasonCode,
+  Surface,
+  UseCase,
+  Urgency,
+  Width,
+} from "./corpus/types";
+
+/** 0.3052 → "30.5%" */
+export function pct(value: number, digits = 1): string {
+  return `${(value * 100).toFixed(digits)}%`;
+}
+
+/** 0.3052 → "30.5" */
+export function pts(value: number, digits = 1): string {
+  return (value * 100).toFixed(digits);
+}
+
+/** Signed change in percentage points: 0.021 → "+2.1" */
+export function signedPts(value: number, digits = 1): string {
+  const scaled = value * 100;
+  return `${scaled >= 0 ? "+" : "−"}${Math.abs(scaled).toFixed(digits)}`;
+}
+
+export function arrow(value: number): "↑" | "↓" | "→" {
+  if (value > 0.0005) return "↑";
+  if (value < -0.0005) return "↓";
+  return "→";
+}
+
+export function count(value: number): string {
+  return value.toLocaleString("en-US");
+}
+
+/** "±1.4 points" — spelled out, because "pts" appeared beside "points" elsewhere. */
+export function intervalNote(halfWidth: number): string {
+  return `±${(halfWidth * 100).toFixed(1)} points`;
+}
+
+export function ordinal(rank: number): string {
+  const suffix = rank % 100 >= 11 && rank % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][rank % 10] ?? "th";
+  return `${rank}${suffix}`;
+}
+
+export function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function timeOfDay(iso: string): string {
+  return new Date(iso).toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+    hour12: false,
+  });
+}
+
+export const REASON_LABEL: Record<ReasonCode, string> = {
+  "fit-cushion": "Cushioning fit",
+  "fit-stability": "Stability fit",
+  "fit-weight": "Weight and pace",
+  "fit-surface": "Surface suitability",
+  "fit-width": "Width availability",
+  "value-price": "Price and value",
+  "evidence-reviews": "Review evidence",
+  "evidence-specs": "Specification evidence",
+  availability: "Retail availability",
+  style: "Appearance",
+  "brand-trust": "Brand familiarity",
+  durability: "Durability",
+};
+
+/**
+ * The lever a brand would actually pull. docs/01-strategy.md is explicit that if every finding
+ * ends in "publish more content", the category has been lost.
+ */
+export const REASON_OWNER: Record<ReasonCode, string> = {
+  "fit-cushion": "Product",
+  "fit-stability": "Product",
+  "fit-weight": "Product",
+  "fit-surface": "Product",
+  "fit-width": "Assortment",
+  "value-price": "Price",
+  "evidence-reviews": "Evidence",
+  "evidence-specs": "Evidence",
+  availability: "Distribution",
+  style: "Product",
+  "brand-trust": "Representation",
+  durability: "Product",
+};
+
+/**
+ * Decision-weight terms, in the order they are presented.
+ *
+ * These live here rather than in a page so the raw keys never reach rendered copy — a terminal
+ * panel printing "fit · evidence" where a public page prints "Fit · Evidence" is the kind of
+ * inconsistency that only shows up when someone reads both.
+ */
+export const WEIGHT_TERMS = [
+  ["fit", "Fit", "requirement match"],
+  ["price", "Price", "budget fit"],
+  ["evidence", "Evidence", "documented record"],
+  ["availability", "Availability", "purchasable now"],
+  ["style", "Style", "appearance"],
+  ["brand", "Brand", "familiarity"],
+] as const;
+
+export type WeightKey = (typeof WEIGHT_TERMS)[number][0];
+
+export const WEIGHT_LABEL: Record<WeightKey, string> = Object.fromEntries(
+  WEIGHT_TERMS.map(([key, label]) => [key, label]),
+) as Record<WeightKey, string>;
+
+export const CONSTRAINT_LABEL: Record<ConstraintCode, string> = {
+  "budget-exceeded": "Budget exceeded",
+  "width-unavailable": "Width unavailable",
+  "surface-mismatch": "Wrong surface",
+  "out-of-stock": "Not purchasable now",
+};
+
+/**
+ * Scenario facet labels.
+ *
+ * These were defined twice — once file-locally on the intent record, and not at all on the ledger
+ * record, which printed the raw enum keys instead ("Use case · everyday"). Two pages describing the
+ * same buyer situation in two different vocabularies is the kind of seam that only shows up when
+ * someone reads both, so the words live here beside the other controlled taxonomies.
+ */
+export const USE_CASE_LABEL: Record<UseCase, string> = {
+  everyday: "Everyday road running",
+  race: "Race day",
+  trail: "Trail",
+  walking: "Walking and standing",
+  stability: "Pronation support",
+  travel: "One pair, travelling",
+};
+
+export const PRIORITY_LABEL: Record<Priority, string> = {
+  comfort: "Comfort",
+  speed: "Speed",
+  durability: "Durability",
+  style: "Appearance",
+  weight: "Low weight",
+  stability: "Support",
+};
+
+export const EXPERIENCE_LABEL: Record<Experience, string> = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  serious: "Serious",
+};
+
+export const URGENCY_LABEL: Record<Urgency, string> = {
+  researching: "Researching",
+  "buying-this-week": "Buying this week",
+  "available-today": "Must be purchasable today",
+};
+
+export const WIDTH_LABEL: Record<Width, string> = {
+  narrow: "Narrow fit",
+  standard: "Standard fit",
+  wide: "Wide fit",
+  "extra-wide": "Extra-wide fit",
+};
+
+export const SURFACE_LABEL: Record<Surface, string> = {
+  road: "Road",
+  trail: "Trail",
+  track: "Track",
+  treadmill: "Treadmill",
+};
+
+export const PLATFORM_VAR: Record<PlatformId, string> = {
+  chatgpt: "var(--pf-chatgpt)",
+  gemini: "var(--pf-gemini)",
+  claude: "var(--pf-claude)",
+  perplexity: "var(--pf-perplexity)",
+  copilot: "var(--pf-copilot)",
+};
+
+/** Over/under-index against a baseline. 1.0 = at baseline. */
+export function indexAgainst(value: number, baseline: number): number {
+  return baseline === 0 ? 0 : value / baseline;
+}
+
+export function indexLabel(index: number): string {
+  const delta = (index - 1) * 100;
+  if (Math.abs(delta) < 2) return "at baseline";
+  return `${delta > 0 ? "+" : "−"}${Math.abs(delta).toFixed(0)}% vs baseline`;
+}

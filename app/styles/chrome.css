@@ -1,0 +1,593 @@
+/* =============================================================================
+   CHOSEN — site chrome: signal bar, header, navigation, footer, breadcrumb.
+
+   Rules are the exception here, not the rhythm. The only lines left are the two sticky edges —
+   the masthead and the top of the footer — because a bar that scrolling content passes under
+   needs an edge and a gap cannot provide one. Everything else separates by surface or by space.
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   Signal bar — the run provenance strip. It is the first thing on every page because
+   provenance is the product.
+   -------------------------------------------------------------------------- */
+
+/* Its own surface is what sets it apart from the black masthead below it, so it carries no rule. */
+.signal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  block-size: 2rem;
+  padding-inline: var(--gutter);
+  background: var(--bg-sunken);
+  /* Provenance is secondary text. What gets full contrast inside the strip is the readings and the
+     one word that says this run is illustrative — hierarchy by contrast, with no colour in it. */
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: 0;
+  overflow: hidden;
+}
+
+/* The strip used to open with a coloured pip: a status light that reports no status. Now that the
+   mark colour is the interface blue, a decorative blue dot in the chrome is the most misleading
+   object on the page — it is the one thing in the bar that cannot be clicked. Greying it would only
+   make it a grey pebble in front of the first label, so it goes. The span stays in the markup,
+   takes no space, and the strip begins at the gutter with its first word. */
+.signal__mark {
+  display: none;
+}
+
+.signal__fixed {
+  flex: none;
+  display: flex;
+  gap: var(--space-4);
+  white-space: nowrap;
+}
+
+/* The caveat that these numbers are made up. It was painted in the mark colour; a blue word among
+   grey mono now reads as a link, and this is the one thing in the strip a reader must not mistake
+   for somewhere to go. It stays the loudest thing here by being the brightest. */
+.signal__fixed b {
+  font-weight: 400;
+  color: var(--fg);
+}
+
+.signal__track {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  /* Narrow enough that the first reading is legible at rest; wide enough to soften the exit. */
+  mask-image: linear-gradient(90deg, transparent, #000 1.25rem, #000 calc(100% - 2.5rem), transparent);
+}
+
+.signal__ticker {
+  display: flex;
+  gap: var(--space-6);
+  white-space: nowrap;
+  color: var(--fg-muted);
+  will-change: transform;
+}
+
+/* The track renders its readings twice so a 50% translation lands back where it started; each
+   copy is a plain group so it does not inherit the marquee animation itself. */
+.signal__group {
+  display: inline-flex;
+  gap: var(--space-6);
+  white-space: nowrap;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .signal__ticker {
+    animation: ticker 64s linear infinite;
+  }
+
+  .signal:hover .signal__ticker,
+  .signal:focus-within .signal__ticker {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    /* The track holds two copies of its content, so a 50% shift lands on the duplicate. */
+    transform: translateX(-50%);
+  }
+}
+
+.signal__item {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.signal__item em {
+  font-style: normal;
+  color: var(--fg);
+}
+
+/* -----------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  /* Solid, not frosted. The design contract bans glassmorphism, and nothing on a true-black
+     ground has any business simulating frosted material. */
+  background: var(--bg);
+  /* The one rule that space cannot replace: the page scrolls underneath this bar, and both are
+     the same black, so without an edge the two would run together mid-scroll. */
+  border-block-end: 1px solid var(--hairline);
+}
+
+.masthead__inner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-5);
+  min-block-size: var(--masthead-h);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.15rem;
+  font-size: 1.22rem;
+  font-weight: 750;
+  letter-spacing: -0.06em;
+}
+
+/* The dot is the wordmark's punctuation, so it is set in the wordmark's ink rather than in the
+   accent. Colouring it made the smallest, least useful part of the logotype look like the control;
+   the link here is the whole word. `currentColor` also travels: the wordmark is reused in the
+   footer and would follow an inverted band without needing to know it had moved. */
+.wordmark__mark {
+  inline-size: 0.42rem;
+  block-size: 0.42rem;
+  border-radius: 50%;
+  background: currentColor;
+  align-self: center;
+}
+
+.nav {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-6);
+}
+
+.nav__item {
+  position: relative;
+}
+
+/* The navigation is greyscale. Blue on this site now means "you can act on this", and a nav link is
+   not an action — it is a place. The set sits in secondary ink and brightens to full contrast under
+   the pointer, which is a stronger hover than the old blanket dim: dimming type that is already
+   secondary makes the thing you are pointing at the hardest thing to read.
+
+   No `position: relative` any more. It was here to anchor the current-page underline, and with the
+   underline gone the panel is positioned against `.nav__item`, which has its own. */
+.nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding-block: var(--space-3);
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--fg-muted);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+
+.nav__link:hover {
+  color: var(--fg);
+}
+
+/* Where you are is full-contrast type, which is how Apple says it — not a coloured rule under the
+   word. That rule was painted in the mark colour, so on this scheme the single most action-coloured
+   object in the masthead would have been the one item in it that does nothing. Weight does not
+   change with state: the row would re-flow on every route. `[data-section]` is the softer claim —
+   you are inside this section rather than on this page — and takes the same treatment, because
+   contrast is the only cue left and half a cue is worse than none. */
+.nav__link[aria-current="page"],
+.nav__link[data-section="true"] {
+  color: var(--fg);
+}
+
+/* Mega-menu. CSS-only on hover/focus, so the header ships no JavaScript.
+   A floating surface is the one place a hairline survives: this panel opens over whatever the
+   page happens to be showing — a chart, a table, an image — and its own lift cannot be trusted
+   to hold against content it does not control. */
+.nav__panel {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  min-inline-size: 22rem;
+  padding: var(--space-5);
+  background: var(--bg-raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity var(--dur-hover) var(--ease-out),
+    transform var(--dur-hover) var(--ease-out),
+    visibility var(--dur-hover);
+}
+
+.nav__item:hover .nav__panel,
+.nav__item:focus-within .nav__panel {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+/* A panel label, not a section heading: as an h3 inside the masthead it put two level-3 headings
+   ahead of the page's h1 on every public route. */
+.nav__panel-label {
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg-subtle);
+  margin-block-end: var(--space-3);
+}
+
+.nav__panel ul {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.nav__panel a {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  margin-inline: calc(var(--space-3) * -1);
+  border-radius: var(--radius-sm);
+  font-size: var(--step--1);
+  transition: background var(--dur-control) var(--ease-out);
+}
+
+.nav__panel a:hover {
+  background: var(--bg-hover);
+}
+
+/* One step up from --fg-subtle, which is legal on this panel (4.65:1) but not on the --bg-hover
+   plate the row fills with (4.26:1). Text inside anything that highlights is --fg-muted. */
+.nav__panel a span {
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+}
+
+.masthead__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  justify-self: end;
+}
+
+/* The primary action, and the only blue object in the masthead: a filled pill in the control blue
+   with white type, dimming to the lighter fill rather than lifting. It was an underlined text link,
+   which put the site's one commercial ask in exactly the same clothes as the five navigation items
+   beside it. This is the apple.com button.
+
+   The type is --step--1 rather than the --step-0 the spec gives page buttons: a 17px pill in a 68px
+   bar beside 13px nav links stops being a call to action and becomes the masthead. */
+.masthead__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.45em 0.95em;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--fg-on-accent);
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  white-space: nowrap;
+  transition: background var(--dur-hover) var(--ease-out);
+}
+
+.masthead__cta:hover {
+  background: var(--accent-hover);
+}
+
+/* A destination, not an action: it says where, not do. It keeps the neutral plate so the masthead
+   holds exactly one blue thing — two blues side by side and neither is the primary. A secondary
+   action is a blue text link elsewhere on the site; this one is navigation, and navigation here is
+   grey. It is a filled pill rather than an outlined box so it dims instead of inverting. */
+.masthead__terminal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.45em 0.95em;
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  transition: background var(--dur-hover) var(--ease-out);
+}
+
+.masthead__terminal:hover {
+  background: var(--bg-hover);
+}
+
+/* -----------------------------------------------------------------------------
+   Breadcrumb
+   -------------------------------------------------------------------------- */
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+}
+
+.crumbs a:hover {
+  color: var(--fg);
+}
+
+/* The separator inherits the trail's colour: it used to be painted in a hairline token, which is
+   a rule colour doing ink's job and landed at 1.9:1 on black. */
+.crumbs li:not(:last-child)::after {
+  content: " / ";
+}
+
+/* -----------------------------------------------------------------------------
+   Footer
+   -------------------------------------------------------------------------- */
+
+/* Kept: the footer is site chrome rather than page content, and this line is what says the page
+   has ended — five rems of black above it reads as a gap in the article, not as the end of it. */
+.footer {
+  border-block-start: 1px solid var(--hairline);
+  padding-block: var(--space-8) var(--space-6);
+}
+
+.footer__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.footer__col h3 {
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg);
+  margin-block-end: var(--space-4);
+}
+
+.footer__col ul {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.footer__col a {
+  font-size: var(--step--1);
+  color: var(--fg-muted);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+
+.footer__col a:hover {
+  color: var(--fg);
+}
+
+.footer__brand p {
+  max-width: 24rem;
+  margin-block-start: var(--space-4);
+  color: var(--fg-muted);
+  font-size: var(--step--1);
+}
+
+/* Five rems of space already separate the colophon from the link columns; a rule on top of that
+   gap was saying the same thing twice. */
+.footer__base {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-block-start: var(--space-8);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+}
+
+/* -----------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 62rem) {
+  .nav {
+    display: none;
+  }
+
+  .masthead__inner {
+    grid-template-columns: auto 1fr;
+    min-block-size: var(--masthead-h);
+  }
+
+  .footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footer__brand {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 34rem) {
+  .signal__fixed span:nth-child(n + 3) {
+    display: none;
+  }
+
+  .masthead__terminal {
+    display: none;
+  }
+
+  /* A filled pill is wider than the text link it replaced, and at 320px the masthead still has to
+     hold the wordmark, the pill and the menu button — which is the only navigation on a phone. The
+     spacing gives way before any of the three does. */
+  .masthead__inner {
+    gap: var(--space-4);
+  }
+
+  .masthead__actions {
+    gap: var(--space-2);
+  }
+
+  .masthead__cta {
+    padding-inline: 0.7em;
+  }
+
+  .footer__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   Mobile navigation
+
+   Below 62rem the desktop nav is hidden. This is what replaces it — without it the only reachable
+   links on a phone were the wordmark and one call to action.
+   -------------------------------------------------------------------------- */
+
+.navburger {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: background var(--dur-hover) var(--ease-out);
+}
+
+.navburger:hover {
+  background: var(--bg-hover);
+}
+
+.navburger__box {
+  display: grid;
+  gap: 4px;
+  inline-size: 1rem;
+}
+
+.navburger__box span {
+  display: block;
+  block-size: 1.5px;
+  background: currentColor;
+  transition: transform var(--dur-control) var(--ease-out);
+}
+
+.navburger__box span[data-open]:first-child {
+  transform: translateY(2.75px) rotate(45deg);
+}
+
+.navburger__box span[data-open]:last-child {
+  transform: translateY(-2.75px) rotate(-45deg);
+}
+
+/* A sheet, not a dropped panel: it lifts off the page and its top corners are rounded, so the
+   black of the masthead reads behind it the way a presented sheet shows the view it came from.
+   Position, inset and z-index are load-bearing for the only navigation below 62rem. */
+.sheet {
+  position: fixed;
+  inset-block-start: calc(2rem + var(--masthead-h));
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: var(--z-overlay);
+  background: var(--bg-raised);
+  border-start-start-radius: var(--radius-xl);
+  border-start-end-radius: var(--radius-xl);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet__inner {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--gutter) var(--space-9);
+}
+
+.sheet__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg-subtle);
+}
+
+.sheet__group ul {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* Rows this large do not need separators: 24px type on a 3.25rem row is its own division, and
+   the highlight a row takes under the finger is a rounded plate rather than a ruled band. */
+.sheet__group a {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-block-size: 3.25rem;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-3);
+  margin-inline: calc(var(--space-3) * -1);
+  border-radius: var(--radius);
+  font-size: var(--step-2);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  transition: background var(--dur-control) var(--ease-out);
+}
+
+.sheet__group a:hover,
+.sheet__group a:active {
+  background: var(--bg-hover);
+}
+
+/* Where you are is a filled row — the same sentence the dashboard rail speaks, so the two
+   navigations agree. The blue pip that used to lead the label was the third decorative dot in the
+   chrome, and on a sheet where every row is a link it coloured the one row that goes nowhere. The
+   weight is what separates this from the plate a row takes under the finger. */
+.sheet__group a[aria-current="page"] {
+  background: var(--bg-hover);
+  color: var(--fg);
+  font-weight: 650;
+}
+
+/* Pushed to the end by its own margin rather than by `space-between`, which centred the label of
+   any row carrying a note. --fg-muted rather than --fg-subtle: every row here fills with
+   --bg-hover when it is current or pressed, and --fg-subtle is only 4.26:1 on that plate. */
+.sheet__group a em {
+  margin-inline-start: auto;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-muted);
+}
+
+@media (max-width: 62rem) {
+  .navburger {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 62.01rem) {
+  .sheet {
+    display: none;
+  }
+}

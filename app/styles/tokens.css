@@ -1,0 +1,254 @@
+/* =============================================================================
+   CHOSEN — design tokens
+
+   Apple's dark scheme, used as Apple uses it: a true-black ground, one elevated grey for anything
+   that holds content, two greys of text, one hairline, and blue as the only colour on the page.
+
+   Values are Apple's own, not approximations of them: #000 / #1d1d1f / #f5f5f7 / #86868b / #424245
+   are the greys apple.com ships in dark, #0071e3 is the filled-button blue and #2997ff the blue
+   that is legible as text on a dark ground.
+
+   Components never touch a ramp stop. They use the semantic layer only, which is what lets a
+   [data-surface] attribute re-point the whole system without any component knowing where it is.
+
+   Contrast is verified, not assumed. The one constraint to remember: --fg-subtle is 4.65:1 on
+   --bg-raised and 5.15:1 on the page, but only 4.26:1 on --bg-hover — so it must never be the
+   colour of text sitting on a hovered surface.
+   ============================================================================= */
+
+:root {
+  /* --- Apple's dark greys --------------------------------------------------- */
+  --grey-000: #000000; /* the page */
+  --grey-016: #161617; /* an adjacent section */
+  --grey-029: #1d1d1f; /* anything that holds content: a card, a panel, a well */
+  --grey-044: #2c2c2e; /* that same surface under the pointer */
+  --grey-066: #424245; /* hairline */
+  --grey-110: #6e6e73; /* hairline, load-bearing */
+  --grey-142: #8e8e93; /* the quietest legible text */
+  --grey-161: #a1a1a6; /* secondary text */
+  --grey-245: #f5f5f7; /* body text */
+
+  /* --- Blue. The only colour on the page. ---------------------------------- */
+  /* Apple uses two: one to fill a control, one that stays legible as text on a dark ground. */
+  --blue-fill: #0071e3;
+  /* Apple hovers this button *lighter*, to #0077ed, where even pure white is 4.32:1 — under the
+     floor. Darkening instead keeps the same gesture (the button reacts) and puts white at 5.57:1.
+     This is the one place the palette deliberately departs from apple.com's own value. */
+  --blue-fill-hover: #0066cc;
+  --blue-text: #2997ff;
+
+  /* --- Direction signals --------------------------------------------------- */
+  /* Apple's system green, and its lighter system red. Direction is carried by the arrow and the
+     sign as well as by these, so they are never the only thing saying which way a number moved.
+
+     The red is #ff6961 rather than the #ff453a you would reach for first: a red delta inside a
+     hovered table row sits on --bg-hover, where #ff453a measures 4.09:1 and misses the floor.
+     #ff6961 is 4.94:1 there and 7.45:1 on the page. Both are Apple system reds; this is the one
+     that survives every ground this site actually puts it on. */
+  --rise: #30d158;
+  --fall: #ff6961;
+
+  /* --- Platform identity --------------------------------------------------- */
+  /* Apple system colours on dark. Five hues that still read as one family in a stacked chart. */
+  --pf-chatgpt: #40c8e0;
+  --pf-gemini: #2997ff;
+  --pf-claude: #ff9f0a;
+  --pf-perplexity: #64d2ff;
+  --pf-copilot: #bf5af2;
+
+  /* --- Semantic layer (the only thing components should use) --------------- */
+  --bg: var(--grey-000);
+  --bg-raised: var(--grey-029);
+  --bg-sunken: var(--grey-029);
+  --bg-alt: var(--grey-016);
+  --bg-hover: var(--grey-044);
+  --bg-inverse: var(--grey-245);
+  --fg: var(--grey-245);
+  --fg-muted: var(--grey-161);
+  --fg-subtle: var(--grey-142);
+  --fg-inverse: var(--grey-000);
+  --hairline: var(--grey-066);
+  --hairline-strong: var(--grey-110);
+  /* The highlighted quantity in a figure. Blue, like every other colour decision here. */
+  --mark: var(--blue-text);
+  --mark-ink: var(--grey-000);
+  --accent: var(--blue-fill);
+  --accent-hover: var(--blue-fill-hover);
+  /* Type on a filled control. Pure white, not --fg: #f5f5f7 on --accent is 4.31:1 and misses the
+     floor, white is 4.70:1. Anything sitting on --accent must use this, never --fg. */
+  --fg-on-accent: #ffffff;
+  --up: var(--rise);
+  --down: var(--fall);
+  --focus: var(--blue-text);
+
+  /* --- Type ---------------------------------------------------------------- */
+  /* Supplied by `next/font/local` in app/fonts.ts, which inlines the @font-face rules into the
+     critical CSS and preloads each file. The trailing families are a second safety net: the
+     generated value already carries its own metric-matched fallback. */
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Apple's scale, near enough: 11 / 13 / 17 body / 20 / 24, then display. Body at 17px is the
+     single biggest readability change — 15px is a UI size, not a reading size. */
+  --step--2: 0.6875rem; /* 11px */
+  --step--1: 0.8125rem; /* 13px */
+  --step-0: 1.0625rem; /* 17px — body */
+  --step-1: 1.25rem; /* 20px */
+  --step-2: 1.5rem; /* 24px */
+  --step-3: clamp(1.75rem, 2.2vw, 2.125rem);
+  --step-4: clamp(2.125rem, 3.2vw, 3rem);
+  --step-5: clamp(2.75rem, 4.8vw, 4.5rem);
+  --step-6: clamp(3.25rem, 8vw, 7rem);
+
+  --leading-body: 1.5;
+  --leading-tight: 1.2;
+  --leading-display: 1.05;
+
+  /* Apple tracks display type in slightly, not dramatically. The old values were print-poster
+     settings and they made large headings read as a logo rather than as a sentence. */
+  --tracking-micro: 0.055em;
+  --tracking-tight: -0.015em;
+  --tracking-display: -0.025em;
+  --tracking-hero: -0.035em;
+
+  /*
+   * --- Space -----------------------------------------------------------------
+   *
+   * The inset a surface takes is a function of reading distance, not of the surface itself. The
+   * three insets this system uses, and the reason each one is different:
+   *
+   *   --space-3 / --space-4   A well or a dense panel: figures read down a column, where a wide
+   *                           margin is a moat the eye has to cross on every row. The dashboard
+   *                           panel is deliberately tighter vertically than horizontally — it
+   *                           fits another row on the screen while a chart keeps its width.
+   *   --space-5               A short block of two or three lines — a ladder step, a menu panel.
+   *   --space-6 and up        Editorial prose: a card, a callout, a record. A paragraph needs air
+   *                           around it or the reader's eye has nowhere to rest at the turn.
+   *
+   * A dense data panel and a piece of editorial prose sharing an inset is the same failure as the
+   * radius one above: it says the system never considered what was inside the box.
+   */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 5rem;
+  --space-9: 8rem;
+  --space-10: 11rem;
+
+  --frame: 90rem;
+  --masthead-h: 4.25rem;
+  --gutter: clamp(1rem, 3vw, 2.5rem);
+
+  /* --- Motion -------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-control: 120ms;
+  --dur-hover: 180ms;
+  --dur-reveal: 320ms;
+  --dur-draw: 480ms;
+
+  /* --- Depth --------------------------------------------------------------- */
+  /* On a black ground a drop shadow has nothing to fall on, so separation comes from the lift
+     of the surface rather than from the shadow. This is kept for the few overlays that need it. */
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.7), 0 10px 30px rgb(0 0 0 / 0.55);
+
+  /*
+   * Rounded, on Apple's terms: the radius belongs to the size of the box. A 2px radius on a large
+   * panel reads as a square with a chipped corner.
+   *
+   * The scale existed before this comment did, and nearly everything was taking the middle stop —
+   * which is the same as having no scale, and is the corner of the tell: identical radius on a
+   * badge, a card, a dashboard panel and a presented sheet. A radius has to say what kind of object
+   * it is wrapping. The ladder, which every rule in this system now names deliberately:
+   *
+   *   --radius-xs   6px   A mark set inside a line of text — a chip, a static badge, an inline
+   *                       stamp. Smaller than the cap height around it, so it reads as punctuation
+   *                       rather than as a box someone drew.
+   *   --radius-sm  10px   A row or a well nested inside another surface — a rail link, a menu row,
+   *                       a pre-registration block, a hypothesis. A nested corner is always tighter
+   *                       than the corner containing it, or the inset reads as a misprint.
+   *   --radius     14px   A small object standing on the page by itself — a callout, one small
+   *                       multiple, a funnel step.
+   *   --radius-lg  20px   A card or a panel: a surface holding a whole idea, and the largest thing
+   *                       that is still an object rather than a plane.
+   *   --radius-xl  28px   A surface presented over the page — the mobile sheet.
+   *   --radius-pill       Anything you press that hugs its label, and anything shaped like a word:
+   *                       buttons, filter controls, bar tracks. A full-width row is a plate, not a
+   *                       control, and takes --radius-sm instead.
+   */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  --z-sticky: 10;
+  --z-header: 40;
+  --z-overlay: 80;
+
+  color-scheme: dark;
+}
+
+/* -----------------------------------------------------------------------------
+   Terminal surface. The private product. Same scheme; Apple's pro apps are dark too.
+   -------------------------------------------------------------------------- */
+[data-surface="terminal"] {
+  --bg: var(--grey-000);
+  --bg-raised: var(--grey-029);
+  --bg-sunken: var(--grey-029);
+  --bg-alt: var(--grey-016);
+}
+
+/* A band that needs to separate from the page. The site is already black, so the contrast band
+   lifts rather than inverts. */
+[data-surface="dark"] {
+  --bg: var(--grey-016);
+  --bg-raised: var(--grey-029);
+  --bg-sunken: var(--grey-029);
+  --bg-alt: var(--grey-029);
+}
+
+/* An emphasis band. Apple does this with a filled blue panel and white type, never with a
+   saturated ground behind body copy. */
+[data-surface="mark"] {
+  --bg: var(--blue-fill);
+  --bg-hover: var(--blue-fill-hover);
+  --bg-raised: #0b7ce8;
+  --bg-sunken: #0063c9;
+  --bg-alt: #0b7ce8;
+  --bg-inverse: var(--grey-000);
+  --fg: #ffffff;
+  --fg-muted: #cfe6ff;
+  --fg-subtle: #b9daff;
+  --fg-inverse: var(--blue-fill);
+  --hairline: #3d96ec;
+  --hairline-strong: #ffffff;
+  --mark: #ffffff;
+  --mark-ink: var(--blue-fill);
+  --accent: #ffffff;
+  --accent-hover: #f2f2f2;
+  --fg-on-accent: var(--blue-fill);
+  --up: #d6ffe4;
+  --down: #ffd9d6;
+  --focus: #ffffff;
+}
+
+/* Animatable custom properties, so bars and sparklines interpolate on the compositor instead of
+   being re-laid-out every frame. */
+@property --draw {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --sweep {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
