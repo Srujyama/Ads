@@ -13,6 +13,7 @@ import {
   SectionHead,
   ShareBar,
 } from "@/components";
+import { Band, Grid, Split, Stack } from "@/components/layout";
 import { RecordCard } from "@/components/ledger/RecordCard";
 import { Magnetic } from "@/components/motion/Magnetic";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
@@ -138,7 +139,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
   return (
     <PageShell inSection="index">
       {/* --- Headline -------------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={6}>
         <Breadcrumb
           trail={[
             { label: "Index", href: "/index" },
@@ -147,43 +148,40 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
           ]}
         />
 
-        <div
-          className="split"
-          style={{ "--split-a": "1.1fr", "--split-b": "0.9fr", marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
-          <div>
+        <Split ratio="evidence">
+          <Stack gap={5}>
             <h1 className="display-1">
               {a.brand.name}
               <br />
               <em>vs</em> {b.brand.name}
             </h1>
-            <p className="lead measure" style={{ marginBlockStart: "var(--space-5)" }}>
+            <p className="lead measure">
               {a.brand.name} is {ordinal(a.rank)} in the index and {b.brand.name} is{" "}
               {ordinal(b.rank)}. That order is an average across every shopping scenario. This
               page is about the {count(h2h.contestedCount)} decisions where a shopper had both of
               them on the same shortlist.
             </p>
-          </div>
+          </Stack>
 
           {/* The hero figure is the verdict, not the winner. On a pair whose intervals overlap the
               honest headline is "we cannot say", and it should be the largest thing on the page. */}
-          <div className="stack" style={{ "--stack-gap": "var(--space-3)" } as React.CSSProperties}>
+          <Stack gap={3}>
             <span className="metric__label">Can we call it?</span>
-            <span className="figure" style={{ fontSize: "var(--step-6)" }}>
+            <span className="figure figure--display">
               {separable ? "Yes" : "No"}
             </span>
             <span className={separable ? "flag flag--sig" : "flag flag--watch"}>
               gap {signedPts(gap)} points ·{" "}
               {separable ? "margins of error clear" : "margins of error overlap"}
             </span>
-            <span className="mono" style={{ color: "var(--fg-subtle)" }}>
+            <span className="mono mono--quiet">
               {a.brand.name} ±{pts(a.choice.interval.halfWidth)} points · {b.brand.name} ±
               {pts(b.choice.interval.halfWidth)} points
             </span>
             <ProvenanceStamp />
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
       {/* --- Metric strip ---------------------------------------------------- */}
       <section className="frame">
@@ -216,7 +214,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
       </section>
 
       {/* --- Side by side ---------------------------------------------------- */}
-      <section className="band frame">
+      <Band gap={6}>
         <SectionHead
           title={
             separable ? (
@@ -264,10 +262,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
           />
         </ChartFrame>
 
-        <div
-          className="row row--between row--wrap"
-          style={{ marginBlockStart: "var(--space-5)" } as React.CSSProperties}
-        >
+        <div className="row row--between row--wrap">
           {[a, b].map((record) => (
             <div
               className="row row--baseline"
@@ -284,7 +279,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
           ))}
         </div>
 
-        <div style={{ marginBlockStart: "var(--space-6)" }}>
+        <Stack gap={4}>
           {separable ? (
             <Callout label="Can we call it?">
               <strong>Yes—far enough apart to call.</strong> {leader.brand.name} is picked in{" "}
@@ -305,19 +300,16 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
               winner. Treat them as tied, and read on for where they really differ.
             </Callout>
           )}
-          <p
-            className="body measure"
-            style={{ marginBlockStart: "var(--space-4)" } as React.CSSProperties}
-          >
+          <p className="body measure">
             This is the strict test. It leaves some real differences uncalled, and that is the bar
             we publish against. A ranking that can never say “too close to call” is not a
             measurement.
           </p>
-        </div>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- The contest ----------------------------------------------------- */}
-      <section className="band" data-surface="dark" id="contest">
+      <Band width="bleed" surface="dark" id="contest" gap={6}>
         <SectionHead
           title={
             <>
@@ -358,52 +350,47 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
           />
         </div>
 
-        <div style={{ marginBlockStart: "var(--space-7)" }}>
-          <ChartFrame
-            title="Who took the decisions where they met"
-            caption={{
-              n: h2h.contestedCount,
-              interval:
-                "no margin of error: this is a straight count of the decisions where they met, not an estimate",
-              method: meta.version,
-              extra: [
-                "the shares add up to 100%; the counts beside them are the plain number of decisions",
-              ],
-            }}
-          >
-            <ShareBar
-              labelWidth="11rem"
-              max={1}
-              rows={[
-                {
-                  key: a.brand.id,
-                  label: a.brand.name,
-                  href: `/brands/${a.brand.slug}`,
-                  value: h2h.aShare,
-                  note: `${count(h2h.aWins)} decisions`,
-                },
-                {
-                  key: b.brand.id,
-                  label: b.brand.name,
-                  href: `/brands/${b.brand.slug}`,
-                  value: h2h.bShare,
-                  note: `${count(h2h.bWins)} decisions`,
-                },
-                {
-                  key: "other",
-                  label: "Another brand entirely",
-                  value: otherShare,
-                  note: `${count(h2h.otherWins)} decisions`,
-                },
-              ]}
-            />
-          </ChartFrame>
-        </div>
-
-        <div
-          className="row row--between row--wrap"
-          style={{ marginBlockStart: "var(--space-6)" } as React.CSSProperties}
+        <ChartFrame
+          title="Who took the decisions where they met"
+          caption={{
+            n: h2h.contestedCount,
+            interval:
+              "no margin of error: this is a straight count of the decisions where they met, not an estimate",
+            method: meta.version,
+            extra: [
+              "the shares add up to 100%; the counts beside them are the plain number of decisions",
+            ],
+          }}
         >
+          <ShareBar
+            labelWidth="11rem"
+            max={1}
+            rows={[
+              {
+                key: a.brand.id,
+                label: a.brand.name,
+                href: `/brands/${a.brand.slug}`,
+                value: h2h.aShare,
+                note: `${count(h2h.aWins)} decisions`,
+              },
+              {
+                key: b.brand.id,
+                label: b.brand.name,
+                href: `/brands/${b.brand.slug}`,
+                value: h2h.bShare,
+                note: `${count(h2h.bWins)} decisions`,
+              },
+              {
+                key: "other",
+                label: "Another brand entirely",
+                value: otherShare,
+                note: `${count(h2h.otherWins)} decisions`,
+              },
+            ]}
+          />
+        </ChartFrame>
+
+        <div className="row row--between row--wrap">
           <p className="body measure">
             Showing a pair as a two-horse race is the easiest way to manufacture a win. The third
             bar is the honest one: shoppers with both of these on the shortlist often left with
@@ -413,10 +400,10 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
             See every decision where they met →
           </Link>
         </div>
-      </section>
+      </Band>
 
       {/* --- Buyer situations ------------------------------------------------ */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={
             <>
@@ -469,13 +456,13 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
             </tbody>
           </table>
         </ChartFrame>
-      </section>
+      </Band>
 
       {/* --- Platforms ------------------------------------------------------- */}
       {/* The alternation ground is re-pointed as well as painted, so the table's sticky header
           (which paints itself with --bg) travels on the same tone as the band it sits in. */}
-      <section
-        className="band"
+      <Band
+        width="bleed"
         style={{ background: "var(--bg-alt)", "--bg": "var(--bg-alt)" } as React.CSSProperties}
       >
         <SectionHead
@@ -531,10 +518,10 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
             </tbody>
           </table>
         </ChartFrame>
-      </section>
+      </Band>
 
       {/* --- Substitution ---------------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={
             <>
@@ -545,7 +532,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
           note="Losing a decision you were never in is a different problem. Mixing the two turns a measure of what gets picked back into a measure of what gets mentioned."
         />
 
-        <div className="grid" style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}>
+        <Grid cols={2} gap={7}>
           {[
             { record: a, rival: b },
             { record: b, rival: a },
@@ -581,12 +568,12 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
               />
             </ChartFrame>
           ))}
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Records --------------------------------------------------------- */}
       {samples.length > 0 && (
-        <section className="band" style={{ background: "var(--bg-alt)" } as React.CSSProperties}>
+        <Band width="bleed" gap={6} style={{ background: "var(--bg-alt)" }}>
           <SectionHead
             title={
               samples.length > 1 ? (
@@ -599,43 +586,39 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
             note="Every number on this page opens into the decisions behind it. A number you cannot open is a claim, not a measurement."
           />
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-7)" } as React.CSSProperties}>
+          <Stack gap={7}>
             {samples.map((entry) => (
-              <div
-                className="stack"
-                key={entry.evaluation.id}
-                style={{ "--stack-gap": "var(--space-4)" } as React.CSSProperties}
-              >
+              <Stack gap={4} key={entry.evaluation.id}>
                 <div
                   className="row row--between row--wrap"
                   style={{ "--row-gap": "var(--space-3)" } as React.CSSProperties}
                 >
-                  <span className="mono" style={{ color: "var(--fg-subtle)" }}>
+                  <span className="mono mono--quiet">
                     they met here · {entry.loser.brand.name} was on the same shortlist
                   </span>
                 </div>
                 <RecordCard evaluation={entry.evaluation} compact />
-              </div>
+              </Stack>
             ))}
-          </div>
+          </Stack>
 
-          <div style={{ marginBlockStart: "var(--space-6)" }}>
+          <div>
             <Link className="link" href={`/decisions?brand=${a.brand.id}`}>
               Every decision involving {a.brand.name} →
             </Link>
           </div>
-        </section>
+        </Band>
       )}
 
       {/* --- Private intelligence -------------------------------------------- */}
-      <section className="band" data-surface="dark">
-        <div className="split" style={{ "--split-a": "1fr", "--split-b": "0.75fr" } as React.CSSProperties}>
+      <Band width="bleed" surface="dark">
+        <Split ratio="evidence">
           <h2 className="display-2">
             Which situations
             <br />
             <em>would flip?</em>
           </h2>
-          <div className="stack">
+          <Stack>
             <p className="lead">
               This page shows where {a.brand.name} and {b.brand.name} separate in public. The
               private version shows the evidence behind every decision the two both made, and the
@@ -661,18 +644,18 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
                 Head to head in the dashboard ↗
               </Link>
             </div>
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
       {/* --- Provenance ------------------------------------------------------ */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p className="body" style={{ marginBlockStart: "var(--space-4)", fontSize: "var(--step--1)" }}>
+        <p className="body body--note">
           {PRODUCT_NAMING_NOTE} This page shows what the public head-to-head record will look like.
           It is example data and does not say how {a.brand.name} or {b.brand.name} actually do.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }

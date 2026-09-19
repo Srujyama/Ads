@@ -9,6 +9,7 @@ import {
   SectionHead,
   SubstitutionMatrix,
 } from "@/components";
+import { Band, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, pct, pts, signedPts } from "@/lib/format";
@@ -52,7 +53,7 @@ export default function ComparePairsPage() {
   return (
     <PageShell inSection="index">
       {/* --- Headline -------------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={6}>
         <Breadcrumb
           trail={[
             { label: "Index", href: "/index" },
@@ -60,35 +61,32 @@ export default function ComparePairsPage() {
           ]}
         />
 
-        <div
-          className="split"
-          style={{ "--split-a": "1.1fr", "--split-b": "0.9fr", marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
-          <div>
+        <Split ratio="evidence">
+          <Stack gap={5}>
             <TextReveal
               className="display-1"
               lines={[{ text: "Every pair," }, { text: "measured", em: true }]}
               delay={0.1}
             />
-            <p className="lead measure" style={{ marginBlockStart: "var(--space-5)" }}>
+            <p className="lead measure">
               {pairs.length} comparisons across {brands.length} brands. Each one counts only the
               decisions where both brands made the shortlist. {unsettled.length} of them are too
               close to call.
             </p>
-          </div>
+          </Stack>
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-3)" } as React.CSSProperties}>
+          <Stack gap={3}>
             <span className="metric__label">Pairs too close to call</span>
-            <span className="figure" style={{ fontSize: "var(--step-6)" }}>
+            <span className="figure figure--display">
               {unsettled.length}
             </span>
-            <span className="mono" style={{ color: "var(--fg-subtle)" }}>
+            <span className="mono mono--quiet">
               of {pairs.length} · their margins of error overlap
             </span>
             <ProvenanceStamp />
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
       {/* --- Metric strip ---------------------------------------------------- */}
       <section className="frame">
@@ -121,7 +119,7 @@ export default function ComparePairsPage() {
       </section>
 
       {/* --- The pair table -------------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={
             <>
@@ -210,10 +208,10 @@ export default function ComparePairsPage() {
             </tbody>
           </table>
         </ChartFrame>
-      </section>
+      </Band>
 
       {/* --- Substitution overview ------------------------------------------- */}
-      <section className="band" data-surface="dark">
+      <Band width="bleed" surface="dark">
         <SectionHead
           title={
             <>
@@ -239,16 +237,16 @@ export default function ComparePairsPage() {
             brands={brands.map((record) => record.brand)}
           />
         </ChartFrame>
-      </section>
+      </Band>
 
       {/* --- Provenance ------------------------------------------------------ */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p className="body" style={{ marginBlockStart: "var(--space-4)", fontSize: "var(--step--1)" }}>
+        <p className="body body--note">
           {PRODUCT_NAMING_NOTE} These comparisons show what the public head-to-head page will look
           like. They are example data and do not say how these brands actually do.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }

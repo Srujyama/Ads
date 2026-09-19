@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Breadcrumb, PageShell, ProvenanceStamp, SectionHead } from "@/components";
+import { PageShell, ProvenanceStamp, SectionHead } from "@/components";
+import { Band, Grid, Stack } from "@/components/layout";
 import { HoverLift } from "@/components/motion/HoverLift";
 import { count } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
@@ -18,17 +19,14 @@ export default function ResearchIndex() {
 
   return (
     <PageShell current="research">
-      <section className="band band--tight frame">
-        <Breadcrumb trail={[{ label: "Research" }]} />
-        <div style={{ marginBlockStart: "var(--space-6)" }}>
+      <Band pad="tight" gap={6}>
+        <Stack gap={5}>
           {/*
             The measure is set in `ch` of the display size, so the wrapper carrying it has to be
             sized like the heading — otherwise 17ch resolves against body copy and the line length
             changes.
           */}
-          <div
-            style={{ marginBlock: "var(--space-5)", maxWidth: "17ch", fontSize: "var(--step-5)" }}
-          >
+          <div style={{ maxWidth: "17ch", fontSize: "var(--step-5)" }}>
             <h1 className="display-2">
               What we found, and
               <br />
@@ -39,11 +37,11 @@ export default function ResearchIndex() {
             Every piece below takes its numbers straight from the live run, so nothing here can
             drift away from what we actually measured. Each one ends with what it doesn’t prove.
           </p>
-        </div>
-      </section>
+        </Stack>
+      </Band>
 
       {lead && (
-        <section className="band" data-surface="dark">
+        <Band surface="dark" width="bleed">
           <Link href={`/research/${lead.slug}`} className="split" style={{ "--split-a": "1fr", "--split-b": "0.8fr" } as React.CSSProperties}>
             <div>
               <h2 className="display-3" style={{ marginBlock: "var(--space-4)" }}>
@@ -51,31 +49,31 @@ export default function ResearchIndex() {
               </h2>
               <p className="lead measure">{lead.standfirst}</p>
             </div>
-            <div className="stack" style={{ alignSelf: "end" }}>
+            <Stack style={{ alignSelf: "end" }}>
               <span className="mono">
                 {lead.author} · {lead.role} · {lead.readingMinutes} min
               </span>
               <span className="link">Read the piece →</span>
-            </div>
+            </Stack>
           </Link>
-        </section>
+        </Band>
       )}
 
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>What we have written up</>}
           deck={`From ${count(meta.evaluationCount)} tests across ${meta.scenarioCount} questions and ${meta.platformCount} AI assistants.`}
           note={`Version ${meta.version} · run ${meta.runId}`}
         />
 
-        <div className="cards" style={{ "--cols": "3" } as React.CSSProperties}>
+        <Grid as="cards" cols={3}>
           {rest.map((article) => (
             <div key={article.slug} style={{ display: "grid" }}>
               <HoverLift>
                 <Link
                   className="card"
                   href={`/research/${article.slug}`}
-                  style={{ blockSize: "100%" }}
+                 
                 >
                   <span className="card__title">{article.title}</span>
                   <span className="card__body">{article.standfirst}</span>
@@ -86,12 +84,12 @@ export default function ResearchIndex() {
               </HoverLift>
             </div>
           ))}
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
-      <section className="band band--tight frame">
+      <Band pad="tight">
         <ProvenanceStamp variant="block" />
-      </section>
+      </Band>
     </PageShell>
   );
 }

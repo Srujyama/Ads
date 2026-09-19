@@ -207,7 +207,7 @@ export default function DashboardOverview() {
             extra: ["Demo · example data, not real brand performance"],
           }}
         >
-          <p className="body" style={{ fontSize: "var(--step--1)" }}>
+          <p className="body body--note">
             This workspace is a demo built on made-up data. No number here reports real{" "}
             {record.brand.name} performance, and nothing on it should be quoted as a measurement of
             a real brand.

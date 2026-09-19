@@ -198,6 +198,15 @@
   margin-block-end: var(--space-7);
 }
 
+/* Inside a Band, the head's own margin no longer collapses with anything — flex gap does not
+   collapse — so it stacked on top of the gap and every head-led section grew by exactly its gap.
+   Subtracting the gap back out makes the head-to-body distance `max(gap, --space-7)`: a heading
+   always gets at least its 48px of air, and a band that asks for more room between its children
+   gets that instead, rather than the two rules fighting. */
+.band--flow > .section-head {
+  margin-block-end: max(0px, calc(var(--space-7) - var(--band-gap, var(--space-6))));
+}
+
 .section-head__aside {
   justify-self: end;
   max-width: 34rem;
@@ -224,7 +233,17 @@
 .cards {
   display: grid;
   grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
-  gap: var(--space-4);
+  /* Reads --grid-gap like .grid does. It used to hard-code the gap, which made `<Grid as="cards"
+     gap={n}>` silently do nothing — a prop that type-checks and has no effect is worse than no
+     prop, because the call site believes it. */
+  gap: var(--grid-gap, var(--space-4));
+}
+
+/* Cards in a row are the same height, so a short one still reaches the baseline the row sets.
+   This was 15 inline `blockSize: "100%"` declarations — on the card, and again on whatever wrapper
+   happened to be the grid item that week. The grid owns it. */
+.cards > * {
+  block-size: 100%;
 }
 
 /* A card holds a whole idea, so it takes the panel corner rather than the middle of the scale, and

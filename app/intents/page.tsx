@@ -11,6 +11,7 @@ import {
   ProvenanceStamp,
   SectionHead,
 } from "@/components";
+import { Band, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, pct, pts } from "@/lib/format";
@@ -62,7 +63,7 @@ export default function IntentsPage() {
   return (
     <PageShell inSection="index">
       {/* --- Headline -------------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={6}>
         <Breadcrumb
           trail={[
             { label: "Index", href: "/index" },
@@ -71,38 +72,35 @@ export default function IntentsPage() {
           ]}
         />
 
-        <div
-          className="split"
-          style={{ "--split-a": "1.1fr", "--split-b": "0.9fr", marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
-          <div>
+        <Split ratio="evidence">
+          <Stack gap={5}>
             <TextReveal
               className="display-1"
               lines={[{ text: "One ranking," }, { text: "twelve contests.", em: true }]}
               delay={0.08}
             />
-            <p className="lead measure" style={{ marginBlockStart: "var(--space-5)" }}>
+            <p className="lead measure">
               The index averages every shopping scenario together. Underneath it, the category
               splits into {clusters.length} situations, each with its own requirements and its own
               shortlist. In {clusters.length - ledByLeader} of them the pick goes to someone other
               than {leader.brand.name}.
             </p>
-          </div>
+          </Stack>
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-3)" } as React.CSSProperties}>
+          <Stack gap={3}>
             <span className="metric__label">Biggest gap for one brand</span>
-            <span className="figure" style={{ fontSize: "var(--step-6)" }}>
+            <span className="figure figure--display">
               {pts(widest.best.share - widest.worst.share)}
             </span>
-            <span className="mono" style={{ color: "var(--fg-subtle)" }}>
+            <span className="mono mono--quiet">
               points · AI picks {widest.brand.name} {pct(widest.best.share)} of the time in{" "}
               {widest.best.cluster.name} and {pct(widest.worst.share)} of the time in{" "}
               {widest.worst.cluster.name}
             </span>
             <ProvenanceStamp />
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
       {/* --- Scale ----------------------------------------------------------- */}
       <section className="frame">
@@ -135,187 +133,184 @@ export default function IntentsPage() {
       </section>
 
       {/* --- The grid -------------------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>Where each brand actually wins</>}
           deck={`Columns run in overall rank order. If the headline ranking held everywhere, the left-hand column would be the darkest cell in every row. It is not, in ${clusters.length - ledByLeader} of the ${clusters.length} rows. Each cell is its own contest, measured on its own sample.`}
           note={`${count(meta.validDecisionCount)} decisions counted · sample size ${count(meta.effectiveN)} after grouping repeats of the same question · every cell carries its own margin of error`}
         />
 
-        <ChartFrame
-          title="Pick rate by shopping scenario and brand"
-          aside={<span className="flag">darker cell = picked more often</span>}
-          caption={{
-            n: meta.effectiveN,
-            interval: "margin of error worked out for each cell on its own",
-            method: meta.version,
-            extra: [
-              `${clusters.length} shopping scenarios × ${brands.length} brands`,
-              "columns in overall rank order",
-              "every cell prints its number; the shading only repeats it",
-            ],
-          }}
-        >
-          <IntentGrid clusters={clusters} brands={brands.map((record) => record.brand)} />
-        </ChartFrame>
+        <Stack gap={6}>
+          <ChartFrame
+            title="Pick rate by shopping scenario and brand"
+            aside={<span className="flag">darker cell = picked more often</span>}
+            caption={{
+              n: meta.effectiveN,
+              interval: "margin of error worked out for each cell on its own",
+              method: meta.version,
+              extra: [
+                `${clusters.length} shopping scenarios × ${brands.length} brands`,
+                "columns in overall rank order",
+                "every cell prints its number; the shading only repeats it",
+              ],
+            }}
+          >
+            <IntentGrid clusters={clusters} brands={brands.map((record) => record.brand)} />
+          </ChartFrame>
 
-        <div
-          className="row row--between row--wrap"
-          style={{ marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
-          <p className="body measure">
-            {shutOut} of the {cells} cells are zero: a brand that never wins that situation once.
-            Usually something the shopper asked for rules it out before the pick is even made. An
-            average across the row hides that completely.
-          </p>
-          <Link className="link" href="/methodology">
-            How we sort a question into a situation ↗
-          </Link>
-        </div>
-      </section>
+          <div className="row row--between row--wrap">
+            <p className="body measure">
+              {shutOut} of the {cells} cells are zero: a brand that never wins that situation once.
+              Usually something the shopper asked for rules it out before the pick is even made. An
+              average across the row hides that completely.
+            </p>
+            <Link className="link" href="/methodology">
+              How we sort a question into a situation ↗
+            </Link>
+          </div>
+        </Stack>
+      </Band>
 
       {/* --- Situation by situation ------------------------------------------ */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+      <Band surface="sunken" width="bleed">
         <SectionHead
           title={<>Who leads each contest</>}
           deck="Weight is how much of the headline number a situation carries, so a small situation cannot quietly move it. Every leader is shown with its lead over the runner-up in the same situation."
           note={`A lead only counts where the two margins of error do not overlap. Where they do, we mark it too close to call instead of reporting a lead. Version ${meta.version}.`}
         />
 
-        <table role="table" className="dt dt--roomy">
-          <caption className="visually-hidden">
-            Shopping scenarios with how many questions each one holds, its weight, the leading
-            brand, its lead over the runner-up and how often there was no answer
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Shopping scenario</th>
-              <th scope="col">Questions</th>
-              <th scope="col">Weight</th>
-              <th scope="col">Leads here</th>
-              <th scope="col">Pick rate</th>
-              <th scope="col">Lead</th>
-              <th scope="col">No answer</th>
-            </tr>
-          </thead>
-          <tbody>
-            {clusters.map((record, index) => {
-              const first = record.shares[0]!;
-              const second = record.shares[1]!;
-              const overall = brands.find((entry) => entry.brand.id === first.brand.id)!;
+        <Stack gap={6}>
+          <table role="table" className="dt dt--roomy">
+            <caption className="visually-hidden">
+              Shopping scenarios with how many questions each one holds, its weight, the leading
+              brand, its lead over the runner-up and how often there was no answer
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Shopping scenario</th>
+                <th scope="col">Questions</th>
+                <th scope="col">Weight</th>
+                <th scope="col">Leads here</th>
+                <th scope="col">Pick rate</th>
+                <th scope="col">Lead</th>
+                <th scope="col">No answer</th>
+              </tr>
+            </thead>
+            <tbody>
+              {clusters.map((record, index) => {
+                const first = record.shares[0]!;
+                const second = record.shares[1]!;
+                const overall = brands.find((entry) => entry.brand.id === first.brand.id)!;
 
-              return (
-                <tr key={record.cluster.id}>
-                  <td>
-                    <Link className="dt__link" href={`/intents/${record.cluster.slug}`}>
-                      <span className="dt__rank">{String(index + 1).padStart(2, "0")}</span>
-                      <strong>{record.cluster.name}</strong>
-                    </Link>
-                    <span className="dt__sub">{record.cluster.summary}</span>
-                  </td>
-                  <td className="tnum">{record.scenarioCount}</td>
-                  <td className="tnum">{pct(record.weight / totalWeight, 1)}</td>
-                  <td>
-                    <Link className="link-quiet" href={`/brands/${first.brand.slug}`}>
-                      {first.brand.name}
-                    </Link>
-                    <span className="dt__sub">rank {overall.rank} overall</span>
-                  </td>
-                  <td>
-                    <span className="dt__share">{pct(first.share)}</span>
-                    <span className="dt__sub">
-                      ±{pts((first.interval.hi - first.interval.lo) / 2)} points
-                    </span>
-                  </td>
-                  <td>
-                    <DeltaFlag
-                      value={first.share - second.share}
-                      significant={!overlaps(first.interval, second.interval)}
-                      window={`over ${second.brand.name}`}
-                    />
-                  </td>
-                  <td>
-                    <span className="tnum">{pct(record.noDecisionRate)}</span>
-                    <span className="dt__sub">{pct(record.invalidRate)} bad picks</span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                return (
+                  <tr key={record.cluster.id}>
+                    <td>
+                      <Link className="dt__link" href={`/intents/${record.cluster.slug}`}>
+                        <span className="dt__rank">{String(index + 1).padStart(2, "0")}</span>
+                        <strong>{record.cluster.name}</strong>
+                      </Link>
+                      <span className="dt__sub">{record.cluster.summary}</span>
+                    </td>
+                    <td className="tnum">{record.scenarioCount}</td>
+                    <td className="tnum">{pct(record.weight / totalWeight, 1)}</td>
+                    <td>
+                      <Link className="link-quiet" href={`/brands/${first.brand.slug}`}>
+                        {first.brand.name}
+                      </Link>
+                      <span className="dt__sub">rank {overall.rank} overall</span>
+                    </td>
+                    <td>
+                      <span className="dt__share">{pct(first.share)}</span>
+                      <span className="dt__sub">
+                        ±{pts((first.interval.hi - first.interval.lo) / 2)} points
+                      </span>
+                    </td>
+                    <td>
+                      <DeltaFlag
+                        value={first.share - second.share}
+                        significant={!overlaps(first.interval, second.interval)}
+                        window={`over ${second.brand.name}`}
+                      />
+                    </td>
+                    <td>
+                      <span className="tnum">{pct(record.noDecisionRate)}</span>
+                      <span className="dt__sub">{pct(record.invalidRate)} bad picks</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
 
-        <div
-          className="row row--between row--wrap"
-          style={{ marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
-          <p className="body measure">
-            No answer is how often the assistant would not pick one. We report it per situation
-            because it depends on the question as much as on the assistant.
-          </p>
-          <Link className="link" href="/index">
-            Back to the overall ranking →
-          </Link>
-        </div>
-      </section>
+          <div className="row row--between row--wrap">
+            <p className="body measure">
+              No answer is how often the assistant would not pick one. We report it per situation
+              because it depends on the question as much as on the assistant.
+            </p>
+            <Link className="link" href="/index">
+              Back to the overall ranking →
+            </Link>
+          </div>
+        </Stack>
+      </Band>
 
       {/* --- What the average hides ------------------------------------------ */}
-      <section className="band" data-surface="dark">
+      <Band surface="dark" width="bleed">
         <SectionHead
           title={<>One number is not <em>something you can act on.</em></>}
           deck={`Nobody can act on an average of ${clusters.length} situations. A situation is something you can work on: a requirement you fail, a size you do not stock, a price band, a spec you never published. That is the level this measures down to.`}
           note="Weights are assumptions we decided before we looked, not measured demand."
         />
 
-        <div className="metrics">
-          <MetricCell
-            label={`Situations ${leader.brand.name} leads`}
-            value={`${ledByLeader} of ${clusters.length}`}
-            note="Another brand wins the rest"
-            interval={`${pct(leader.choice.share)} pick rate overall`}
-          />
-          <MetricCell
-            label="Brands that lead somewhere"
-            value={`${distinctLeaders} of ${brands.length}`}
-            note="They come first in at least one situation"
-            interval={`${clusters.length} situations measured`}
-          />
-          <MetricCell
-            label="Never wins there at all"
-            value={`${shutOut} of ${cells}`}
-            note="Brand-and-situation pairs with a pick rate of zero"
-            interval="usually ruled out by what the shopper asked for"
-          />
-          <MetricCell
-            label="Leads too close to call"
-            value={`${notSeparable} of ${clusters.length}`}
-            note="The top two margins of error overlap, so we call no order"
-            interval="margin of error on each one"
-          />
-        </div>
+        <Stack gap={7}>
+          <div className="metrics">
+            <MetricCell
+              label={`Situations ${leader.brand.name} leads`}
+              value={`${ledByLeader} of ${clusters.length}`}
+              note="Another brand wins the rest"
+              interval={`${pct(leader.choice.share)} pick rate overall`}
+            />
+            <MetricCell
+              label="Brands that lead somewhere"
+              value={`${distinctLeaders} of ${brands.length}`}
+              note="They come first in at least one situation"
+              interval={`${clusters.length} situations measured`}
+            />
+            <MetricCell
+              label="Never wins there at all"
+              value={`${shutOut} of ${cells}`}
+              note="Brand-and-situation pairs with a pick rate of zero"
+              interval="usually ruled out by what the shopper asked for"
+            />
+            <MetricCell
+              label="Leads too close to call"
+              value={`${notSeparable} of ${clusters.length}`}
+              note="The top two margins of error overlap, so we call no order"
+              interval="margin of error on each one"
+            />
+          </div>
 
-        <div style={{ marginBlockStart: "var(--space-7)", maxWidth: "48rem" }}>
-          <Callout label="What a weight is, and is not" tone="limit">
+          <div style={{ maxWidth: "48rem" }}>
+            <Callout label="What a weight is, and is not" tone="limit">
             Weights come from our own model of how common each situation is. They are not counts of
             what shoppers actually ask. They set how much each situation moves the headline number,
             so we publish them with the version and change them only when the version changes. A
             situation can be weighted low here and still be your whole business. That is the reason
-            to read the situation, not the index.
-          </Callout>
-        </div>
-      </section>
+              to read the situation, not the index.
+            </Callout>
+          </div>
+        </Stack>
+      </Band>
 
       {/* --- Provenance ------------------------------------------------------ */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p
-          className="body"
-          style={{ marginBlockStart: "var(--space-4)", fontSize: "var(--step--1)" }}
-        >
+        <p className="body body--note">
           {PRODUCT_NAMING_NOTE} How we define each situation, how many questions it holds and what
           it weighs are all part of the published method. The numbers on this page are example data,
           made up to show how this works, not real brand performance.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }

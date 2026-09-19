@@ -326,7 +326,7 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
           })}
         </div>
 
-        <p className="body" style={{ fontSize: "var(--step--1)" }}>
+        <p className="body body--note">
           Won and lost are the same result, one where the assistant{" "}
           {OUTCOME_LABEL.decision.toLowerCase()}. What splits them is which brand it chose from a
           shortlist we reached. {OUTCOME_NOTE["no-decision"]} {OUTCOME_NOTE.invalid} The four cover
@@ -402,7 +402,7 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
                     }))}
                     digits={0}
                   />
-                  <p className="body" style={{ fontSize: "var(--step--1)" }}>
+                  <p className="body body--note">
                     {REASON_VOICE[view]} The biggest share is{" "}
                     <strong>{REASON_LABEL[topReasons[0]!.code].toLowerCase()}</strong>,{" "}
                     {article(REASON_OWNER[topReasons[0]!.code])}{" "}
@@ -412,7 +412,7 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
                   </p>
                 </>
               ) : (
-                <p className="body" style={{ fontSize: "var(--step--1)" }}>
+                <p className="body body--note">
                   None of the {count(matches.length)} decisions in this selection gives a reason.{" "}
                   {REASON_VOICE[view]}
                 </p>
@@ -435,14 +435,14 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
                     }))}
                     digits={0}
                   />
-                  <p className="body" style={{ fontSize: "var(--step--1)" }}>
+                  <p className="body body--note">
                     <strong>{takers[0]!.brand.name}</strong> takes {pct(takers[0]!.share, 0)} of the{" "}
                     {count(takenTotal)} decisions another brand won here. We count real picks only.
                     A bad pick is never credited to anyone.
                   </p>
                 </>
               ) : (
-                <p className="body" style={{ fontSize: "var(--step--1)" }}>
+                <p className="body body--note">
                   {NO_TAKER_NOTE[view]}
                 </p>
               )}
@@ -515,7 +515,7 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
         )}
 
         {matches.length > rows.length && (
-          <p className="body" style={{ fontSize: "var(--step--1)" }}>
+          <p className="body body--note">
             This list shows the first {count(rows.length)} of {count(matches.length)} matching
             decisions, in capture order. Narrow the filters to reach the rest. Every count on this
             screen is worked out over all the matches, never over this window.

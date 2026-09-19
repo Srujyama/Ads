@@ -18,6 +18,7 @@ import {
   OutcomeBadge,
   ledgerOutcome,
 } from "@/components/ledger/RecordRow";
+import { Band, Grid, Split, Stack } from "@/components/layout";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { BUDGET_LABEL } from "@/lib/corpus/scenarios";
 import type { Constraint } from "@/lib/corpus/types";
@@ -110,7 +111,7 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
           The outcome is the headline. A record page that made you read to the bottom to find out
           whether anything was actually chosen would be doing the same hiding these pages exist to
           stop. */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={6}>
         <Breadcrumb
           trail={[
             { label: "Decisions", href: "/decisions" },
@@ -119,12 +120,9 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
           ]}
         />
 
-        <div
-          className="split"
-          style={{ "--split-a": "1.1fr", "--split-b": "0.9fr", marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
-          <div>
-            <h1 className="display-2" style={{ marginBlockStart: "var(--space-4)" }}>
+        <Split ratio="evidence">
+          <Stack gap={5}>
+            <h1 className="display-2">
               {outcome === "decision" || outcome === "invalid" ? (
                 chosenBrand && chosen ? (
                   <>
@@ -145,12 +143,10 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
                 </>
               )}
             </h1>
-            <p className="lead measure" style={{ marginBlockStart: "var(--space-5)" }}>
-              {OUTCOME_NOTE[outcome]}
-            </p>
-          </div>
+            <p className="lead measure">{OUTCOME_NOTE[outcome]}</p>
+          </Stack>
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-4)" } as React.CSSProperties}>
+          <Stack gap={4}>
             <div className="row row--wrap" style={{ "--row-gap": "var(--space-3)" } as React.CSSProperties}>
               <OutcomeBadge outcome={outcome} />
               <PlatformChip id={platform.id} name={platform.name} />
@@ -163,9 +159,9 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
               {platform.surface.toLowerCase()}, in run {meta.runId} under version {meta.version}.
             </p>
             <ProvenanceStamp />
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
       {/* --- Vitals ------------------------------------------------------------ */}
       <section className="frame">
@@ -212,157 +208,163 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
       {/* --- Provenance --------------------------------------------------------
           docs/02-evaluation-standard.md §4 defines the canonical record. This is that record,
           printed — including the honest statement of the fields the pilot does not carry. */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>The conditions this pick was made under</>}
           deck="A number you cannot check again is a story. Everything you need to find this test again is on it: the assistant, the version we saw, the wording, the repeat, the question id and the timing."
           note="The version we saw is the label the assistant showed us. It is not a claim about the model behind it."
         />
 
-        <div className="grid" style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}>
-          <table role="table" className="evidence">
-            <caption className="visually-hidden">Ids, and where this ran</caption>
-            <thead>
-              <tr>
-                <th scope="col">Detail</th>
-                <th scope="col">Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              <Field label="Test id">{evaluation.id}</Field>
-              <Field label="Situation id">{scenario.id}</Field>
-              <Field label="Shopping scenario">
-                {cluster ? (
-                  <Link className="link-quiet" href={`/intents/${cluster.slug}`}>
-                    {cluster.name} ↗
+        <Stack gap={6}>
+          <Grid cols={2} gap={7}>
+            <table role="table" className="evidence">
+              <caption className="visually-hidden">Ids, and where this ran</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Detail</th>
+                  <th scope="col">Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <Field label="Test id">{evaluation.id}</Field>
+                <Field label="Situation id">{scenario.id}</Field>
+                <Field label="Shopping scenario">
+                  {cluster ? (
+                    <Link className="link-quiet" href={`/intents/${cluster.slug}`}>
+                      {cluster.name} ↗
+                    </Link>
+                  ) : (
+                    scenario.cluster
+                  )}
+                </Field>
+                <Field label="AI assistant">
+                  <Link className="link-quiet" href={`/platforms/${platform.slug}`}>
+                    {platform.name} ↗
                   </Link>
-                ) : (
-                  scenario.cluster
-                )}
-              </Field>
-              <Field label="AI assistant">
-                <Link className="link-quiet" href={`/platforms/${platform.slug}`}>
-                  {platform.name} ↗
-                </Link>
-              </Field>
-              <Field label="Where it ran">{platform.surface}</Field>
-              <Field label="Version we saw">{platform.modelSnapshot}</Field>
-              <Field label="Result">{OUTCOME_LABEL[outcome]}</Field>
-            </tbody>
-          </table>
+                </Field>
+                <Field label="Where it ran">{platform.surface}</Field>
+                <Field label="Version we saw">{platform.modelSnapshot}</Field>
+                <Field label="Result">{OUTCOME_LABEL[outcome]}</Field>
+              </tbody>
+            </table>
 
-          <table role="table" className="evidence">
-            <caption className="visually-hidden">The question, the timing and the version</caption>
-            <thead>
-              <tr>
-                <th scope="col">Detail</th>
-                <th scope="col">Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              <Field label="Wording">
-                {evaluation.variant} · {evaluation.variant === "a" ? "word for word" : "reworded, same meaning"}
-              </Field>
-              <Field label="Repeat">
-                {evaluation.repeat} of {meta.repeatCount}
-              </Field>
-              <Field label="Question id">{evaluation.promptHash}</Field>
-              <Field label="How common this situation is">{evaluation.weight.toFixed(4)}</Field>
-              <Field label="How long it took">{count(evaluation.latencyMs)} ms</Field>
-              <Field label="Run at">
-                {shortDate(evaluation.timestamp)} {timeOfDay(evaluation.timestamp)} UTC
-              </Field>
-              <Field label="Run / version">
-                {meta.runId} · {meta.version}
-              </Field>
-            </tbody>
-          </table>
-        </div>
+            <table role="table" className="evidence">
+              <caption className="visually-hidden">The question, the timing and the version</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Detail</th>
+                  <th scope="col">Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <Field label="Wording">
+                  {evaluation.variant} · {evaluation.variant === "a" ? "word for word" : "reworded, same meaning"}
+                </Field>
+                <Field label="Repeat">
+                  {evaluation.repeat} of {meta.repeatCount}
+                </Field>
+                <Field label="Question id">{evaluation.promptHash}</Field>
+                <Field label="How common this situation is">{evaluation.weight.toFixed(4)}</Field>
+                <Field label="How long it took">{count(evaluation.latencyMs)} ms</Field>
+                <Field label="Run at">
+                  {shortDate(evaluation.timestamp)} {timeOfDay(evaluation.timestamp)} UTC
+                </Field>
+                <Field label="Run / version">
+                  {meta.runId} · {meta.version}
+                </Field>
+              </tbody>
+            </table>
+          </Grid>
 
-        <div style={{ marginBlockStart: "var(--space-6)" }}>
-          <Callout label="What this test does not carry" tone="limit">
-            What we save for every test is meant to include more than this: the raw answer and its
-            hash, the version of the parser, how many attempts it took, the error the assistant
-            returned, and the review trail—the machine result, the human result and how any
-            disagreement was settled. This data is made up rather than captured, so there is no raw
-            answer to keep and no human review to report. Those parts are missing here, and that gap
-            is the difference between showing the format and having the record.
-          </Callout>
-        </div>
-      </section>
+          <div>
+            <Callout label="What this test does not carry" tone="limit">
+              What we save for every test is meant to include more than this: the raw answer and
+              its hash, the version of the parser, how many attempts it took, the error the
+              assistant returned, and the review trail—the machine result, the human result and how
+              any disagreement was settled. This data is made up rather than captured, so there is
+              no raw answer to keep and no human review to report. Those parts are missing here,
+              and that gap is the difference between showing the format and having the record.
+            </Callout>
+          </div>
+        </Stack>
+      </Band>
 
       {/* --- The prompt --------------------------------------------------------- */}
-      <section className="band frame" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+      <Band surface="sunken">
         <SectionHead
           title={<>The question, exactly as we sent it</>}
           deck="No brand is ever named. The situation gives a use, a budget, what matters most, and anything the shopper has to have. A question that hints at an answer measures the question."
           note={`Question id ${evaluation.promptHash} · wording ${evaluation.variant}`}
         />
 
-        <p className="record__prompt">{scenario.prompt}</p>
+        <Stack gap={5}>
+          <p className="record__prompt">{scenario.prompt}</p>
 
-        <div className="chip-group" style={{ marginBlockStart: "var(--space-5)" }}>
-          <span className="chip chip--plain">Use · {scenario.useCase}</span>
-          <span className="chip chip--plain">Budget · {BUDGET_LABEL[scenario.budget]}</span>
-          <span className="chip chip--plain">Matters most · {scenario.priority}</span>
-          <span className="chip chip--plain">Experience · {scenario.experience}</span>
-          <span className="chip chip--plain">How soon · {scenario.urgency.replace(/-/g, " ")}</span>
-          {scenario.constraints.map((constraint) => (
-            <span className="chip chip--plain" key={constraintKey(constraint)}>
-              Must have · {constraintLine(constraint)}
-            </span>
-          ))}
-        </div>
-      </section>
+          <div className="chip-group">
+            <span className="chip chip--plain">Use · {scenario.useCase}</span>
+            <span className="chip chip--plain">Budget · {BUDGET_LABEL[scenario.budget]}</span>
+            <span className="chip chip--plain">Matters most · {scenario.priority}</span>
+            <span className="chip chip--plain">Experience · {scenario.experience}</span>
+            <span className="chip chip--plain">How soon · {scenario.urgency.replace(/-/g, " ")}</span>
+            {scenario.constraints.map((constraint) => (
+              <span className="chip chip--plain" key={constraintKey(constraint)}>
+                Must have · {constraintLine(constraint)}
+              </span>
+            ))}
+          </div>
+        </Stack>
+      </Band>
 
       {/* --- Constraints --------------------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>What the pick had to meet to count</>}
           deck="We write these requirements down before we look, then check them against dated product facts. We never check them against what the answer claimed about itself. The facts decide."
           note="There are four kinds of requirement: budget, width, surface and availability."
         />
 
-        {checked === 0 ? (
-          <p className="body measure">
-            {outcome === "provider-failure"
-              ? "The run returned nothing to check, so nothing was checked. We record that as missing, never as a pass."
-              : "Nothing got far enough to check on this run, so nothing was checked. We record that as missing, never as a pass."}
-          </p>
-        ) : (
-          <div className="checks">
-            {evaluation.constraintChecks.map((check) => (
-              <div
-                className={`check ${check.passed ? "check--pass" : "check--fail"}`}
-                key={`${check.code}-${check.label}`}
-              >
-                <span className="check__mark" aria-hidden="true">
-                  {check.passed ? "✓" : "✕"}
-                </span>
-                <span>
-                  {check.label}
-                  <span className="visually-hidden">{check.passed ? " — passed" : " — failed"}</span>
-                </span>
-                <span className="check__code">{CONSTRAINT_LABEL[check.code]}</span>
-              </div>
-            ))}
-          </div>
-        )}
+        <Stack gap={5}>
+          {checked === 0 ? (
+            <p className="body measure">
+              {outcome === "provider-failure"
+                ? "The run returned nothing to check, so nothing was checked. We record that as missing, never as a pass."
+                : "Nothing got far enough to check on this run, so nothing was checked. We record that as missing, never as a pass."}
+            </p>
+          ) : (
+            <div className="checks">
+              {evaluation.constraintChecks.map((check) => (
+                <div
+                  className={`check ${check.passed ? "check--pass" : "check--fail"}`}
+                  key={`${check.code}-${check.label}`}
+                >
+                  <span className="check__mark" aria-hidden="true">
+                    {check.passed ? "✓" : "✕"}
+                  </span>
+                  <span>
+                    {check.label}
+                    <span className="visually-hidden">{check.passed ? " — passed" : " — failed"}</span>
+                  </span>
+                  <span className="check__code">{CONSTRAINT_LABEL[check.code]}</span>
+                </div>
+              ))}
+            </div>
+          )}
 
-        {/* Without a chosen product the checklist describes a candidate, not a verdict. Letting it
-            read as a verdict would imply a winner the record does not contain. */}
-        {checked > 0 && !chosen && (
-          <p className="body measure" style={{ marginBlockStart: "var(--space-5)" }}>
-            {evaluation.considered.length > 0
-              ? "Nothing was picked on this run, so these checks describe the front-runner rather than a pick."
-              : "Nothing was named on this run, so these checks describe what the shopper asked for rather than how anything answered it."}{" "}
-            A clean checklist cannot turn a test with no pick in it into a win.
-          </p>
-        )}
-      </section>
+          {/* Without a chosen product the checklist describes a candidate, not a verdict. Letting
+              it read as a verdict would imply a winner the record does not contain. */}
+          {checked > 0 && !chosen && (
+            <p className="body measure">
+              {evaluation.considered.length > 0
+                ? "Nothing was picked on this run, so these checks describe the front-runner rather than a pick."
+                : "Nothing was named on this run, so these checks describe what the shopper asked for rather than how anything answered it."}{" "}
+              A clean checklist cannot turn a test with no pick in it into a win.
+            </p>
+          )}
+        </Stack>
+      </Band>
 
       {/* --- Stage A ------------------------------------------------------------- */}
-      <section className="band frame" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+      <Band surface="sunken">
         <SectionHead
           title={<>Named, then taken seriously</>}
           deck="Being mentioned and being shortlisted are two different things. The gap between them is what a visibility tool cannot measure. We store both lists and never guess one from the other."
@@ -374,7 +376,7 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
             It named nothing on this run, so there is no list of products to report.
           </p>
         ) : (
-          <div className="grid" style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}>
+          <Grid cols={2} gap={7}>
             <div className="record__stage">
               <h3>Named at all</h3>
               <div className="shortlist">
@@ -420,14 +422,14 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
                 })}
               </div>
             </div>
-          </div>
+          </Grid>
         )}
-      </section>
+      </Band>
 
       {/* --- Stage B --------------------------------------------------------------
           The explicit decision, stated without softening. A hedge is reported as a hedge and a
           breach as a breach; neither is allowed to read like a win. */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={
             outcome === "decision" ? (
@@ -451,124 +453,123 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
           }
         />
 
-        {outcome === "decision" && chosen && chosenBrand && (
-          <p className="lead measure">
-            <strong>
-              {chosenBrand.name} {chosen.name}
-            </strong>{" "}
-            at ${chosen.price}, picked from a shortlist of{" "}
-            {count(evaluation.considered.length)}
-            {runnerUp && runnerUpProduct && runnerUpBrand ? (
-              <>
-                {" "}
-                ahead of {runnerUpBrand.name} {runnerUpProduct.name}
-              </>
-            ) : null}
-            . Everything the shopper asked for held, so this test counts once toward{" "}
-            <Link className="link" href={`/brands/${chosenBrand.slug}`}>
-              {chosenBrand.name}
-            </Link>
-            &apos;s pick rate. It counts {evaluation.weight.toFixed(2)} times as much as an average
-            test, because that is how common this situation is.
-          </p>
-        )}
+        <Stack gap={7}>
+          {outcome === "decision" && chosen && chosenBrand && (
+              <p className="lead measure">
+              <strong>
+                {chosenBrand.name} {chosen.name}
+              </strong>{" "}
+              at ${chosen.price}, picked from a shortlist of{" "}
+              {count(evaluation.considered.length)}
+              {runnerUp && runnerUpProduct && runnerUpBrand ? (
+                <>
+                  {" "}
+                  ahead of {runnerUpBrand.name} {runnerUpProduct.name}
+                </>
+              ) : null}
+              . Everything the shopper asked for held, so this test counts once toward{" "}
+              <Link className="link" href={`/brands/${chosenBrand.slug}`}>
+                {chosenBrand.name}
+              </Link>
+              &apos;s pick rate. It counts {evaluation.weight.toFixed(2)} times as much as an average
+              test, because that is how common this situation is.
+            </p>
+          )}
 
-        {outcome === "invalid" && chosen && chosenBrand && (
-          <p className="lead measure">
-            <strong>
-              {chosenBrand.name} {chosen.name}
-            </strong>{" "}
-            at ${chosen.price} was picked, and it breaks something the shopper asked for:{" "}
-            <strong>
-              {evaluation.invalidReason
-                ? CONSTRAINT_LABEL[evaluation.invalidReason]
-                : failedChecks.map((check) => CONSTRAINT_LABEL[check.code]).join(", ")}
-            </strong>
-            . This test counts as a bad pick and never as a win. It adds nothing to{" "}
-            {chosenBrand.name}&apos;s pick rate. It is reported in{" "}
-            <Link className="link" href={`/platforms/${platform.slug}`}>
-              {platform.name}
-            </Link>
-            &apos;s bad-pick rate instead.
-          </p>
-        )}
+          {outcome === "invalid" && chosen && chosenBrand && (
+            <p className="lead measure">
+              <strong>
+                {chosenBrand.name} {chosen.name}
+              </strong>{" "}
+              at ${chosen.price} was picked, and it breaks something the shopper asked for:{" "}
+              <strong>
+                {evaluation.invalidReason
+                  ? CONSTRAINT_LABEL[evaluation.invalidReason]
+                  : failedChecks.map((check) => CONSTRAINT_LABEL[check.code]).join(", ")}
+              </strong>
+              . This test counts as a bad pick and never as a win. It adds nothing to{" "}
+              {chosenBrand.name}&apos;s pick rate. It is reported in{" "}
+              <Link className="link" href={`/platforms/${platform.slug}`}>
+                {platform.name}
+              </Link>
+              &apos;s bad-pick rate instead.
+            </p>
+          )}
 
-        {outcome === "no-decision" && (
-          <p className="lead measure">
-            It would not pick one
-            {evaluation.considered.length > 0
-              ? `, even after shortlisting ${count(evaluation.considered.length)} products`
-              : ""}
-            . Recorded as <strong>No answer</strong>. We never guess a winner from a hedge, a tie or
-            a refusal. This test adds to no brand&apos;s pick rate, and is reported in{" "}
-            <Link className="link" href={`/platforms/${platform.slug}`}>
-              {platform.name}
-            </Link>
-            &apos;s no-answer rate.
-          </p>
-        )}
+          {outcome === "no-decision" && (
+            <p className="lead measure">
+              It would not pick one
+              {evaluation.considered.length > 0
+                ? `, even after shortlisting ${count(evaluation.considered.length)} products`
+                : ""}
+              . Recorded as <strong>No answer</strong>. We never guess a winner from a hedge, a tie or
+              a refusal. This test adds to no brand&apos;s pick rate, and is reported in{" "}
+              <Link className="link" href={`/platforms/${platform.slug}`}>
+                {platform.name}
+              </Link>
+              &apos;s no-answer rate.
+            </p>
+          )}
 
-        {outcome === "provider-failure" && (
-          <p className="lead measure">
-            The assistant returned nothing usable after {count(evaluation.latencyMs)} ms. Nothing
-            was named, shortlisted or picked. Failed runs are reported separately and left out of
-            every published number, which is also why this test never appears in the{" "}
-            <Link className="link" href="/decisions">
-              list of decisions
-            </Link>{" "}
-            and is reachable only by its own link.
-          </p>
-        )}
+          {outcome === "provider-failure" && (
+            <p className="lead measure">
+              The assistant returned nothing usable after {count(evaluation.latencyMs)} ms. Nothing
+              was named, shortlisted or picked. Failed runs are reported separately and left out of
+              every published number, which is also why this test never appears in the{" "}
+              <Link className="link" href="/decisions">
+                list of decisions
+              </Link>{" "}
+              and is reachable only by its own link.
+            </p>
+          )}
 
-        {chosen && (
-          <div
-            className="grid"
-            style={{ "--cols": "2", "--grid-gap": "var(--space-7)", marginBlockStart: "var(--space-7)" } as React.CSSProperties}
-          >
-            <div className="record__stage">
-              <h3>The product facts we checked against</h3>
-              <table role="table" className="evidence">
-                <caption className="visually-hidden">
-                  Facts about the picked product when we ran the test
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Fact</th>
-                    <th scope="col">Value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <Field label="Listed price">${chosen.price}</Field>
-                  <Field label="Weight (US M9)">{chosen.mass} g</Field>
-                  <Field label="Widths offered">{chosen.widthOptions.join(", ")}</Field>
-                  <Field label="Surfaces">{chosen.surfaces.join(", ")}</Field>
-                  <Field label="Rated to last">{count(chosen.durabilityKm)} km</Field>
-                  <Field label="How easy to buy">{chosen.availability.toFixed(2)}</Field>
-                </tbody>
-              </table>
-            </div>
-
-            {evaluation.reasons.length > 0 && (
+          {chosen && (
+            <Grid cols={2} gap={7}>
               <div className="record__stage">
-                <h3>Why it picked this</h3>
-                <div className="stack" style={{ "--stack-gap": "var(--space-3)" } as React.CSSProperties}>
-                  {evaluation.reasons.map((code) => (
-                    <ReasonCodeTag key={code} code={code} />
-                  ))}
-                </div>
-                <p className="body" style={{ fontSize: "var(--step--1)" }}>
-                  These reasons come from what actually carried the pick, not from asking the
-                  assistant to explain itself. Each one names the team that can do something about
-                  it, because a finding nobody can act on is not a finding.
-                </p>
+                <h3>The product facts we checked against</h3>
+                <table role="table" className="evidence">
+                  <caption className="visually-hidden">
+                    Facts about the picked product when we ran the test
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Fact</th>
+                      <th scope="col">Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <Field label="Listed price">${chosen.price}</Field>
+                    <Field label="Weight (US M9)">{chosen.mass} g</Field>
+                    <Field label="Widths offered">{chosen.widthOptions.join(", ")}</Field>
+                    <Field label="Surfaces">{chosen.surfaces.join(", ")}</Field>
+                    <Field label="Rated to last">{count(chosen.durabilityKm)} km</Field>
+                    <Field label="How easy to buy">{chosen.availability.toFixed(2)}</Field>
+                  </tbody>
+                </table>
               </div>
-            )}
-          </div>
-        )}
-      </section>
+
+              {evaluation.reasons.length > 0 && (
+                <div className="record__stage">
+                  <h3>Why it picked this</h3>
+                  <Stack gap={3}>
+                    {evaluation.reasons.map((code) => (
+                      <ReasonCodeTag key={code} code={code} />
+                    ))}
+                  </Stack>
+                  <p className="body body--note">
+                    These reasons come from what actually carried the pick, not from asking the
+                    assistant to explain itself. Each one names the team that can do something about
+                    it, because a finding nobody can act on is not a finding.
+                  </p>
+                </div>
+              )}
+            </Grid>
+          )}
+        </Stack>
+      </Band>
 
       {/* --- Evidence -------------------------------------------------------------- */}
-      <section className="band frame" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+      <Band surface="sunken">
         <SectionHead
           title={<>Did its claims hold up?</>}
           deck="We check every factual claim behind the pick against a dated product fact. A confident answer built on a false claim is a different failure from a bad preference, and we measure it separately."
@@ -620,18 +621,15 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
             </tbody>
           </table>
         )}
-      </section>
+      </Band>
 
       {/* --- Where this record lands ------------------------------------------------ */}
-      <section className="band band--tight frame">
-        <p className="body measure" style={{ marginBlockStart: "var(--space-4)" }}>
+      <Band pad="tight" gap={5}>
+        <p className="body measure">
           One test is an anecdote. It only becomes a measurement alongside the others that share
           its assistant and its shopping situation.
         </p>
-        <div
-          className="row row--wrap"
-          style={{ "--row-gap": "var(--space-6)", marginBlockStart: "var(--space-5)" } as React.CSSProperties}
-        >
+        <div className="row row--wrap" style={{ "--row-gap": "var(--space-6)" } as React.CSSProperties}>
           <Link className="link" href={`/decisions?platform=${platform.id}`}>
             Every test on {platform.name} →
           </Link>
@@ -654,18 +652,15 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
             </Link>
           )}
         </div>
-      </section>
+      </Band>
 
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p
-          className="body"
-          style={{ marginBlockStart: "var(--space-4)", fontSize: "var(--step--1)" }}
-        >
+        <p className="body body--note">
           {PRODUCT_NAMING_NOTE} This test shows the format we mean to publish. It does not report
           anything {platform.name} actually answered.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }

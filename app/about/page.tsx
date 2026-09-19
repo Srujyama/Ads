@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  Breadcrumb,
   Callout,
   ChartFrame,
   IntervalSeries,
@@ -10,6 +9,7 @@ import {
   SectionHead,
   ShareBar,
 } from "@/components";
+import { Band, Grid, Stack } from "@/components/layout";
 import { Magnetic } from "@/components/motion/Magnetic";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, pct, pts } from "@/lib/format";
@@ -290,10 +290,9 @@ export default function About() {
   return (
     <PageShell current="about">
       {/* --- Hero ------------------------------------------------------------ */}
-      <section className="band band--tight frame">
-        <Breadcrumb trail={[{ label: "About" }]} />
-        <div style={{ marginBlockStart: "var(--space-6)" }}>
-          <div style={{ marginBlock: "var(--space-5)" }}>
+      <Band pad="tight" gap={6}>
+        <Stack gap={5}>
+          <div>
             <h1 className="display-2">
               A number is only
               <br />
@@ -309,26 +308,27 @@ export default function About() {
               and what money cannot buy here. It also covers what we refuse to print, and what to
               do if you think a number is wrong.
             </p>
-            <div className="stack">
+            <Stack>
               <ProvenanceStamp variant="block" />
-              <p className="mono" style={{ color: "var(--fg-subtle)" }}>
+              <p className="mono mono--quiet">
                 {count(meta.evaluationCount)} tests · {meta.scenarioCount} questions ·{" "}
                 {meta.platformCount} AI assistants · sample size{" "}
                 {count(meta.effectiveN)}
               </p>
-            </div>
+            </Stack>
           </div>
-        </div>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- Unit of analysis ------------------------------------------------- */}
-      <section className="band" data-surface="dark" id="unit">
+      <Band surface="dark" width="bleed" id="unit">
         <SectionHead
           title={<>We measure a decision. <em>Not a mention.</em></>}
           deck="The tools we get mistaken for count appearances: how often a brand gets named, cited or shown. That answers a different question, and the answer lands on a different desk. This is not positioning. It is a different thing being counted."
           note={`Every number on this site traces back to one shopping decision, with the answer saved · version ${meta.version}`}
         />
 
+        <Stack gap={7}>
         <table role="table" className="dt">
         <caption className="visually-hidden">
           What three kinds of tool ask, what they count, and what you do with the answer
@@ -363,10 +363,7 @@ export default function About() {
         </tbody>
         </table>
 
-        <div
-          className="grid"
-          style={{ "--cols": "2", "--grid-gap": "var(--space-7)", marginBlockStart: "var(--space-7)" } as React.CSSProperties}
-        >
+        <Grid cols={2} gap={7}>
           <div className="prose">
             <p>
               The gap between the two is measurable, and it is wide. {funnelBrand.name} is named in{" "}
@@ -418,11 +415,12 @@ export default function About() {
             {gaps[0]!.record.brand.name} has the widest gap at {pts(gaps[0]!.gap)} points.
           </p>
           </ChartFrame>
-        </div>
-      </section>
+        </Grid>
+        </Stack>
+      </Band>
 
       {/* --- Independence ----------------------------------------------------- */}
-      <section className="band frame" id="independence">
+      <Band id="independence">
         <SectionHead
           title={<>Rules, not values</>}
           deck="A value states an intention, and you cannot check an intention. Each line below is something we have given up the ability to do. They are written so a customer, a rival or a reporter can hold us to them and notice if we break one."
@@ -454,17 +452,18 @@ export default function About() {
           record. The private workspace reads the same numbers this site does. There is no second,
           friendlier set.
         </Callout>
-      </section>
+      </Band>
 
       {/* --- Versioning and corrections --------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties} id="versioning">
+      <Band surface="sunken" width="bleed" id="versioning">
         <SectionHead
           title={<>We add to history. <em>We never rewrite it.</em></>}
           deck="Once a week publishes under a version, that version never changes. A real change to the method starts a new line on the chart instead of redoing the old one. A correction saves a new reading beside the original. Nothing here edits a number in place."
           note={`This page was built from run ${meta.runId}, version ${meta.version}`}
         />
 
-        <div className="checks" style={{ marginBlockEnd: "var(--space-7)" }}>
+        <Stack gap={7}>
+        <div className="checks">
           {[
             [
               "method_version",
@@ -506,7 +505,7 @@ export default function About() {
           ))}
         </div>
 
-        <div className="grid" style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}>
+        <Grid cols={2} gap={7}>
           <div className="prose">
             <p>
               The alternative is to quietly redo past weeks under today’s method. That makes the line
@@ -552,9 +551,9 @@ export default function About() {
             label={leader.brand.name}
           />
           </ChartFrame>
-        </div>
+        </Grid>
 
-        <table role="table" className="dt" style={{ marginBlockStart: "var(--space-7)" }}>
+        <table role="table" className="dt">
           <caption>
             The kinds of fix we make, what sets each one off, and what the record shows afterwards.
           </caption>
@@ -583,17 +582,18 @@ export default function About() {
           ))}
         </tbody>
         </table>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- Refusals --------------------------------------------------------- */}
-      <section className="band" data-surface="dark" id="refusals">
+      <Band surface="dark" width="bleed" id="refusals">
         <SectionHead
           title={<>Six things we will not print</>}
           deck="Each one would be easier to quote than what we publish instead, and each would hold up for about a week. They are written down so that printing one would be an obvious U-turn rather than a quiet drift."
           note="These come from our stop rules. They are hard stops, not preferences."
         />
 
-        <div className="cards" style={{ "--cols": "3" } as React.CSSProperties}>
+        <Grid as="cards" cols={3}>
           {REFUSALS.map((refusal) => (
             <div className="card" key={refusal.title}>
               <span className="card__title">{refusal.title}</span>
@@ -601,12 +601,9 @@ export default function About() {
               <span className="card__foot">{refusal.instead}</span>
             </div>
           ))}
-        </div>
+        </Grid>
 
-        <div
-          className="row row--between row--wrap"
-          style={{ marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
+        <div className="row row--between row--wrap">
           <p className="body measure">
             The checks that hold the first of these were decided before we looked at any results.
             They are public, including the ones this run has not passed yet.
@@ -615,16 +612,17 @@ export default function About() {
             When we will not publish →
           </Link>
         </div>
-      </section>
+      </Band>
 
       {/* --- Right of reply --------------------------------------------------- */}
-      <section className="band" data-surface="mark" id="challenge">
+      <Band surface="mark" width="bleed" id="challenge">
         <SectionHead
           title={<>How to tell us a number is wrong</>}
           deck="Any brand in the index can dispute any number. You do not have to be a customer, and you do not have to have spoken to us before. Below is what we do, what we need from you, and what we publish at the end—including when the challenge fails."
           note="challenge@chosen.ai · every record in Decisions shows the test id you need to cite"
         />
 
+        <Stack gap={7}>
         <div className="ladder">
           {PROCEDURE.map(([step, title, body]) => (
             <div className="ladder__step" key={step}>
@@ -635,7 +633,7 @@ export default function About() {
           ))}
         </div>
 
-        <table role="table" className="dt" style={{ marginBlockStart: "var(--space-7)" }}>
+        <table role="table" className="dt">
           <caption>
             What you can dispute, what we need from you, what we re-run, and what we publish.
           </caption>
@@ -669,10 +667,7 @@ export default function About() {
         </tbody>
         </table>
 
-        <div
-          className="grid"
-          style={{ "--cols": "2", "--grid-gap": "var(--space-7)", marginBlockStart: "var(--space-7)" } as React.CSSProperties}
-        >
+        <Grid cols={2} gap={7}>
           <div className="prose">
             <p>
               <strong>We publish every challenge, including the ones we reject.</strong> The register
@@ -700,12 +695,9 @@ export default function About() {
               us moves a published number in neither direction.
             </p>
           </div>
-        </div>
+        </Grid>
 
-        <div
-          className="row row--between row--wrap"
-          style={{ marginBlockStart: "var(--space-7)" } as React.CSSProperties}
-        >
+        <div className="row row--between row--wrap">
           <Magnetic>
             <a
               className="button button--solid"
@@ -722,17 +714,18 @@ export default function About() {
             Find the records behind a number →
           </Link>
         </div>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- Conflicts of interest -------------------------------------------- */}
-      <section className="band frame" id="conflicts">
+      <Band id="conflicts">
         <SectionHead
           title={<>Where our incentives point</>}
           deck="Every measurement business has reasons to bend its own numbers. Naming ours costs less than being caught with them, and it gives you something specific to watch us for."
           note="Who owns us, where the money comes from, and what the data on this site actually is—all below."
         />
 
-        <div className="cards" style={{ "--cols": "2" } as React.CSSProperties}>
+        <Grid as="cards" cols={2}>
           {CONFLICTS.map((conflict) => (
             <div className="card" key={conflict.title}>
               <span className="card__title">{conflict.title}</span>
@@ -740,12 +733,9 @@ export default function About() {
               <span className="card__foot">{conflict.mitigation}</span>
             </div>
           ))}
-        </div>
+        </Grid>
 
-        <div
-          className="stack"
-          style={{ "--stack-gap": "var(--space-4)", marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
+        <Stack gap={4}>
           <Callout label="Who owns us and who pays us" tone="limit">
             CHOSEN is independently owned. No AI company, retailer or brand in the index holds
             shares or a board seat. None of our money comes from the companies whose assistants we
@@ -773,22 +763,19 @@ export default function About() {
               What we cannot do yet →
             </Link>
           </Callout>
-        </div>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- Provenance -------------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p
-          className="body micro"
-          style={{ marginBlockStart: "var(--space-4)", textTransform: "none", letterSpacing: 0 }}
-        >
+        <p className="body micro" style={{ textTransform: "none", letterSpacing: 0 }}>
         {PRODUCT_NAMING_NOTE} The brand names are the real brands we measure. Every number on this
         site is example data, made up to show how this works, and none of it reports how a brand
           really performs. Corrections, challenges and method changes all go into the register
           described above.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }

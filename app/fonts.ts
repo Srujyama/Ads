@@ -22,6 +22,23 @@ import localFont from "next/font/local";
  * Weight ranges are the ranges the variable fonts actually declare. Note that Instrument Sans tops
  * out at 700: `base.css` sets `font-synthesis-weight: none`, so a heavier declared weight clamps
  * rather than being faked, which is the intended behaviour.
+ *
+ * Read out of the subsetted files with fontTools, so this is what actually ships rather than what
+ * the upstream families offer:
+ *
+ *   instrument-sans   wght 400–700    ccmp kern liga locl mark mkmk pnum tnum
+ *   newsreader        wght 200–800    kern liga mark mkmk pnum rvrn tnum   (normal and italic)
+ *   jetbrains-mono    wght 100–800    calt ccmp frac locl mark
+ *
+ * Two consequences worth writing down:
+ *
+ *   - **There is no `opsz` axis in any of them.** Newsreader ships one upstream, but the subset
+ *     here is weight-only, so `font-optical-sizing: auto` in `base.css` resolves to nothing. It is
+ *     harmless and it is not buying anything; do not cite it as a reason the display type is
+ *     drawn differently from the body.
+ *   - **JetBrains Mono's coding ligatures live in `calt`, not `liga`.** `font-variant-ligatures:
+ *     none` on `.mono` is what disables them, because the `none` keyword implies `no-contextual`
+ *     as well. Anything narrower would leave `->` and `=>` turning into arrows inside a run id.
  */
 
 export const instrumentSans = localFont({

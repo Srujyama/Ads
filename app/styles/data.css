@@ -691,6 +691,23 @@ button.flag:hover {
   border-radius: var(--radius-lg);
 }
 
+/* Two mono columns do not fit a phone. Side by side at 390px each column got about 18 characters,
+   which broke `run-2026-09-18-a` across two lines mid-token — and an identifier you cannot read in
+   one piece is not provenance, it is decoration. The two halves stack, and the bullet moves to the
+   top of the first line instead of floating against the middle of a two-line block. */
+@media (max-width: 34rem) {
+  .stamp--block {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .stamp--block::before {
+    align-self: flex-start;
+    margin-block-start: 0.45em;
+  }
+}
+
 /* -----------------------------------------------------------------------------
    Bar figures.
 

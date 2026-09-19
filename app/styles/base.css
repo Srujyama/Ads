@@ -249,6 +249,16 @@ table,
   color: var(--fg);
 }
 
+/* A band that owns the rhythm between its own children.
+   Opt-in, because adopting it and deleting a page's child margins have to happen together. Without
+   it, 70 children across the site each declared their own `margin-block-start` to hold themselves
+   off the thing above — spacing restated at every call site, and drifting at most of them. */
+.band--flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--band-gap, var(--space-6));
+}
+
 .band--tight {
   padding-block: var(--space-8);
 }
@@ -434,12 +444,37 @@ table,
 /* Serif numerals. Every headline figure uses this. -0.03em rather than the -0.04em it carried
    before: that was the craft floor's absolute tracking floor, chosen when the largest of these was
    set at --step-6 and --step-6 was 112px. At 64px it closes the counters of a serif 0 and 8. */
+/* The one large figure a page is built around.
+   Proportional figures, not tabular. Tabular exists so digits line up in a column, and it buys
+   that by giving every digit the same advance — which means a `1` sits in a box as wide as a `0`
+   and opens a hole beside it. All seven uses of this class are a single display number with
+   nothing under it to align to, so the site was paying tabular's cost for none of its benefit.
+   The places that genuinely compare figures down a column — tables, .metrics, .score, .bars and
+   the .tnum utility — set tabular themselves. */
+/* The display size a hero figure takes. Six of the seven call sites wrote `--step-6` inline and
+   the seventh wrote `--step-5`; the number belongs to the role, not to the page. */
+.figure--display {
+  font-size: var(--step-6);
+}
+
 .figure {
   font-family: var(--font-serif);
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: proportional-nums;
   letter-spacing: -0.03em;
   line-height: 1;
+}
+
+/* The provenance note that closes a route: one per page, 24 of them, and every one was written as
+   `className="body" style={{ fontSize: "var(--step--1)" }}`. A size repeated identically two dozen
+   times is a style, not a decision made at a call site. */
+.body--note {
+  font-size: var(--step--1);
+}
+
+/* The quiet mono caption under a display figure. 20 identical inline colours. */
+.mono--quiet {
+  color: var(--fg-subtle);
 }
 
 .prose {

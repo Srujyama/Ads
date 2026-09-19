@@ -7,6 +7,7 @@ import {
   ProvenanceStamp,
   SectionHead,
 } from "@/components";
+import { Band, Grid, Stack } from "@/components/layout";
 import { pct, shortDate } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
 
@@ -55,10 +56,10 @@ export default function BadgesPage() {
 
   return (
     <PageShell>
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={6}>
         <Breadcrumb trail={[{ label: "Methodology", href: "/methodology" }, { label: "Badges" }]} />
-        <div style={{ marginBlockStart: "var(--space-6)" }}>
-          <div style={{ marginBlock: "var(--space-5)" }}>
+        <Stack gap={5}>
+          <div>
             <h1 className="display-2">
               A badge is a claim.
               <br />
@@ -71,15 +72,15 @@ export default function BadgesPage() {
               they cover, when they expire, and a link to check them. The thing that goes wrong is
               not a brand lying. It is a true badge from 2026 still sitting on a homepage in 2029.
             </p>
-            <div className="stack">
+            <Stack>
               <ProvenanceStamp variant="block" />
-            </div>
+            </Stack>
           </div>
-        </div>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- The gate ---------------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight">
         <Callout label="No badge can be published yet" tone="warn">
           The checks in{" "}
           <Link className="link" href="/methodology#gates">
@@ -91,20 +92,17 @@ export default function BadgesPage() {
           rather than laid over it, so we cannot quietly drop it.
           Badges become publishable when the measurement earns it, not when a customer asks.
         </Callout>
-      </section>
+      </Band>
 
       {/* --- Live badges -------------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+      <Band surface="sunken" width="bleed">
         <SectionHead
           title={<>Every badge, live</>}
           deck={`Each badge is an image drawn at /badge/[brand]. It is made from the current run, so it cannot drift away from the record it points at.`}
           note={`Run ${meta.runId} · version ${meta.version} · would expire ${shortDate(expiry.toISOString())}`}
         />
 
-        <div
-          className="grid"
-          style={{ "--cols": "3", "--grid-gap": "var(--space-5)" } as React.CSSProperties}
-        >
+        <Grid cols={3} gap={5}>
           {brands.map((record) => (
             <div key={record.brand.id}>
               <Link
@@ -125,11 +123,11 @@ export default function BadgesPage() {
               </Link>
             </div>
           ))}
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Rules -------------------------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>What a badge may and may not do</>}
           deck="These are rules, not guidelines. Each one is here because of a specific way rank badges get abused elsewhere."
@@ -145,26 +143,29 @@ export default function BadgesPage() {
             </div>
           ))}
         </div>
-      </section>
+      </Band>
 
       {/* --- Embed -------------------------------------------------------------- */}
-      <section className="band" data-surface="dark">
+      <Band surface="dark" width="bleed">
         <SectionHead
           title={<>How to place one</>}
           deck="The badge has to link to the record. Showing the image without that link is not allowed, because it takes away the reader’s ability to check it."
           note="We also send a Link header pointing at the record. So there is still a way back to it even when the markup loses the link."
         />
+        {/* `margin: 0` because a `pre` keeps the browser's own 1em block margin, and inside a
+            Band that margin would add to the gap rather than collapse into it. The Band owns the
+            rhythm; the snippet states none of its own. */}
         <pre
           className="record__prompt"
-          style={{ whiteSpace: "pre", overflowX: "auto" }}
+          style={{ whiteSpace: "pre", overflowX: "auto", margin: 0 }}
           aria-label="Badge embed code"
         >
           {embed}
         </pre>
-      </section>
+      </Band>
 
       {/* --- Awards ------------------------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>Why there are no awards yet</>}
           deck="Category awards travel further than badges, and they are a bigger liability. They wait on the same checks, plus one more: four solid weeks we can compare to each other."
@@ -183,11 +184,11 @@ export default function BadgesPage() {
           top two cannot be told apart is the fastest way there is to lose the right to publish
           the list at all.
         </p>
-      </section>
+      </Band>
 
-      <section className="band band--tight frame">
+      <Band pad="tight">
         <ProvenanceStamp variant="block" />
-      </section>
+      </Band>
     </PageShell>
   );
 }

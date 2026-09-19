@@ -307,6 +307,19 @@
   --band-bg: var(--bg);
 }
 
+/* A band lifted onto the panel grey — the site's third surface, and one that 21 sections were
+   writing by hand as `style={{ background: "var(--bg-sunken)" }}`. A surface that appears on a
+   fifth of the page's sections is part of the system, not a local override.
+
+   Note what it does to the levels beneath it: a well or a panel inside a band that is *already* on
+   the panel grey has to step up, or it disappears into its own container. */
+[data-surface="sunken"] {
+  --band-bg: var(--bg-sunken);
+  --bg-sunken: var(--grey-044);
+  --bg-raised: var(--grey-044);
+  --bg-hover: oklch(26% 0 0);
+}
+
 /* An emphasis band. Apple does this with a filled blue panel and white type, never with a
    saturated ground behind body copy. */
 [data-surface="mark"] {

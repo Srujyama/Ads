@@ -24,6 +24,7 @@ import {
   type IndexRow,
   type Stratum,
 } from "@/components/index-view/IndexTable";
+import { Band, Grid, Split, Stack } from "@/components/layout";
 import { HoverLift } from "@/components/motion/HoverLift";
 import { TextReveal } from "@/components/motion/TextReveal";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
@@ -256,47 +257,38 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
   return (
     <PageShell current="index">
       {/* --- Headline -------------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={6}>
         <Breadcrumb trail={[{ label: "Index", href: "/index" }, { label: meta.category }]} />
 
-        <div
-          className="split"
-          style={
-            {
-              "--split-a": "1.15fr",
-              "--split-b": "0.85fr",
-              marginBlockStart: "var(--space-6)",
-            } as React.CSSProperties
-          }
-        >
-          <div>
+        <Split ratio="evidence">
+          <Stack gap={5}>
             <TextReveal
               className="display-1"
               lines={[{ text: "The CHOSEN" }, { text: "Index", em: true }]}
               delay={0.1}
             />
-            <p className="lead measure" style={{ marginBlockStart: "var(--space-5)" }}>
+            <p className="lead measure">
               Every product an AI assistant actually picked this run, ranked by how often each brand
               gets picked. Filter it, sort it, send the link. Every view has its own URL, so the
               table you send is the table that opens.
             </p>
-          </div>
+          </Stack>
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-3)" } as React.CSSProperties}>
+          <Stack gap={3}>
             <span className="metric__label">Picked most</span>
             <span className="figure" style={{ fontSize: "var(--step-5)" }}>
               {pct(benchmarkLeader.choice.share)}
             </span>
-            <span className="mono" style={{ color: "var(--fg-subtle)" }}>
+            <span className="mono mono--quiet">
               {benchmarkLeader.brand.name} · ±
               {(benchmarkLeader.choice.interval.halfWidth * 100).toFixed(1)} points ·{" "}
               {count(meta.validDecisionCount)} decisions counted · {count(meta.scenarioCount)}{" "}
               questions
             </span>
             <ProvenanceStamp />
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
       {/* --- Filters --------------------------------------------------------- */}
       <section className="frame">
@@ -316,14 +308,14 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
       </section>
 
       {/* --- The ranking ----------------------------------------------------- */}
-      <section className="band frame">
+      <Band gap={7}>
         <SectionHead
           title={view.title}
           deck={view.deck}
           note={`Sample size ${count(view.effectiveN)} · margin of error from the spread across shopping scenarios · version ${meta.version}`}
         />
 
-        <div className="metrics" style={{ marginBlockEnd: "var(--space-7)" }}>
+        <div className="metrics">
           <MetricCell
             label="Sample size"
             value={count(view.effectiveN)}
@@ -380,7 +372,7 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
           />
         </ChartFrame>
 
-        <div style={{ marginBlockStart: "var(--space-7)", maxWidth: "48rem" }}>
+        <div style={{ maxWidth: "48rem" }}>
           <Callout label="Why we publish the ties" tone="limit">
             A ranking is the easiest thing to publish and the easiest to over-read. Where two brands’
             margins of error overlap, this run cannot tell them apart. The table says so on the row
@@ -393,10 +385,10 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
             </Link>
           </Callout>
         </div>
-      </section>
+      </Band>
 
       {/* --- Reading the index ----------------------------------------------- */}
-      <section className="band" data-surface="dark">
+      <Band width="bleed" surface="dark">
         <SectionHead
           title={
             <>
@@ -407,9 +399,9 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
           note="Nothing here is a forecast. Every number is what we recorded this run, under the version stamped on it."
         />
 
-        <div className="cards" style={{ "--cols": "3" } as React.CSSProperties}>
-          <HoverLift style={{ blockSize: "100%" }}>
-            <Link className="card" href="/movers" style={{ blockSize: "100%" }}>
+        <Grid as="cards" cols={3}>
+          <HoverLift>
+            <Link className="card" href="/movers">
               <span className="card__title">What actually moved</span>
               <span className="card__body">
                 We only call a change a move when it is bigger than the margin of error and big
@@ -418,8 +410,8 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
               <span className="card__foot">Movers · weekly</span>
             </Link>
           </HoverLift>
-          <HoverLift style={{ blockSize: "100%" }}>
-            <Link className="card" href="/methodology" style={{ blockSize: "100%" }}>
+          <HoverLift>
+            <Link className="card" href="/methodology">
               <span className="card__title">How we measure</span>
               <span className="card__body">
                 How we ask, what we save for every test, the five numbers and how each one is worked
@@ -428,8 +420,8 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
               <span className="card__foot">Version {meta.version}</span>
             </Link>
           </HoverLift>
-          <HoverLift style={{ blockSize: "100%" }}>
-            <Link className="card" href="/decisions" style={{ blockSize: "100%" }}>
+          <HoverLift>
+            <Link className="card" href="/decisions">
               <span className="card__title">See the actual decisions</span>
               <span className="card__body">
                 Every number in the table above opens into records: what the shopper asked for, what
@@ -438,21 +430,18 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
               <span className="card__foot">{count(meta.evaluationCount)} questions asked</span>
             </Link>
           </HoverLift>
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Provenance ------------------------------------------------------ */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p
-          className="body"
-          style={{ marginBlockStart: "var(--space-4)", fontSize: "var(--step--1)" }}
-        >
+        <p className="body body--note">
           {PRODUCT_NAMING_NOTE} The brand names are the real brands we measure. Every number on this
           page is example data, made up to show how this works. None of it says how these brands
           actually do.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }

@@ -12,6 +12,7 @@ import {
   SectionHead,
   Sparkline,
 } from "@/components";
+import { Band, Grid, Split, Stack } from "@/components/layout";
 import { HoverLift } from "@/components/motion/HoverLift";
 import { count, intervalNote, pct, pts, signedPts } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
@@ -86,7 +87,7 @@ export default async function ReportEdition({
     <PageShell>
       <article>
         {/* --- Masthead ------------------------------------------------------- */}
-        <section className="band band--tight frame">
+        <Band pad="tight" gap={6}>
           <Breadcrumb
             trail={[
               { label: "Index", href: "/index" },
@@ -95,17 +96,15 @@ export default async function ReportEdition({
             ]}
           />
 
-          <div style={{ marginBlockStart: "var(--space-6)", maxWidth: "58rem" }}>
-            <h1 className="display-3" style={{ marginBlock: "var(--space-5)" }}>
-              {report.finding.headline}
-            </h1>
-            <p className="lead">{report.finding.standfirst}</p>
+          <Stack gap={6} style={{ maxWidth: "58rem" }}>
+            {/* The headline and its standfirst are one unit; the byline row below follows them. */}
+            <Stack gap={5}>
+              <h1 className="display-3">{report.finding.headline}</h1>
+              <p className="lead">{report.finding.standfirst}</p>
+            </Stack>
 
-            <div
-              className="row row--between row--wrap"
-              style={{ marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-            >
-              <span className="mono" style={{ color: "var(--fg-subtle)" }}>
+            <div className="row row--between row--wrap">
+              <span className="mono mono--quiet">
                 CHOSEN Research, {meta.category}, {meta.market} · run {meta.runId}, sample size{" "}
                 {count(report.effectiveN)}
               </span>
@@ -113,20 +112,20 @@ export default async function ReportEdition({
                 {report.isCurrent ? "measured cycle" : "rebuilt cycle"}
               </span>
             </div>
-          </div>
-        </section>
+          </Stack>
+        </Band>
 
         {/* --- 01 The finding ------------------------------------------------- */}
-        <section className="band band--tight frame">
+        <Band pad="tight" gap={7}>
           <div className="split" style={{ "--split-a": "0.32fr", "--split-b": "0.68fr" } as React.CSSProperties}>
-            <div>
+            <Stack gap={4}>
               <h2 className="display-4">The finding</h2>
-              <p className="micro" style={{ marginBlockStart: "var(--space-4)", color: "var(--fg-subtle)" }}>
+              <p className="micro" style={{ color: "var(--fg-subtle)" }}>
                 Picked by rule, not by an editor
               </p>
-            </div>
+            </Stack>
 
-            <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
+            <Stack gap={5}>
               <div className="prose" style={{ maxWidth: "44rem" }}>
                 <p>
                   The data picks this edition&apos;s headline. The rule asks, in order: did the lead
@@ -151,12 +150,12 @@ export default async function ReportEdition({
                   </li>
                 ))}
               </ul>
-            </div>
+            </Stack>
           </div>
 
           {/* The cells are direct children: `.metric + .metric` draws the dividers, so a wrapper
               per cell would take those rules away. */}
-          <div className="metrics" style={{ marginBlockStart: "var(--space-7)" }}>
+          <div className="metrics">
             <MetricCell
               label="Leads the index"
               value={pct(leader.share)}
@@ -182,10 +181,10 @@ export default async function ReportEdition({
               interval={report.isCurrent ? "counted in this cycle" : "worked back from the margin of error"}
             />
           </div>
-        </section>
+        </Band>
 
         {/* --- 02 Standings --------------------------------------------------- */}
-        <section className="band" data-surface="dark">
+        <Band surface="dark" width="bleed">
           <SectionHead
             title={<>The index at {report.label}</>}
             deck={`How often each brand is the final pick, across ${meta.scenarioCount} questions on ${meta.platformCount} AI assistants. Where two ranks' margins of error overlap, we publish them as too close to call, and the order between them means nothing.`}
@@ -279,21 +278,22 @@ export default async function ReportEdition({
             </table>
           </ChartFrame>
 
-          <p className="body measure" style={{ marginBlockStart: "var(--space-6)" }}>
+          <p className="body measure">
             {report.ties.length === 0
               ? "No two ranks side by side in this edition overlap, so every step in this table is a real gap. That is true of this cycle's margins of error, not of the index in general."
               : `A rank quoted out of this table without its margin of error is a number we did not measure. ${report.ties.map((tie) => `${tie.upper.name}/${tie.lower.name}`).join(", ")} ${report.ties.length === 1 ? "is" : "are"} published as ${report.ties.length === 1 ? "a tie" : "ties"}.`}
           </p>
-        </section>
+        </Band>
 
         {/* --- 03 What moved -------------------------------------------------- */}
-        <section className="band frame">
+        <Band>
           <SectionHead
             title={<>What moved, and what we are <em>declining to call.</em></>}
             deck={`Measured against ${report.comparison.label} (${report.comparison.dates}) on the same shopping situations. The same questions at both ends, so most of the run-to-run noise cancels out in the difference.`}
             note={`Smallest change we can spot: ±${pts(report.detectionFloor.lo, 2)} to ±${pts(report.detectionFloor.hi, 2)} points, per brand · ${report.comparison.spansMethodChange ? `the version changed inside this window: ${report.comparison.methodVersion} → ${report.methodVersion}` : `${report.methodVersion} in force at both ends`}`}
           />
 
+          <Stack gap={7}>
           <ChartFrame
             title="Movement this edition stands behind"
             aside={
@@ -361,7 +361,6 @@ export default async function ReportEdition({
             )}
           </ChartFrame>
 
-          <div style={{ marginBlockStart: "var(--space-7)" }}>
             <ChartFrame
               title="Watching: change against the smallest we can spot for each brand"
               aside={<span className="flag flag--watch">declining to call</span>}
@@ -413,18 +412,18 @@ export default async function ReportEdition({
                 </div>
               )}
             </ChartFrame>
-          </div>
+          </Stack>
 
-          <p className="body measure" style={{ marginBlockStart: "var(--space-6)" }}>
+          <p className="body measure">
             A bar that does not reach its tick is a change we can see but cannot tell apart from
             run-to-run noise. These are changes, not causes. A shift in pick rate could be a
             catalogue change, a price change, a documentation change, or drift on one assistant.
             This section does not separate them.
           </p>
-        </section>
+        </Band>
 
         {/* --- 04 The instrument ---------------------------------------------- */}
-        <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+        <Band surface="sunken" width="bleed">
           <SectionHead
             title={<>How the measurement itself behaved</>}
             deck="A benchmark that reports only what it found, and never how often it found nothing, is asking to be trusted rather than checked. These are the measurement's own numbers for the cycle."
@@ -482,10 +481,7 @@ export default async function ReportEdition({
             </table>
           </ChartFrame>
 
-          <div
-            className="split"
-            style={{ "--split-a": "1fr", "--split-b": "1fr", marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-          >
+          <Split ratio="even">
             <p className="body">
               <strong>Measured</strong> means counted in this cycle.{" "}
               <strong>Implied</strong> means worked back from this cycle&apos;s margin of error
@@ -500,11 +496,11 @@ export default async function ReportEdition({
               of runs lost to the assistant itself. Printing a margin of error would be worse than
               printing none.
             </p>
-          </div>
-        </section>
+          </Split>
+        </Band>
 
         {/* --- 05 Counterfactual ---------------------------------------------- */}
-        <section className="band frame">
+        <Band>
           <SectionHead
             title={<>{report.counterfactual.experiment.name}: <em>{report.counterfactual.experiment.question}</em></>}
             deck={report.counterfactual.selection}
@@ -580,7 +576,7 @@ export default async function ReportEdition({
             </ChartFrame>
           </div>
 
-          <div className="prose" style={{ marginBlockStart: "var(--space-6)", maxWidth: "48rem" }}>
+          <div className="prose" style={{ maxWidth: "48rem" }}>
             <p>
               {effect && effect.significant
                 ? `${leader.brand.name} leads this edition at ${pct(leader.share)}. Keep the questions, the seeds and every product fact the same, change only this one thing, and ${leader.brand.name} moves ${signedPts(effect.delta)} points. The likely range runs ${signedPts(effect.interval.lo)} to ${signedPts(effect.interval.hi)}, and it does not include zero. ${Math.abs(effect.delta) >= leader.share / 2 ? "That is more than half the lead itself, down to one factor rather than to the product." : "The lead survives the change, but not intact."}`
@@ -599,20 +595,20 @@ export default async function ReportEdition({
               </Link>
             </p>
           </div>
-        </section>
+        </Band>
 
         {/* --- 06 Method change ------------------------------------------------ */}
-        <section className="band band--tight frame">
+        <Band pad="tight">
           <div className="split" style={{ "--split-a": "0.32fr", "--split-b": "0.68fr" } as React.CSSProperties}>
-            <div>
+            <Stack gap={4}>
               <h2 className="display-4">What changed in how we measure</h2>
-              <p className="micro" style={{ marginBlockStart: "var(--space-4)", color: "var(--fg-subtle)" }}>
+              <p className="micro" style={{ color: "var(--fg-subtle)" }}>
                 {report.methodVersion}
                 {report.comparison.spansMethodChange ? " · changed inside the window" : " · no change inside the window"}
               </p>
-            </div>
+            </Stack>
 
-            <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
+            <Stack gap={5}>
               <div className="prose" style={{ maxWidth: "44rem" }}>
                 {report.methodNote.map((note) => (
                   <p key={note.slice(0, 48)}>{note}</p>
@@ -628,12 +624,12 @@ export default async function ReportEdition({
                   entirely inside one version.
                 </Callout>
               )}
-            </div>
+            </Stack>
           </div>
-        </section>
+        </Band>
 
         {/* --- 07 Limitations --------------------------------------------------- */}
-        <section className="band" data-surface="dark">
+        <Band surface="dark" width="bleed">
           <SectionHead
             title={<>What this edition does <em>not</em> establish</>}
             deck="This is the section that holds up the rest. Everything above is only worth quoting if this list is complete, specific to this cycle, and given the same space as the findings."
@@ -653,7 +649,7 @@ export default async function ReportEdition({
                   borderBlockStart: "1px solid var(--hairline)",
                 } as React.CSSProperties}
               >
-                <span className="mono" style={{ color: "var(--fg-subtle)" }}>
+                <span className="mono mono--quiet">
                   {String(position + 1).padStart(2, "0")}
                 </span>
                 <p className="body" style={{ maxWidth: "52rem" }}>
@@ -662,22 +658,19 @@ export default async function ReportEdition({
               </li>
             ))}
           </ol>
-        </section>
+        </Band>
 
         {/* --- Adjacent editions ------------------------------------------------ */}
-        <section className="band frame">
+        <Band gap={5}>
           <h2 className="display-4">Adjacent editions</h2>
-          <div
-            className="cards"
-            style={{ "--cols": "3", marginBlockStart: "var(--space-5)" } as React.CSSProperties}
-          >
+          <Grid as="cards" cols={3}>
             {newer && (
               <div style={{ display: "grid" }}>
                 <HoverLift>
                   <Link
                     className="card"
                     href={`/reports/${newer.period}`}
-                    style={{ blockSize: "100%" }}
+                   
                   >
                     <span className="card__title">{newer.finding.headline}</span>
                     <span className="card__body">{newer.dates}</span>
@@ -695,7 +688,7 @@ export default async function ReportEdition({
                   <Link
                     className="card"
                     href={`/reports/${older.period}`}
-                    style={{ blockSize: "100%" }}
+                   
                   >
                     <span className="card__title">{older.finding.headline}</span>
                     <span className="card__body">{older.dates}</span>
@@ -708,7 +701,7 @@ export default async function ReportEdition({
             )}
             <div style={{ display: "grid" }}>
               <HoverLift>
-                <Link className="card" href="/reports" style={{ blockSize: "100%" }}>
+                <Link className="card" href="/reports">
                   <span className="card__title">Every edition, as published</span>
                   <span className="card__body">
                     How often we publish, and what starts a new edition.
@@ -717,19 +710,19 @@ export default async function ReportEdition({
                 </Link>
               </HoverLift>
             </div>
-          </div>
-        </section>
+          </Grid>
+        </Band>
       </article>
 
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p className="body" style={{ marginBlockStart: "var(--space-4)", fontSize: "var(--step--1)", maxWidth: "52rem" }}>
+        <p className="body" style={{ fontSize: "var(--step--1)", maxWidth: "52rem" }}>
           {report.isCurrent
             ? `This edition reports the live run. The cycle it is measured against, ${report.comparison.label}, is rebuilt from this run's history rather than captured on its own.`
             : `This edition is rebuilt from the current run's history. Nothing here was captured in the week of ${report.dates}. It is published to show the shape of a recurring edition, and must not be quoted as a historical measurement.`}{" "}
           Current version {meta.version}, run {meta.runId}.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }

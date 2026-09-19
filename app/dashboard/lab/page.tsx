@@ -86,7 +86,7 @@ export default function DashboardLab() {
             </ChartFrame>
 
             {ours && (
-              <p className="body" style={{ fontSize: "var(--step--1)" }}>
+              <p className="body body--note">
                 For {record.brand.name}: {pct(ours.base)} → {pct(ours.treated)}, a change of{" "}
                 <strong>
                   {ours.delta > 0 ? "+" : "\u2212"}

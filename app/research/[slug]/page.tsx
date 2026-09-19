@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb, Callout, PageShell, ProvenanceStamp } from "@/components";
+import { Band, Grid, Stack } from "@/components/layout";
 import { HoverLift } from "@/components/motion/HoverLift";
 import { ArticleFigure } from "@/components/research/ArticleFigure";
 import { getBenchmark } from "@/lib/metrics";
@@ -41,27 +42,25 @@ export default async function ResearchArticle({
   return (
     <PageShell current="research">
       <article>
-        <section className="band band--tight frame">
+        <Band pad="tight" gap={6}>
           <Breadcrumb
             trail={[{ label: "Research", href: "/research" }, { label: article.title }]}
           />
-          <div style={{ marginBlockStart: "var(--space-6)", maxWidth: "52rem" }}>
-            <h1 className="display-3" style={{ marginBlock: "var(--space-5)" }}>
-              {article.title}
-            </h1>
+          <Stack gap={5} style={{ maxWidth: "52rem" }}>
+            <h1 className="display-3">{article.title}</h1>
             <p className="lead">{article.standfirst}</p>
-            <p className="mono" style={{ marginBlockStart: "var(--space-5)", color: "var(--fg-subtle)" }}>
+            <p className="mono mono--quiet">
               {article.author} · {article.readingMinutes} min read · version {meta.version} · run{" "}
               {meta.runId}
             </p>
-          </div>
-        </section>
+          </Stack>
+        </Band>
 
         {article.sections.map((section) => (
-          <section className="band band--tight frame" key={section.heading}>
+          <Band pad="tight" key={section.heading}>
             <div className="split" style={{ "--split-a": "0.32fr", "--split-b": "0.68fr" } as React.CSSProperties}>
               <h2 className="display-4">{section.heading}</h2>
-              <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
+              <Stack gap={5}>
                 <div className="prose" style={{ maxWidth: "44rem" }}>
                   {section.body.map((paragraph) => (
                     <p key={paragraph.slice(0, 40)}>{paragraph}</p>
@@ -70,12 +69,12 @@ export default async function ResearchArticle({
                 {section.figure && (
                   <ArticleFigure figure={section.figure} note={section.figureNote} />
                 )}
-              </div>
+              </Stack>
             </div>
-          </section>
+          </Band>
         ))}
 
-        <section className="band frame">
+        <Band>
           <Callout label="What this doesn’t prove" tone="limit">
             <ul className="stack" style={{ "--stack-gap": "var(--space-3)" } as React.CSSProperties}>
               {article.limitations.map((limitation) => (
@@ -83,16 +82,16 @@ export default async function ResearchArticle({
               ))}
             </ul>
           </Callout>
-        </section>
+        </Band>
       </article>
 
-      <section className="band frame">
+      <Band gap={5}>
         <h2 className="display-4">More from research</h2>
-        <div className="cards" style={{ "--cols": "3", marginBlockStart: "var(--space-5)" } as React.CSSProperties}>
+        <Grid as="cards" cols={3}>
           {others.map((entry) => (
             <div key={entry.slug} style={{ display: "grid" }}>
               <HoverLift>
-                <Link className="card" href={`/research/${entry.slug}`} style={{ blockSize: "100%" }}>
+                <Link className="card" href={`/research/${entry.slug}`}>
                   <span className="card__title">{entry.title}</span>
                   <span className="card__body">{entry.standfirst}</span>
                   <span className="card__foot">{entry.date}</span>
@@ -100,12 +99,12 @@ export default async function ResearchArticle({
               </HoverLift>
             </div>
           ))}
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
-      <section className="band band--tight frame">
+      <Band pad="tight">
         <ProvenanceStamp variant="block" />
-      </section>
+      </Band>
     </PageShell>
   );
 }

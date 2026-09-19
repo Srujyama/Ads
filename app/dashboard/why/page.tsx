@@ -153,7 +153,7 @@ export default async function WhyWeLose({
             digits={0}
           />
           {worstCluster && (
-            <p className="body" style={{ fontSize: "var(--step--1)" }}>
+            <p className="body body--note">
               Our worst scenario is <strong>{worstCluster.cluster.name}</strong>.{" "}
               {rival.brand.name} wins {pct(worstCluster.theirs, 0)} of the decisions we both reach
               here, against our {pct(worstCluster.ours, 0)}, over {count(worstCluster.count)}{" "}
@@ -177,7 +177,7 @@ export default async function WhyWeLose({
             digits={0}
           />
           {worstPlatform && (
-            <p className="body" style={{ fontSize: "var(--step--1)" }}>
+            <p className="body body--note">
               The gap is not the same everywhere. It is widest on <strong>{lookupPlatform(worstPlatform.key)?.name ?? worstPlatform.key}</strong>, which
               makes this one assistant’s problem rather than a general one.
             </p>

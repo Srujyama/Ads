@@ -8,6 +8,7 @@ import {
   ledgerOutcome,
   type LedgerOutcome,
 } from "@/components/ledger/RecordRow";
+import { Band, Split, Stack } from "@/components/layout";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, intervalNote, pct } from "@/lib/format";
 import { getBenchmark, getCorpus, getLedger, type LedgerFilter } from "@/lib/metrics";
@@ -90,18 +91,15 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
   return (
     <PageShell current="decisions">
       {/* --- Head ------------------------------------------------------------ */}
-      <section className="band band--tight frame">
-        <div
-          className="split"
-          style={{ "--split-a": "1.1fr", "--split-b": "0.9fr", marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
+      <Band pad="tight">
+        <Split ratio="evidence">
           <h1 className="display-1">
             Every number here
             <br />
             comes from <em>one test.</em>
           </h1>
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-4)" } as React.CSSProperties}>
+          <Stack gap={4}>
             <p className="lead">
               This is the log itself: {count(meta.evaluationCount)} tests across{" "}
               {meta.scenarioCount} questions and {meta.platformCount} AI assistants. We
@@ -115,9 +113,9 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
               something the shopper asked for.
             </p>
             <ProvenanceStamp />
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
       {/* --- Outcome mix ------------------------------------------------------
           The counts lead the page rather than sitting under the table, because the mix between
@@ -153,7 +151,7 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
       </section>
 
       {/* --- The argument for publishing the failures -------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight">
         <Callout label="Why the misses sit on the same page as the wins" tone="limit">
           A page of clean wins is marketing, not a record. The two results a benchmark most wants
           to bury are the ones it cannot make look good, so they get the same space as everything
@@ -166,67 +164,66 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
           and neither is hidden from you. If this page ever shows nothing but wins, stop trusting
           the index.
         </Callout>
-      </section>
+      </Band>
 
       {/* --- Filters ----------------------------------------------------------
           Plain links, resolved on the server. The filter state is the URL, so a filtered view
           can be cited in a footnote and will still be the same view a year later. */}
-      <section className="band band--tight frame">
+      <Band pad="tight">
         <SectionHead
           title={<>Slice it however you want to check it</>}
           deck="AI assistant, shopping situation, brand and result. Every combination has its own link, so you can send anyone the exact view you are looking at."
           note={`Filtering by brand shows every test where it made the shortlist, not only the ones it won. Otherwise you could never watch it lose.`}
         />
 
-        <div className="stack" style={{ "--stack-gap": "var(--space-4)" } as React.CSSProperties}>
-          <FilterRow
-            label="Result"
-            param="outcome"
-            active={active}
-            options={FILTERABLE.map((value) => ({
-              value,
-              label: OUTCOME_LABEL[value],
-              note: count(byOutcome[value].length),
-            }))}
-          />
-          <FilterRow
-            label="AI assistant"
-            param="platform"
-            active={active}
-            options={platformOptions.map((item) => ({ value: item.id, label: item.name }))}
-          />
-          <FilterRow
-            label="Situation"
-            param="cluster"
-            active={active}
-            options={clusterOptions.map((item) => ({ value: item.id, label: item.name }))}
-          />
-          <FilterRow
-            label="Brand"
-            param="brand"
-            active={active}
-            options={brandOptions.map((item) => ({ value: item.id, label: item.name }))}
-          />
-        </div>
+        <Stack gap={6}>
+          <Stack gap={4}>
+            <FilterRow
+              label="Result"
+              param="outcome"
+              active={active}
+              options={FILTERABLE.map((value) => ({
+                value,
+                label: OUTCOME_LABEL[value],
+                note: count(byOutcome[value].length),
+              }))}
+            />
+            <FilterRow
+              label="AI assistant"
+              param="platform"
+              active={active}
+              options={platformOptions.map((item) => ({ value: item.id, label: item.name }))}
+            />
+            <FilterRow
+              label="Situation"
+              param="cluster"
+              active={active}
+              options={clusterOptions.map((item) => ({ value: item.id, label: item.name }))}
+            />
+            <FilterRow
+              label="Brand"
+              param="brand"
+              active={active}
+              options={brandOptions.map((item) => ({ value: item.id, label: item.name }))}
+            />
+          </Stack>
 
-        <div
-          className="row row--between row--wrap"
-          style={{ marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
-          <p className="mono" style={{ color: "var(--fg-subtle)" }}>
-            {count(matches.length)} matching test{matches.length === 1 ? "" : "s"} ·{" "}
-            {count(rows.length)} shown, oldest first
-          </p>
-          {filtered && (
-            <Link className="link" href="/decisions">
-              Clear every filter →
-            </Link>
-          )}
-        </div>
-      </section>
+          <div className="row row--between row--wrap">
+            <p className="mono mono--quiet">
+              {count(matches.length)} matching test{matches.length === 1 ? "" : "s"} ·{" "}
+              {count(rows.length)} shown, oldest first
+            </p>
+            {filtered && (
+              <Link className="link" href="/decisions">
+                Clear every filter →
+              </Link>
+            )}
+          </div>
+        </Stack>
+      </Band>
 
       {/* --- The stream -------------------------------------------------------- */}
-      <section className="band band--flush frame" style={{ paddingBlockEnd: "var(--space-9)" }}>
+      <Band pad="flush" gap={5} style={{ paddingBlockEnd: "var(--space-9)" }}>
         {rows.length === 0 ? (
           <p className="lead measure">
             Nothing matches this combination. That is a real answer about the data rather than an
@@ -261,26 +258,23 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
         )}
 
         {matches.length > rows.length && (
-          <p className="body micro" style={{ marginBlockStart: "var(--space-5)", textTransform: "none", letterSpacing: 0 }}>
+          <p className="body micro" style={{ textTransform: "none", letterSpacing: 0 }}>
             This shows the first {count(rows.length)} of {count(matches.length)} matching tests,
             oldest first. Narrow the filters to reach the rest. Every number we publish is worked
             out over all of them, never over this window.
           </p>
         )}
-      </section>
+      </Band>
 
       {/* --- Provenance --------------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p
-          className="body"
-          style={{ marginBlockStart: "var(--space-4)", fontSize: "var(--step--1)" }}
-        >
+        <p className="body body--note">
           {PRODUCT_NAMING_NOTE} Every test on this page came from the same generator that produces
           the index, so this page and the published numbers cannot disagree. None of it reports what
           a real AI assistant or a real brand actually did.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }

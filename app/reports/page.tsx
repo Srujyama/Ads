@@ -9,6 +9,7 @@ import {
   ProvenanceStamp,
   SectionHead,
 } from "@/components";
+import { Band, Grid, Stack } from "@/components/layout";
 import { HoverLift } from "@/components/motion/HoverLift";
 import { count, pct, pts } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
@@ -38,18 +39,16 @@ export default function ReportsArchive() {
   return (
     <PageShell>
       {/* --- Masthead --------------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={6}>
         <Breadcrumb trail={[{ label: "Index", href: "/index" }, { label: "Reports" }]} />
 
-        <div style={{ marginBlockStart: "var(--space-6)" }}>
+        <Stack gap={5}>
           {/*
             The measure is set in `ch` of the display size, so the wrapper carrying it is sized
             like the heading — otherwise 19ch would resolve against body copy and the line length
             would change.
           */}
-          <div
-            style={{ marginBlock: "var(--space-5)", maxWidth: "19ch", fontSize: "var(--step-5)" }}
-          >
+          <div style={{ maxWidth: "19ch", fontSize: "var(--step-5)" }}>
             <h1 className="display-2">
               The cycle, written down and
               <br />
@@ -62,36 +61,34 @@ export default function ReportsArchive() {
             reports how often the measurement itself failed, and it ends with what the edition does
             not prove. We never revise an edition after publishing it.
           </p>
-        </div>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- Current edition -------------------------------------------------- */}
-      <section className="band" data-surface="dark">
+      <Band surface="dark" width="bleed" gap={7}>
         <Link
           href={`/reports/${current.period}`}
           className="split"
           style={{ "--split-a": "1fr", "--split-b": "0.72fr", marginBlockStart: "var(--space-5)" } as React.CSSProperties}
         >
-          <div>
-            <h2 className="display-3" style={{ marginBlockEnd: "var(--space-5)" }}>
-              {current.finding.headline}
-            </h2>
+          <Stack gap={5}>
+            <h2 className="display-3">{current.finding.headline}</h2>
             <p className="lead measure">{current.finding.standfirst}</p>
-          </div>
+          </Stack>
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-4)", alignSelf: "end" } as React.CSSProperties}>
+          <Stack gap={4} style={{ alignSelf: "end" }}>
             <span className="mono">
               Version {current.methodVersion} · run {meta.runId} · sample size{" "}
               {count(current.effectiveN)}
             </span>
             <span className="flag flag--sig">measured cycle</span>
             <span className="link">Read the edition →</span>
-          </div>
+          </Stack>
         </Link>
 
         {/* The cells are direct children: `.metric + .metric` draws the dividers between them,
             so a wrapper per cell would take those rules away. */}
-        <div className="metrics" style={{ marginBlockStart: "var(--space-7)" }}>
+        <div className="metrics">
           <MetricCell
             label="Leads the index"
             value={`${leader.brand.name} ${pct(leader.share)}`}
@@ -121,10 +118,10 @@ export default function ReportsArchive() {
             }
           />
         </div>
-      </section>
+      </Band>
 
       {/* --- Cadence ---------------------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>What triggers a new edition</>}
           deck={`One edition every ${cadence.days} days, each measured against the cycle ${cadence.comparisonWeeks} weeks before it. The rule is fixed in advance so that nothing about when we publish depends on what we found.`}
@@ -164,7 +161,7 @@ export default function ReportsArchive() {
 
           {/* The stack spaces its children with `gap`, so each one is wrapped on its own rather
               than grouped — grouping them would collapse the spacing between them. */}
-          <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
+          <Stack gap={5}>
             <p className="body">
               A benchmark that publishes when it has something to say is a magazine. One that
               publishes on a fixed cycle whether or not anything moved is an instrument.{" "}
@@ -185,12 +182,12 @@ export default function ReportsArchive() {
                 Read how we measure ↗
               </Link>
             </div>
-          </div>
+          </Stack>
         </div>
-      </section>
+      </Band>
 
       {/* --- Archive ---------------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+      <Band surface="sunken" width="bleed">
         <SectionHead
           title={<>Every edition, as published</>}
           deck="Each edition is listed with the version in force, the movement it called, and the ranks it could not tell apart. Nothing here has been restated."
@@ -253,22 +250,19 @@ export default function ReportsArchive() {
             </tbody>
           </table>
         </ChartFrame>
-      </section>
+      </Band>
 
       {/* --- Prior editions --------------------------------------------------- */}
-      <section className="band frame">
+      <Band gap={5}>
         <h2 className="display-4">Prior editions</h2>
-        <div
-          className="cards"
-          style={{ "--cols": "3", marginBlockStart: "var(--space-5)" } as React.CSSProperties}
-        >
+        <Grid as="cards" cols={3}>
           {prior.map((report) => (
             <div key={report.period} style={{ display: "grid" }}>
               <HoverLift>
                 <Link
                   className="card"
                   href={`/reports/${report.period}`}
-                  style={{ blockSize: "100%" }}
+                 
                 >
                   <span className="card__title">{report.finding.headline}</span>
                   <span className="card__body">{report.finding.standfirst}</span>
@@ -279,12 +273,13 @@ export default function ReportsArchive() {
               </HoverLift>
             </div>
           ))}
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- The reconstruction disclosure ------------------------------------ */}
-      <section className="band band--tight frame">
+      <Band pad="tight">
         <Callout label="What these editions are, and are not" tone="limit">
+          <Stack gap={3}>
           <p>
             One cycle here was really measured: {current.label}, the live run. The other{" "}
             {prior.length} editions are <strong>rebuilt</strong>. Every brand carries a{" "}
@@ -292,19 +287,20 @@ export default function ReportsArchive() {
             lands exactly on the published number, and the earlier weeks of that history are what
             the older editions report.
           </p>
-          <p style={{ marginBlockStart: "var(--space-3)" }}>
+          <p>
             So they are not real past runs, and presenting them as real would be a fabrication. They
             are published here because the shape of a recurring edition is the thing being shown:
             its standings, its restraint about movement, its account of how the measurement
             behaved. That shape is real even where the week behind it is not. Every edition repeats
             this on its own page.
           </p>
+          </Stack>
         </Callout>
-      </section>
+      </Band>
 
-      <section className="band band--tight frame">
+      <Band pad="tight">
         <ProvenanceStamp variant="block" />
-      </section>
+      </Band>
     </PageShell>
   );
 }

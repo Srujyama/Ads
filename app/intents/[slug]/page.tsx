@@ -14,6 +14,7 @@ import {
   ShareBar,
 } from "@/components";
 import { RecordCard } from "@/components/ledger/RecordCard";
+import { Band, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { BUDGET_LABEL } from "@/lib/corpus/scenarios";
@@ -231,7 +232,7 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
   return (
     <PageShell inSection="index">
       {/* --- Headline -------------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={6}>
         <Breadcrumb
           trail={[
             { label: "Index", href: "/index" },
@@ -240,20 +241,15 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
           ]}
         />
 
-        <div
-          className="split"
-          style={{ "--split-a": "1.1fr", "--split-b": "0.9fr", marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
-          <div>
+        <Split ratio="evidence">
+          <Stack gap={5}>
             <TextReveal className="display-1" lines={[{ text: record.cluster.name }]} delay={0.08} />
-            <p className="lead measure" style={{ marginBlockStart: "var(--space-5)" }}>
-              {record.cluster.summary}
-            </p>
-          </div>
+            <p className="lead measure">{record.cluster.summary}</p>
+          </Stack>
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-3)" } as React.CSSProperties}>
+          <Stack gap={3}>
             <span className="metric__label">Leads this situation</span>
-            <span className="figure" style={{ fontSize: "var(--step-6)" }}>
+            <span className="figure figure--display">
               {pct(leader.share)}
             </span>
             <span className="body">
@@ -262,14 +258,14 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
               </Link>{" "}
               · rank {leaderOverall.rank} overall with {pct(leaderOverall.choice.share)}
             </span>
-            <span className="mono" style={{ color: "var(--fg-subtle)" }}>
+            <span className="mono mono--quiet">
               {intervalNote(leader.interval.halfWidth)} ·{" "}
               {count(leader.count)} decisions won
             </span>
             <ProvenanceStamp />
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
       {/* --- Stratum metrics ------------------------------------------------- */}
       <section className="frame">
@@ -302,15 +298,15 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
       </section>
 
       {/* --- Definition ------------------------------------------------------ */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>The situation, stated in full</>}
           deck={`A question belongs here because of what it asks for, not because of the words it happens to use. All ${record.scenarioCount} of them are built from the choices in this table, then written out as a question that never names a brand.`}
           note={`Weight ${record.weight.toFixed(1)} of ${totalWeight.toFixed(1)} across all ${clusters.length} situations · version ${meta.version}`}
         />
 
-        <div className="split" style={{ "--split-a": "0.85fr", "--split-b": "1.15fr" } as React.CSSProperties}>
-          <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
+        <Split ratio="argument">
+          <Stack gap={5}>
             <p className="body">
               We fix every detail before a single test runs. That is what makes this situation
               comparable across assistants and across weeks: the same{" "}
@@ -330,7 +326,7 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
             <Link className="link" href="/methodology">
               How we pick and weight the questions ↗
             </Link>
-          </div>
+          </Stack>
 
           <table role="table" className="dt">
             <caption className="visually-hidden">
@@ -371,132 +367,131 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
               ))}
             </tbody>
           </table>
-        </div>
-      </section>
+        </Split>
+      </Band>
 
       {/* --- The ranking here ------------------------------------------------ */}
-      <section className="band" data-surface="dark">
+      <Band surface="dark" width="bleed">
         <SectionHead
           title={<>Not the index. <em>This contest.</em></>}
           deck={`${leader.brand.name} takes ${pct(leader.share)} of the decisions here, against ${pct(runnerUp.share)} for ${runnerUp.brand.name}. Every bar carries its margin of error, so where two brands are too close to call the chart says so instead of implying an order.`}
           note={`Sample size ${count(record.effectiveN)} after grouping repeats of the same question · ${intervalNote(leader.interval.halfWidth)} on the leader`}
         />
 
-        <div className="split" style={{ "--split-a": "1.05fr", "--split-b": "0.95fr" } as React.CSSProperties}>
-          <ChartFrame
-            title={`Pick rate: ${record.cluster.name}`}
-            caption={{
-              n: record.effectiveN,
-              interval: "margin of error drawn on each bar",
-              method: meta.version,
-              extra: [`${record.scenarioCount} questions × ${meta.platformCount} AI assistants`],
-            }}
-          >
-            <ShareBar
-              labelWidth="7rem"
-              rows={comparison.map((row) => ({
-                key: row.entry.brand.id,
-                label: row.entry.brand.name,
-                href: `/brands/${row.entry.brand.slug}`,
-                value: row.entry.share,
-                interval: row.entry.interval,
-                mark: row.rank === 1,
-                note: `rank ${row.baseline.rank} overall`,
-              }))}
-            />
-          </ChartFrame>
+        <Stack gap={7}>
+          <Split ratio="evidence">
+            <ChartFrame
+              title={`Pick rate: ${record.cluster.name}`}
+              caption={{
+                n: record.effectiveN,
+                interval: "margin of error drawn on each bar",
+                method: meta.version,
+                extra: [`${record.scenarioCount} questions × ${meta.platformCount} AI assistants`],
+              }}
+            >
+              <ShareBar
+                labelWidth="7rem"
+                rows={comparison.map((row) => ({
+                  key: row.entry.brand.id,
+                  label: row.entry.brand.name,
+                  href: `/brands/${row.entry.brand.slug}`,
+                  value: row.entry.share,
+                  interval: row.entry.interval,
+                  mark: row.rank === 1,
+                  note: `rank ${row.baseline.rank} overall`,
+                }))}
+              />
+            </ChartFrame>
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
-            <p className="body">
-              {over.length > 0 ? (
-                <>
-                  <strong>{over[0]!.entry.brand.name}</strong> does best here:{" "}
-                  {pct(over[0]!.entry.share)}, against {pct(over[0]!.baseline.choice.share)} across
-                  every situation
-                  {over[0]!.separable
-                    ? ", and the two margins of error do not overlap."
-                    : ", though the two margins of error still overlap."}
-                </>
-              ) : (
-                <>No brand does better here than it does overall.</>
-              )}
-            </p>
-            <p className="body">
-              {under.length > 0 ? (
-                <>
-                  <strong>{under[0]!.entry.brand.name}</strong> does worst here:{" "}
-                  {pct(under[0]!.entry.share)}, against {pct(under[0]!.baseline.choice.share)}{" "}
-                  overall
-                  {under[0]!.entry.share === 0
-                    ? ": it never wins this situation at all."
-                    : "."}
-                </>
-              ) : (
-                <>No brand does worse here than it does overall.</>
-              )}
-            </p>
-            <Callout label="How to read the comparison">
-              We compare each brand with its own pick rate across every situation, so the difference
-              is about that brand, not about how two brands compare. Overlap is a deliberately
-              cautious test here. This situation is part of the overall sample rather than separate
-              from it, so a real difference can still show margins of error that overlap.
-            </Callout>
-          </div>
-        </div>
+            <Stack gap={5}>
+              <p className="body">
+                {over.length > 0 ? (
+                  <>
+                    <strong>{over[0]!.entry.brand.name}</strong> does best here:{" "}
+                    {pct(over[0]!.entry.share)}, against {pct(over[0]!.baseline.choice.share)} across
+                    every situation
+                    {over[0]!.separable
+                      ? ", and the two margins of error do not overlap."
+                      : ", though the two margins of error still overlap."}
+                  </>
+                ) : (
+                  <>No brand does better here than it does overall.</>
+                )}
+              </p>
+              <p className="body">
+                {under.length > 0 ? (
+                  <>
+                    <strong>{under[0]!.entry.brand.name}</strong> does worst here:{" "}
+                    {pct(under[0]!.entry.share)}, against {pct(under[0]!.baseline.choice.share)}{" "}
+                    overall
+                    {under[0]!.entry.share === 0
+                      ? ": it never wins this situation at all."
+                      : "."}
+                  </>
+                ) : (
+                  <>No brand does worse here than it does overall.</>
+                )}
+              </p>
+              <Callout label="How to read the comparison">
+                We compare each brand with its own pick rate across every situation, so the difference
+                is about that brand, not about how two brands compare. Overlap is a deliberately
+                cautious test here. This situation is part of the overall sample rather than separate
+                from it, so a real difference can still show margins of error that overlap.
+              </Callout>
+            </Stack>
+          </Split>
 
-        <table role="table" className="dt" style={{ marginBlockStart: "var(--space-7)" }}>
-          <caption className="visually-hidden">
-            Pick rate in this situation against each brand’s pick rate overall
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Rank here / brand</th>
-              <th scope="col">Pick rate here</th>
-              <th scope="col">Decisions won</th>
-              <th scope="col">Pick rate overall</th>
-              <th scope="col">Rank overall</th>
-              <th scope="col">Difference</th>
-            </tr>
-          </thead>
-          <tbody>
-            {comparison.map((row) => (
-              <tr key={row.entry.brand.id}>
-                <td>
-                  <Link className="dt__link" href={`/brands/${row.entry.brand.slug}`}>
-                    <span className="dt__rank">{String(row.rank).padStart(2, "0")}</span>
-                    <strong>{row.entry.brand.name}</strong>
-                  </Link>
-                </td>
-                <td>
-                  <span className="dt__share">{pct(row.entry.share)}</span>
-                  <span className="dt__sub">
-                    {intervalNote(row.entry.interval.halfWidth)}
-                  </span>
-                </td>
-                <td className="tnum">{count(row.entry.count)}</td>
-                <td>
-                  <span className="tnum">{pct(row.baseline.choice.share)}</span>
-                  <span className="dt__sub">
-                    {intervalNote(row.baseline.choice.interval.halfWidth)}
-                  </span>
-                </td>
-                <td className="tnum">{row.baseline.rank}</td>
-                <td>
-                  <DeltaFlag
-                    value={row.delta}
-                    significant={row.separable}
-                    window="vs usual"
-                  />
-                </td>
+          <table role="table" className="dt">
+            <caption className="visually-hidden">
+              Pick rate in this situation against each brand’s pick rate overall
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Rank here / brand</th>
+                <th scope="col">Pick rate here</th>
+                <th scope="col">Decisions won</th>
+                <th scope="col">Pick rate overall</th>
+                <th scope="col">Rank overall</th>
+                <th scope="col">Difference</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {comparison.map((row) => (
+                <tr key={row.entry.brand.id}>
+                  <td>
+                    <Link className="dt__link" href={`/brands/${row.entry.brand.slug}`}>
+                      <span className="dt__rank">{String(row.rank).padStart(2, "0")}</span>
+                      <strong>{row.entry.brand.name}</strong>
+                    </Link>
+                  </td>
+                  <td>
+                    <span className="dt__share">{pct(row.entry.share)}</span>
+                    <span className="dt__sub">
+                      {intervalNote(row.entry.interval.halfWidth)}
+                    </span>
+                  </td>
+                  <td className="tnum">{count(row.entry.count)}</td>
+                  <td>
+                    <span className="tnum">{pct(row.baseline.choice.share)}</span>
+                    <span className="dt__sub">
+                      {intervalNote(row.baseline.choice.interval.halfWidth)}
+                    </span>
+                  </td>
+                  <td className="tnum">{row.baseline.rank}</td>
+                  <td>
+                    <DeltaFlag
+                      value={row.delta}
+                      significant={row.separable}
+                      window="vs usual"
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Stack>
 
-        <div
-          className="row row--between row--wrap"
-          style={{ marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
+        <div className="row row--between row--wrap">
           <p className="body measure">
             {over.length} of {comparison.length} brands do better here than they do usually, and{" "}
             {under.length} do worse. A brand team reads the difference column, not the ranking. It
@@ -507,18 +502,18 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
             All {clusters.length} situations →
           </Link>
         </div>
-      </section>
+      </Band>
 
       {/* --- Decisiveness ---------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+      <Band surface="sunken" width="bleed">
         <SectionHead
           title={<>No answer is a result, not missing data</>}
           deck={`Assistants commit at different rates, and that depends on the question as much as on the assistant. In this situation ${record.mostDecisive.name} refuses to pick least often.`}
           note="An assistant's name is the product we asked, not the exact version we saw behind it."
         />
 
-        <div className="split" style={{ "--split-a": "1fr", "--split-b": "1fr" } as React.CSSProperties}>
-          <div className="stack" style={{ "--stack-gap": "var(--space-4)" } as React.CSSProperties}>
+        <Split ratio="even">
+          <Stack gap={4}>
             <div className="row row--wrap" style={{ "--row-gap": "var(--space-3)" } as React.CSSProperties}>
               <span className="flag">Most likely to pick one</span>
               <PlatformChip
@@ -543,7 +538,7 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
             <Link className="link" href={`/platforms/${record.mostDecisive.slug}`}>
               How {record.mostDecisive.name} decides ↗
             </Link>
-          </div>
+          </Stack>
 
           <Callout label="Answering is not the same as being right" tone="warn">
             The assistant that picks most readily here is not therefore the most accurate one.
@@ -554,18 +549,18 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
               Read the no answers in this situation →
             </Link>
           </Callout>
-        </div>
-      </section>
+        </Split>
+      </Band>
 
       {/* --- Prompts --------------------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>What we actually asked</>}
           deck={`${representative.length} of the ${record.scenarioCount} questions in this situation, taken at even steps through the list rather than chosen for how they read. These are the questions we asked, word for word.`}
           note="No question names a brand, a product or a shop. That is built in."
         />
 
-        <div className="stack" style={{ "--stack-gap": "var(--space-6)" } as React.CSSProperties}>
+        <Stack gap={6}>
           {representative.map((scenario) => (
             <div key={scenario.id}>
               <article className="record">
@@ -596,63 +591,57 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
               </article>
             </div>
           ))}
-        </div>
 
-        <div
-          className="row row--between row--wrap"
-          style={{ marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
-          <p className="body measure">
-            Each question runs in {meta.variantCount} different wordings × {meta.repeatCount}{" "}
-            repeats on every assistant, so {record.scenarioCount} questions produce{" "}
-            {count(record.evaluationCount)} tests and a sample size of{" "}
-            {count(record.effectiveN)}, because {meta.variantCount * meta.repeatCount} runs of one
-            question are not {meta.variantCount * meta.repeatCount} separate observations.
-          </p>
-          <Link className="link" href="/methodology">
-            How we run each test ↗
-          </Link>
-        </div>
-      </section>
+          <div className="row row--between row--wrap">
+            <p className="body measure">
+              Each question runs in {meta.variantCount} different wordings × {meta.repeatCount}{" "}
+              repeats on every assistant, so {record.scenarioCount} questions produce{" "}
+              {count(record.evaluationCount)} tests and a sample size of{" "}
+              {count(record.effectiveN)}, because {meta.variantCount * meta.repeatCount} runs of
+              one question are not {meta.variantCount * meta.repeatCount} separate observations.
+            </p>
+            <Link className="link" href="/methodology">
+              How we run each test ↗
+            </Link>
+          </div>
+        </Stack>
+      </Band>
 
       {/* --- Records --------------------------------------------------------- */}
       {samples.length > 0 && (
-        <section className="band" style={{ background: "var(--bg-alt)" } as React.CSSProperties}>
+        <Band width="bleed" style={{ background: "var(--bg-alt)" }}>
           <SectionHead
             title={<>The records behind the numbers</>}
             deck="A pick, a no answer and, where this situation produced one, a bad pick. Every number above comes from records that look exactly like these."
             note={`You can open any of the ${count(record.evaluationCount)} tests in this situation, one by one.`}
           />
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-6)" } as React.CSSProperties}>
+          <Stack gap={6}>
             {samples.map((evaluation) => (
               <div key={evaluation.id}>
                 <RecordCard evaluation={evaluation} compact />
               </div>
             ))}
-          </div>
 
-          <div style={{ marginBlockStart: "var(--space-6)" }}>
-            <Link className="link" href={`/decisions?cluster=${record.cluster.id}`}>
-              Every record in {record.cluster.name} →
-            </Link>
-          </div>
-        </section>
+            <div>
+              <Link className="link" href={`/decisions?cluster=${record.cluster.id}`}>
+                Every record in {record.cluster.name} →
+              </Link>
+            </div>
+          </Stack>
+        </Band>
       )}
 
       {/* --- Provenance ------------------------------------------------------ */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p
-          className="body"
-          style={{ marginBlockStart: "var(--space-4)", fontSize: "var(--step--1)" }}
-        >
+        <p className="body body--note">
           {PRODUCT_NAMING_NOTE} This page shows what we publish for one shopping scenario. Its{" "}
           {pct(record.weight / totalWeight, 1)} weight, its {record.scenarioCount} questions and the
           questions themselves are part of the published method. The numbers are example data, made
           up to show how this works, not real brand performance.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }

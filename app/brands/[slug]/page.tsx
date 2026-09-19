@@ -16,6 +16,7 @@ import {
   SectionHead,
   ShareBar,
 } from "@/components";
+import { Band, Grid, Split, Stack } from "@/components/layout";
 import { RecordCard } from "@/components/ledger/RecordCard";
 import { Magnetic } from "@/components/motion/Magnetic";
 import { TextReveal } from "@/components/motion/TextReveal";
@@ -81,7 +82,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
   return (
     <PageShell inSection="index">
       {/* --- Headline -------------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={6}>
         <Breadcrumb
           trail={[
             { label: "Index", href: "/index" },
@@ -90,22 +91,17 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
           ]}
         />
 
-        <div
-          className="split"
-          style={{ "--split-a": "1.1fr", "--split-b": "0.9fr", marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
-          <div>
+        <Split ratio="evidence">
+          <Stack gap={5}>
             <div style={{ viewTransitionName: `brand-${record.brand.slug}` } as React.CSSProperties}>
               <TextReveal className="display-1" lines={[{ text: record.brand.name }]} delay={0.1} />
             </div>
-            <p className="lead measure" style={{ marginBlockStart: "var(--space-5)" }}>
-              {record.brand.position}
-            </p>
-          </div>
+            <p className="lead measure">{record.brand.position}</p>
+          </Stack>
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-3)" } as React.CSSProperties}>
+          <Stack gap={3}>
             <span className="metric__label">Pick rate</span>
-            <span className="figure" style={{ fontSize: "var(--step-6)" }}>
+            <span className="figure figure--display">
               {pct(record.choice.share)}
             </span>
             <DeltaFlag
@@ -113,14 +109,14 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
               significant={record.significant}
               halfWidth={record.choice.interval.halfWidth}
             />
-            <span className="mono" style={{ color: "var(--fg-subtle)" }}>
+            <span className="mono mono--quiet">
               ±{(record.choice.interval.halfWidth * 100).toFixed(1)} points ·{" "}
               {count(record.choice.count)} decisions won
             </span>
             <ProvenanceStamp />
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
       {/* --- Metric strip ---------------------------------------------------- */}
       <section className="frame">
@@ -153,14 +149,14 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
       </section>
 
       {/* --- Funnel + history ------------------------------------------------ */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>Named, shortlisted, picked</>}
           deck={`${record.brand.name} gets named in ${pct(record.mention.share)} of answers and picked in ${pct(record.choice.share)} of decisions. The gap between those two numbers is what a visibility tool cannot see.`}
           note={`Sample size ${count(record.effectiveN)} · ${intervalNote(record.choice.interval.halfWidth)} on the pick rate`}
         />
 
-        <div className="grid" style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}>
+        <Grid cols={2} gap={7}>
           <ChartFrame
             title={`${record.brand.name}: named, shortlisted, picked`}
             caption={{
@@ -192,27 +188,27 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
               label={record.brand.name}
             />
           </ChartFrame>
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Platforms ------------------------------------------------------- */}
-      <section className="band" data-surface="dark">
+      <Band width="bleed" surface="dark">
         <SectionHead
           title={<>Not one ranking. <em>Five.</em></>}
           deck={`${record.brand.name} does not do the same everywhere. The tick on each bar is its pick rate across all five assistants, so you can see where it does better or worse than usual without reading a number.`}
           note="We name the AI assistant, not the model version behind it."
         />
         <PlatformSplit splits={record.platformSplit} baseline={record.choice.share} />
-      </section>
+      </Band>
 
       {/* --- Situations ------------------------------------------------------ */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>Where {record.brand.name} wins, and where it does not</>}
           deck="The headline number is an average across twelve shopping scenarios. Underneath it, brands win in very different places."
         />
 
-        <div className="grid" style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}>
+        <Grid cols={2} gap={7}>
           <ChartFrame
             title="Its best shopping scenarios"
             aside={<span className="flag flag--mark">wins</span>}
@@ -258,18 +254,18 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
               }))}
             />
           </ChartFrame>
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Why ------------------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+      <Band surface="sunken" width="bleed">
         <SectionHead
           title={<>The reasons, and whose job they are</>}
           deck="We read the reasons from what actually carried each decision, not from asking the assistant to explain itself. Each one is tagged with the team that can do something about it."
           note="If every finding came back as “publish more content”, this would be an SEO tool."
         />
 
-        <div className="grid" style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}>
+        <Grid cols={2} gap={7}>
           <ChartFrame
             title={`Why ${record.brand.name} wins, and why it loses`}
             caption={{
@@ -281,7 +277,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             <ReasonProfile wins={record.winReasons} losses={record.lossReasons} />
           </ChartFrame>
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
+          <Stack gap={5}>
             <ChartFrame
               title={`When ${record.brand.name} loses, who wins instead`}
               caption={{
@@ -326,39 +322,39 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
                 </Link>
               </Callout>
             )}
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Grid>
+      </Band>
 
       {/* --- Records --------------------------------------------------------- */}
       {samples.length > 0 && (
-        <section className="band frame">
+        <Band gap={6}>
           <SectionHead
             title={<>A decision {record.brand.name} won, and one it lost</>}
             deck="Every number above comes from records like these. We publish the losses too, because a page of wins is not evidence."
           />
-          <div className="stack" style={{ "--stack-gap": "var(--space-6)" } as React.CSSProperties}>
+          <Stack gap={6}>
             {samples.map((evaluation) => (
               <RecordCard evaluation={evaluation!} key={evaluation!.id} compact />
             ))}
-          </div>
-          <div style={{ marginBlockStart: "var(--space-6)" }}>
+          </Stack>
+          <div>
             <Link className="link" href={`/decisions?brand=${record.brand.id}`}>
               Every decision involving {record.brand.name} →
             </Link>
           </div>
-        </section>
+        </Band>
       )}
 
       {/* --- Claim ----------------------------------------------------------- */}
-      <section className="band" data-surface="dark">
-        <div className="split" style={{ "--split-a": "1fr", "--split-b": "0.75fr" } as React.CSSProperties}>
+      <Band width="bleed" surface="dark">
+        <Split ratio="evidence">
           <h2 className="display-2">
             What would change
             <br />
             <em>the decision?</em>
           </h2>
-          <div className="stack">
+          <Stack>
             <p className="lead">
               {rivalBrand
                 ? `${rivalBrand.brand.name} wins ${pct(topRival!.share, 0)} of the decisions ${record.brand.name} loses from the shortlist. The private version shows which shopping scenarios, on which AI assistants, and what changed them.`
@@ -377,20 +373,17 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
                 {record.brand.name} vs {rivalBrand.brand.name}, head to head →
               </Link>
             )}
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p
-          className="body"
-          style={{ marginBlockStart: "var(--space-4)", fontSize: "var(--step--1)" }}
-        >
+        <p className="body body--note">
           {PRODUCT_NAMING_NOTE} This page shows what a real brand page would look like. It does not
           report how {record.brand.name} actually performs.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }

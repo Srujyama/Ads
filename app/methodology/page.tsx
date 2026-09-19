@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  Breadcrumb,
   Callout,
   ChartFrame,
   PageShell,
@@ -9,6 +8,7 @@ import {
   SectionHead,
   StabilityDist,
 } from "@/components";
+import { Band, Grid, Stack } from "@/components/layout";
 import { count, pct } from "@/lib/format";
 import { getBenchmark, getCorpus } from "@/lib/metrics";
 import { isValidDecision } from "@/lib/metrics/shares";
@@ -108,10 +108,9 @@ export default function Methodology() {
   return (
     <PageShell current="methodology">
       {/* --- Hero ------------------------------------------------------------ */}
-      <section className="band band--tight frame">
-        <Breadcrumb trail={[{ label: "How we measure" }]} />
-        <div style={{ marginBlockStart: "var(--space-6)" }}>
-          <div style={{ marginBlock: "var(--space-5)" }}>
+      <Band pad="tight" gap={6}>
+        <Stack gap={5}>
+          <div>
             <h1 className="display-2">
               It only counts
               <br />
@@ -126,25 +125,25 @@ export default function Methodology() {
               ask. A published version is never edited afterwards. If we change something that
               matters, we start a new series instead of rewriting the old one.
             </p>
-            <div className="stack">
+            <Stack>
               <ProvenanceStamp variant="block" />
-              <p className="mono" style={{ color: "var(--fg-subtle)" }}>
+              <p className="mono mono--quiet">
                 {count(meta.evaluationCount)} tests · {meta.scenarioCount} questions ·{" "}
                 {meta.platformCount} AI assistants · {meta.variantCount} wordings ×{" "}
                 {meta.repeatCount} repeats
               </p>
-            </div>
+            </Stack>
           </div>
-        </div>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- Two-stage protocol ---------------------------------------------- */}
-      <section className="band" data-surface="dark">
+      <Band surface="dark" width="bleed">
         <SectionHead
           title={<>Two questions, one record</>}
           deck="We ask what an assistant suggests, then we ask it to commit to one. Those are different things. Roll them together and you are back to counting mentions."
         />
-        <div className="cards" style={{ "--cols": "2" } as React.CSSProperties}>
+        <Grid as="cards" cols={2}>
           <div className="card">
             <span className="card__title">What would you suggest?</span>
             <span className="card__body">
@@ -162,17 +161,17 @@ export default function Methodology() {
               happened in {pct(overall.noDecisionRate)} of tests this run. We never guess a winner.
             </span>
           </div>
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Validity --------------------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>A bad pick is not a win</>}
           deck="If the product it picks breaks a requirement we set before the run, we record a bad pick and nobody gets the win. Over budget. Not made in that width. Wrong surface. Not buyable right now. Any one of those."
           note={`${pct(overall.invalidRate)} of picks this run · ${pct(overall.providerFailureRate, 2)} failed runs, left out of every total`}
         />
-        <div className="grid" style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}>
+        <Grid cols={2} gap={7}>
           <div className="prose">
             <p>
               Counting that as a win would reward the thing a shopper would be angriest about. It
@@ -210,20 +209,19 @@ export default function Methodology() {
                 ))}
             </tbody>
           </table>
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- The record -------------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+      <Band surface="sunken" width="bleed">
         <SectionHead
           title={<>What we save for every test</>}
           deck="Structured, and always readable by a person. We only ever add to the raw files. A correction writes a new version and keeps the original."
           note="Every number we publish comes from records like these. You can open them yourself."
         />
-        <div
-          className="grid"
-          style={{ "--cols": "2", "--grid-gap": "0" } as React.CSSProperties}
-        >
+        {/* No gutter: each row is a hairline-ruled `.check`, so the rules meet across the two
+            columns instead of a gap opening between them. */}
+        <Grid cols={2} style={{ "--grid-gap": "0" } as React.CSSProperties}>
           {recordFields.map(([field, description]) => (
             <div
               key={field}
@@ -236,19 +234,23 @@ export default function Methodology() {
               <span className="body">{description}</span>
             </div>
           ))}
+        </Grid>
+        {/* A `.row` because the Band lays its children out in a column, and a bare link there
+            would stretch to the full width and drag its underline across the band with it. */}
+        <div className="row">
+          <Link className="link" href="/decisions">
+            See the actual decisions →
+          </Link>
         </div>
-        <Link className="link" href="/decisions" style={{ marginBlockStart: "var(--space-6)" }}>
-          See the actual decisions →
-        </Link>
-      </section>
+      </Band>
 
       {/* --- Metrics ---------------------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>Five numbers, defined once</>}
           deck="These are the precise names. The rest of the site uses the plain name, given in each definition. Each one is defined in a single place in the code, and nothing on the site works it out differently."
         />
-        <div className="cards" style={{ "--cols": "2" } as React.CSSProperties}>
+        <Grid as="cards" cols={2}>
           {metrics.map((metric) => (
             <div className="card" key={metric.name}>
               <span className="card__title">{metric.name}</span>
@@ -258,17 +260,17 @@ export default function Methodology() {
               <span className="card__body">{metric.body}</span>
             </div>
           ))}
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Uncertainty ------------------------------------------------------- */}
-      <section className="band" data-surface="dark" id="uncertainty">
+      <Band surface="dark" width="bleed" id="uncertainty">
         <SectionHead
           title={<>Why our margins of error are <em>wider</em> than they could be</>}
           deck="Asking one shopping scenario six times is not six shoppers. Treating each answer as independent would shrink every margin of error a lot. It would also produce confident numbers that fall apart the next time we run."
           note={`Sample size ${count(meta.effectiveN)} from ${count(meta.validDecisionCount)} decisions counted, after correcting for repeats of the same scenario`}
         />
-        <div className="grid" style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}>
+        <Grid cols={2} gap={7}>
           <div className="prose">
             <p>
               We work out the margin of error by resampling whole <strong>shopping scenarios</strong>,
@@ -312,11 +314,11 @@ export default function Methodology() {
               ]}
             />
           </ChartFrame>
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Gates ------------------------------------------------------------- */}
-      <section className="band" data-surface="mark" id="gates">
+      <Band surface="mark" width="bleed" id="gates">
         <SectionHead
           title={<>We publish only once the measurement earns it</>}
           deck="These are stop signs, not goals. A ranking published before they pass would buy attention with the only thing this company actually owns."
@@ -330,19 +332,16 @@ export default function Methodology() {
             </div>
           ))}
         </div>
-      </section>
+      </Band>
 
       {/* --- Limitations ------------------------------------------------------- */}
-      <section className="band frame" id="limitations">
+      <Band id="limitations">
         <SectionHead
           title={<>What this <em>cannot</em> tell you</>}
           deck="The most useful part of a measurement site is the part that says what it does not do. None of these go away by asking more questions."
         />
 
-        <div
-          className="stack"
-          style={{ "--stack-gap": "var(--space-4)" } as React.CSSProperties}
-        >
+        <Stack gap={4}>
           <Callout label="This is not market share" tone="limit">
             The pick rate is a share of <strong>the decisions we measured</strong>, in the scenarios
             we chose. It is not a share of what people buy. We do not claim our mix of scenarios
@@ -385,11 +384,11 @@ export default function Methodology() {
             of it is real brand performance. None of it should be quoted as a measurement of a real
             brand.
           </Callout>
-        </div>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- Calibration ------------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties} id="calibration">
+      <Band surface="sunken" width="bleed" id="calibration">
         <SectionHead
           title={<>Four levels, starting with none</>}
           deck="Every brand sits at Level 0 already, because we publish the index whether or not a brand takes part. A partnership begins at Level 1, where nothing of the brand’s ever leaves the brand. Paying us cannot change the questions we ask, how they are weighted, or who is in the index."
@@ -408,11 +407,11 @@ export default function Methodology() {
             </div>
           ))}
         </div>
-      </section>
+      </Band>
 
-      <section className="band band--tight frame">
+      <Band pad="tight">
         <ProvenanceStamp variant="block" />
-      </section>
+      </Band>
     </PageShell>
   );
 }

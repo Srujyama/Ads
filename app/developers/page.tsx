@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Breadcrumb, Callout, PageShell, ProvenanceStamp, SectionHead } from "@/components";
+import { Callout, PageShell, ProvenanceStamp, SectionHead } from "@/components";
+import { Band, Grid, Stack } from "@/components/layout";
 import {
   API_BASE,
   API_VERSION,
@@ -31,11 +32,16 @@ function json(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
+/**
+ * `margin: 0` is load-bearing. A `pre` keeps the browser's own 1em block margin, which used to
+ * collapse into whatever sat above it; inside a Band it would instead *add* to the gap. The
+ * container owns the rhythm, so the snippet states none of its own.
+ */
 function Snippet({ label, children }: { label: string; children: string }) {
   return (
     <pre
       className="record__prompt"
-      style={{ whiteSpace: "pre", overflowX: "auto" }}
+      style={{ whiteSpace: "pre", overflowX: "auto", margin: 0 }}
       aria-label={label}
     >
       {children}
@@ -205,10 +211,9 @@ export default function Developers() {
   return (
     <PageShell>
       {/* --- Hero ------------------------------------------------------------- */}
-      <section className="band band--tight frame">
-        <Breadcrumb trail={[{ label: "Developers" }]} />
-        <div style={{ marginBlockStart: "var(--space-6)" }}>
-          <div style={{ marginBlock: "var(--space-5)" }}>
+      <Band pad="tight" gap={6}>
+        <Stack gap={5}>
+          <div>
             <h1 className="display-2">
               A number without
               <br />
@@ -224,18 +229,18 @@ export default function Developers() {
               thing an API makes easiest to lose: a consumer puts a number straight into a chart,
               so every number here arrives as an object that carries its own uncertainty.
             </p>
-            <div className="stack">
+            <Stack>
               <ProvenanceStamp variant="block" />
-              <p className="mono" style={{ color: "var(--fg-subtle)" }}>
+              <p className="mono mono--quiet">
                 {API_BASE} · method {meta.version} · run {meta.runId}
               </p>
-            </div>
+            </Stack>
           </div>
-        </div>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- Licensing gate ---------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight">
         <Callout label="Not licensed. This is a demonstration of the interface." tone="warn">
           Every figure this API serves is generated pilot data built to exercise the instrument.
           It is not observed brand performance, there is no licence to use it, and there is no
@@ -250,10 +255,10 @@ export default function Developers() {
           </Link>
           .
         </Callout>
-      </section>
+      </Band>
 
       {/* --- Envelope ---------------------------------------------------------- */}
-      <section className="band" data-surface="dark" id="envelope">
+      <Band surface="dark" width="bleed" id="envelope">
         <SectionHead
           title={
             <>
@@ -263,10 +268,7 @@ export default function Developers() {
           deck="Every response, success or error, arrives in the same envelope. Provenance travels in the body rather than in a header, because a header does not survive a proxy, a log line or a copy-paste, and the numbers here are exactly the kind that get pasted."
           note="Identical shape on 200 and on 404, so a consumer never parses two formats"
         />
-        <div
-          className="grid"
-          style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}
-        >
+        <Grid cols={2} gap={7}>
           <Snippet label="Response envelope">{envelopeExample}</Snippet>
           <div>
             <table className="dt">
@@ -289,20 +291,17 @@ export default function Developers() {
               </tbody>
             </table>
           </div>
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Figures ----------------------------------------------------------- */}
-      <section className="band frame" id="figures">
+      <Band id="figures">
         <SectionHead
           title={<>Every number is an object</>}
           deck="There is no code path in this API that emits a bare float. A figure carries its interval, the effective sample size behind it and the method version that produced it, so a value cannot be separated from the thing that qualifies it by a consumer reading one field."
           note={`95% intervals from a bootstrap that resamples scenario clusters, not individual evaluations`}
         />
-        <div
-          className="grid"
-          style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}
-        >
+        <Grid cols={2} gap={7}>
           <Snippet label="Figure shape">{json(index.brands[0]!.choice_share)}</Snippet>
           <div className="prose">
             <p>
@@ -330,16 +329,17 @@ export default function Developers() {
               evaluation count and is the honest one.
             </p>
           </div>
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Endpoints --------------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+      <Band surface="sunken" width="bleed">
         <SectionHead
           title={<>Five endpoints, GET only</>}
           deck="No authentication, no keys, no quota, no write surface. Any method other than GET returns 405 with an Allow header, because only GET is defined on these routes."
           note={`Base ${API_BASE}`}
         />
+        <Stack gap={5}>
         <table className="dt">
           <caption className="visually-hidden">Endpoints</caption>
           <thead>
@@ -389,7 +389,7 @@ export default function Developers() {
             </tr>
           </tbody>
         </table>
-        <p className="body measure" style={{ marginBlockStart: "var(--space-5)" }}>
+        <p className="body measure">
           There are no <code className="mono">Access-Control-Allow-Origin</code> headers, and that
           is deliberate. These figures are illustrative and unlicensed; making them fetchable
           straight into a third-party page from a browser is precisely how illustrative data
@@ -399,13 +399,14 @@ export default function Developers() {
           </a>{" "}
           if you want the contract in machine-readable form.
         </p>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- Endpoint detail --------------------------------------------------- */}
       {endpoints.map((endpoint) => (
-        <section
-          className={endpoint.dark ? "band" : "band frame"}
-          data-surface={endpoint.dark ? "dark" : undefined}
+        <Band
+          surface={endpoint.dark ? "dark" : undefined}
+          width={endpoint.dark ? "bleed" : "frame"}
           key={endpoint.path}
         >
           <SectionHead
@@ -413,35 +414,34 @@ export default function Developers() {
             deck={endpoint.deck}
             note={endpoint.note}
           />
-          <Snippet label={`Example response for ${endpoint.path}`}>{endpoint.example}</Snippet>
-          <p className="micro" style={{ marginBlockStart: "var(--space-3)" }}>
-            {endpoint.caption}
-          </p>
-          {endpoint.extra && (
-            <>
-              <Snippet label={`Second example for ${endpoint.path}`}>
-                {endpoint.extra.example}
-              </Snippet>
-              <p className="micro" style={{ marginBlockStart: "var(--space-3)" }}>
-                {endpoint.extra.caption}
-              </p>
-            </>
-          )}
-        </section>
+          {/* A caption belongs to the snippet above it, so the pair is tighter than the section. */}
+          <Stack gap={3}>
+            <Snippet label={`Example response for ${endpoint.path}`}>{endpoint.example}</Snippet>
+            <p className="micro">{endpoint.caption}</p>
+            {endpoint.extra && (
+              <>
+                <Snippet label={`Second example for ${endpoint.path}`}>
+                  {endpoint.extra.example}
+                </Snippet>
+                <p className="micro">{endpoint.extra.caption}</p>
+              </>
+            )}
+          </Stack>
+        </Band>
       ))}
 
       {/* --- Errors ------------------------------------------------------------ */}
-      <section className="band frame" id="errors">
+      <Band id="errors">
         <SectionHead
           title={<>A missing brand is a 404 with a body</>}
           deck="An unknown slug does not return an empty 200 and it does not return an empty array. Both of those read as a measured zero, and a brand we have not measured has not scored zero. The status line says it, a code you can branch on says it, and the message says it in words."
           note="405 on any method other than GET, with an Allow header · no 5xx path: the corpus is computed, not fetched"
         />
         <Snippet label="404 response">{errorExample}</Snippet>
-      </section>
+      </Band>
 
       {/* --- Determinism ------------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties} id="determinism">
+      <Band surface="sunken" width="bleed" id="determinism">
         <SectionHead
           title={
             <>
@@ -451,10 +451,7 @@ export default function Developers() {
           deck="A benchmark run is immutable: the same run id under the same method version always produces the same figures. That makes the ETag derivable from provenance rather than from content, and it makes a conditional request a genuine way to ask whether the measurement has moved."
           note={`Strong validator over (api version, method version, run id, resource)`}
         />
-        <div
-          className="grid"
-          style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}
-        >
+        <Grid cols={2} gap={7}>
           <Snippet label="Response headers">{headers}</Snippet>
           <div className="prose">
             <p>
@@ -476,11 +473,11 @@ export default function Developers() {
               told to hold for a day and to serve stale for a week while they revalidate.
             </p>
           </div>
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Versioning -------------------------------------------------------- */}
-      <section className="band frame" id="versioning">
+      <Band id="versioning">
         <SectionHead
           title={
             <>
@@ -510,21 +507,23 @@ export default function Developers() {
             </div>
           ))}
         </div>
-        <p className="body measure" style={{ marginBlockStart: "var(--space-6)" }}>
+        <Stack gap={4}>
+        <p className="body measure">
           A new <code className="mono">method_version</code> starts a new series rather than
           rewriting the old one. That is visible in the data: each point in a brand&apos;s history
           carries the method version it ran under and flags the week the standard changed, so a
           consumer can see that a comparison crosses a boundary instead of silently making it.
         </p>
-        <p className="body measure" style={{ marginBlockStart: "var(--space-4)" }}>
+        <p className="body measure">
           There is no deprecation clock running, because nothing depends on this yet and promising
           a retirement window we are not contractually bound to would be theatre. Retirement terms
           arrive with licensing.
         </p>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- Not exposed ------------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties} id="not-exposed">
+      <Band surface="sunken" width="bleed" id="not-exposed">
         <SectionHead
           title={
             <>
@@ -533,19 +532,14 @@ export default function Developers() {
           }
           deck="Each of these is a decision with a reason, not a gap in the roadmap. An API page that lists only what it serves is a brochure."
         />
-        <div
-          className="stack"
-          style={{ "--stack-gap": "var(--space-4)" } as React.CSSProperties}
-        >
+        <Stack gap={4}>
           {notExposed.map(([label, body]) => (
-            <div key={label}>
-              <Callout label={label} tone="limit">
-                {body}
-              </Callout>
-            </div>
+            <Callout label={label} tone="limit" key={label}>
+              {body}
+            </Callout>
           ))}
-        </div>
-        <p className="body measure" style={{ marginBlockStart: "var(--space-6)" }}>
+        </Stack>
+        <p className="body measure">
           The decisions stay open at{" "}
           <Link className="link" href="/decisions">
             /decisions
@@ -554,16 +548,16 @@ export default function Developers() {
           pick. Anyone can check any published figure against the records under it. That is an
           audit trail, and an audit trail is a different artefact from a dataset dump.
         </p>
-      </section>
+      </Band>
 
       {/* --- Licensing --------------------------------------------------------- */}
-      <section className="band" data-surface="mark" id="licensing">
+      <Band surface="mark" width="bleed" id="licensing">
         <SectionHead
           title={<>There is no licence yet</>}
           deck="CHOSEN Data is the layer that gets licensed once the benchmark has earned enough trust to be worth paying for. It has not. What exists today is the interface, built and served so the contract can be reviewed before there is anything real behind it."
           note={`${count(meta.evaluationCount)} evaluations · ${count(meta.validDecisionCount)} valid decisions · all illustrative`}
         />
-        <div className="cards" style={{ "--cols": "3" } as React.CSSProperties}>
+        <Grid as="cards" cols={3}>
           <div className="card">
             <span className="card__title">Demonstration only</span>
             <span className="card__body">
@@ -587,8 +581,8 @@ export default function Developers() {
               cannot suppress a competitor. That rule predates this API and does not bend for it.
             </span>
           </div>
-        </div>
-        <p className="body measure" style={{ marginBlockStart: "var(--space-6)" }}>
+        </Grid>
+        <p className="body measure">
           If you want to be told when this becomes real, write to{" "}
           <a className="link" href="mailto:research@chosen.ai?subject=CHOSEN%20Data%20API">
             research@chosen.ai
@@ -599,11 +593,11 @@ export default function Developers() {
           </Link>{" "}
           is the honest version of this page.
         </p>
-      </section>
+      </Band>
 
-      <section className="band band--tight frame">
+      <Band pad="tight">
         <ProvenanceStamp variant="block" />
-      </section>
+      </Band>
     </PageShell>
   );
 }

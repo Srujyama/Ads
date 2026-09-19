@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  Breadcrumb,
   Callout,
   MetricCell,
   PageShell,
   ProvenanceStamp,
   SectionHead,
 } from "@/components";
+import { Band, Grid, Stack } from "@/components/layout";
 import { Magnetic } from "@/components/motion/Magnetic";
 import { count, pct, pts } from "@/lib/format";
 import { getBenchmark, getExperiments, lookupBrand } from "@/lib/metrics";
@@ -326,11 +326,10 @@ export default function PartnersPage() {
   return (
     <PageShell>
       {/* --- Hero ------------------------------------------------------------ */}
-      <section className="band band--tight frame">
-        <Breadcrumb trail={[{ label: "Founding partners" }]} />
+      <Band pad="tight" gap={6}>
 
-        <div style={{ marginBlockStart: "var(--space-6)" }}>
-          <div style={{ marginBlock: "var(--space-5)" }}>
+        <Stack gap={5}>
+          <div>
             <h1 className="display-2">
               Eight weeks of
               <br />
@@ -348,17 +347,17 @@ export default function PartnersPage() {
               There we hand you the numbers and a ready-to-run analysis pack, and your team runs
               the comparison on your own systems. Nothing of yours is sent to us.
             </p>
-            <div className="stack">
+            <Stack>
               <ProvenanceStamp variant="block" />
-              <p className="mono" style={{ color: "var(--fg-subtle)" }}>
+              <p className="mono mono--quiet">
                 {count(meta.evaluationCount)} questions a week · {count(studyEvaluations)} across{" "}
                 {WEEKS} weeks at today’s size · sample size {count(meta.effectiveN)} after allowing
                 for repeats
               </p>
-            </div>
+            </Stack>
           </div>
-        </div>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- Instrument size -------------------------------------------------- */}
       <section className="frame">
@@ -390,23 +389,24 @@ export default function PartnersPage() {
       </section>
 
       {/* --- What a partner gets ---------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>Eight weeks, six things you get</>}
           deck="The private study is the public method pointed at one brand, and stretched to cover the situations that brand competes in. Same steps, same records, same refusal to guess a winner."
           note={`Sample size ${count(meta.effectiveN)} a week · the margin of error allows for repeats of the same situation · version ${meta.version}`}
         />
 
-        <div className="cards" style={{ "--cols": "2" } as React.CSSProperties}>
+        <Stack gap={7}>
+        <Grid as="cards" cols={2}>
           {deliverables.map(([title, body]) => (
             <div className="card" key={title}>
               <span className="card__title">{title}</span>
               <span className="card__body">{body}</span>
             </div>
           ))}
-        </div>
+        </Grid>
 
-        <table role="table" className="dt" style={{ marginBlockStart: "var(--space-7)" }}>
+        <table role="table" className="dt">
           <caption>
             The schedule, and the three points where we ask you for anything. None of them is data.
           </caption>
@@ -443,10 +443,11 @@ export default function PartnersPage() {
           needs a smaller change than that, the answer is more situations, not a longer stare at
           the same ones.
         </Callout>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- The ladder -------------------------------------------------------- */}
-      <section className="band" data-surface="dark" id="ladder">
+      <Band surface="dark" width="bleed" id="ladder">
         <SectionHead
           title={
             <>
@@ -457,6 +458,7 @@ export default function PartnersPage() {
           note="The public index does not change with the level you choose, or with whether you take part at all."
         />
 
+        <Stack gap={7}>
         {/* The ladder paints its own gaps with `currentColor`, which on the dark surface would put
             near-white 1px rules between the steps. Repointed at the hairline token instead. */}
         <div
@@ -477,7 +479,7 @@ export default function PartnersPage() {
           ))}
         </div>
 
-        <table role="table" className="dt" style={{ marginBlockStart: "var(--space-7)" }}>
+        <table role="table" className="dt">
           <caption>
             The four questions a security reviewer will ask, answered at every level.
           </caption>
@@ -523,11 +525,9 @@ export default function PartnersPage() {
           ))}
         </tbody>
         </table>
+        </Stack>
 
-        <div
-          className="stack"
-          style={{ "--stack-gap": "var(--space-4)", marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
+        <Stack gap={4}>
           <Callout label="Why Level 1 is the default">
             It is the only level with no data flowing to a supplier to review. So it is the only
             one that can start in a fortnight rather than a quarter. It is also the harder test. If
@@ -541,11 +541,11 @@ export default function PartnersPage() {
             aims for and what we plan around, not something we have watched happen. We would rather
             tell you that now than have you find it out in the third meeting.
           </Callout>
-        </div>
-      </section>
+        </Stack>
+      </Band>
 
       {/* --- The never-list ----------------------------------------------------- */}
-      <section className="band" id="never" style={{ background: "var(--bg-sunken)" }}>
+      <Band surface="sunken" width="bleed" id="never">
         <SectionHead
           title={<>The list that does not change at any level</>}
           deck="This part is written for whoever gets sent this page and has no interest in AI benchmarks. These are commitments, not reassurances, and they are the same at Level 1, Level 2 and Level 3."
@@ -564,10 +564,7 @@ export default function PartnersPage() {
           ))}
         </div>
 
-        <div
-          className="prose"
-          style={{ marginBlockStart: "var(--space-6)", maxWidth: "46rem" }}
-        >
+        <div className="prose" style={{ maxWidth: "46rem" }}>
           <p>
             At Level 1 the question never comes up, because nothing of yours is sent at all. That is
             usually the quickest way through a review. At Level 2 the whole transfer is the
@@ -580,10 +577,10 @@ export default function PartnersPage() {
             <strong>the list wins</strong>. Send this page back to us. That is what it is for.
           </p>
         </div>
-      </section>
+      </Band>
 
       {/* --- The Level 2 export, literally --------------------------------------- */}
-      <section className="band frame" id="export">
+      <Band id="export">
         <SectionHead
           title={
             <>
@@ -594,7 +591,11 @@ export default function PartnersPage() {
           note={`One file a week · ${EXPORT_ROWS.length} rows each · about ${exportRowsTotal} rows across the whole ${WEEKS}-week study`}
         />
 
-        <p className="mono" style={{ color: "var(--fg-muted)", marginBlockEnd: "var(--space-5)" }}>
+        <Stack gap={7}>
+        {/* The header line and the table under it are one specimen of the file, so they sit
+            closer to each other than either does to the column reference below. */}
+        <Stack gap={5}>
+        <p className="mono" style={{ color: "var(--fg-muted)" }}>
           week,channel,category,sessions,orders,revenue
         </p>
 
@@ -628,24 +629,24 @@ export default function PartnersPage() {
               <td className="mono" style={PROSE_CELL}>
                 {category}
               </td>
-              <td className="mono" style={{ color: "var(--fg-subtle)" }}>
+              <td className="mono mono--quiet">
                 {MASK.sessions}
               </td>
-              <td className="mono" style={{ color: "var(--fg-subtle)" }}>
+              <td className="mono mono--quiet">
                 {MASK.orders}
               </td>
-              <td className="mono" style={{ color: "var(--fg-subtle)" }}>
+              <td className="mono mono--quiet">
                 {MASK.revenue}
               </td>
             </tr>
           ))}
         </tbody>
         </table>
+        </Stack>
 
-        <div
-          className="grid"
-          style={{ "--cols": "2", "--grid-gap": "var(--space-7)", marginBlockStart: "var(--space-7)" } as React.CSSProperties}
-        >
+        <Grid cols={2} gap={7}>
+          {/* The wrapper stays: as a direct grid item the table would be stretched to the row
+              height and its own rows pulled apart with it. */}
           <div>
             <table role="table" className="evidence">
             <caption className="visually-hidden">What each column in the Level 2 file means</caption>
@@ -668,7 +669,7 @@ export default function PartnersPage() {
                     </code>
                   </th>
                   <td className="body">{definition}</td>
-                  <td className="mono" style={{ color: "var(--fg-subtle)" }}>
+                  <td className="mono mono--quiet">
                     {type}
                   </td>
                 </tr>
@@ -677,10 +678,7 @@ export default function PartnersPage() {
             </table>
           </div>
 
-          <div
-            className="stack"
-            style={{ "--stack-gap": "var(--space-4)" } as React.CSSProperties}
-          >
+          <Stack gap={4}>
             <Callout label="The rules attached to the file">
               No keys: nothing in it joins back to a person, a visit, a device or an order. You
               hold back any total below the minimum count you set, before the file leaves you. You
@@ -695,23 +693,21 @@ export default function PartnersPage() {
               delay we assumed. It is not enough to show that one thing caused the other, and the
               report will say exactly that rather than leave the impression open.
             </Callout>
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Grid>
+        </Stack>
+      </Band>
 
       {/* --- What we would and would not report ---------------------------------- */}
-      <section className="band" data-surface="dark" id="claims">
+      <Band surface="dark" width="bleed" id="claims">
         <SectionHead
           title={<>The line we will not cross to make the study look conclusive</>}
           deck="Comparing our numbers with your sales means comparing two things measured in completely different ways. The useful version says what it assumes. The useless version squashes them into one number that cannot be wrong because it cannot be checked."
           note="Pick rate, visits from AI, orders credited to AI and revenue stay four separate numbers in every report we write."
         />
 
-        <div
-          className="grid"
-          style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}
-        >
-          <div className="stack">
+        <Grid cols={2} gap={7}>
+          <Stack>
             <h3 className="lead">We would report</h3>
             <ul className="stack" style={{ "--stack-gap": "var(--space-4)" } as React.CSSProperties}>
               {WOULD_REPORT.map((item) => (
@@ -720,9 +716,9 @@ export default function PartnersPage() {
                 </li>
               ))}
             </ul>
-          </div>
+          </Stack>
 
-          <div className="stack">
+          <Stack>
             <h3 className="lead">We would refuse to report</h3>
             <ul className="stack" style={{ "--stack-gap": "var(--space-4)" } as React.CSSProperties}>
               {WOULD_NOT_REPORT.map((item) => (
@@ -731,40 +727,38 @@ export default function PartnersPage() {
                 </li>
               ))}
             </ul>
-          </div>
-        </div>
+          </Stack>
+        </Grid>
 
-        <div style={{ marginBlockStart: "var(--space-6)" }}>
-          <Callout label="Why the refusals are the point" tone="warn">
+        <Callout label="Why the refusals are the point" tone="warn">
             A supplier who will produce a single ROI number for you will produce one for your
             competitor next quarter. Same loose correlation, pointing the other way. What
             makes us worth anything is that we say no. That is only believable if the no is written
             down before the work starts, on a page you can hold us to.
-          </Callout>
-        </div>
-      </section>
+        </Callout>
+      </Band>
 
       {/* --- FAQ ------------------------------------------------------------------ */}
-      <section className="band frame" id="faq">
+      <Band id="faq">
         <SectionHead
           title={<>The six questions that decide this</>}
           deck="None of these has an answer that is both comfortable and true. Each answer below is the true one, written down before the call so it cannot be softened during it."
         />
 
-        <div className="cards" style={{ "--cols": "2" } as React.CSSProperties}>
+        <Grid as="cards" cols={2}>
           {FAQ.map(([question, answer]) => (
             <div className="card" key={question}>
               <span className="card__title">{question}</span>
               <span className="card__body">{answer}</span>
             </div>
           ))}
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- The actual ask -------------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" }}>
+      <Band surface="sunken" width="bleed">
         <div className="split" style={{ "--split-a": "1fr", "--split-b": "0.85fr" } as React.CSSProperties}>
-          <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
+          <Stack gap={5}>
             <h2 className="display-3">
               A look at how we measure. <em>Not a purchase order.</em>
             </h2>
@@ -782,12 +776,9 @@ export default function PartnersPage() {
                 Ask for a method review <span aria-hidden="true">↗</span>
               </a>
             </Magnetic>
-          </div>
+          </Stack>
 
-          <div
-            className="stack"
-            style={{ "--stack-gap": "var(--space-4)" } as React.CSSProperties}
-          >
+          <Stack gap={4}>
             <p className="micro">Read before the call</p>
             <Link className="link" href="/methodology">
               How we measure, in full ↗
@@ -801,23 +792,20 @@ export default function PartnersPage() {
             <Link className="link" href="/dashboard/calibration">
               The sales-comparison page, empty, exactly as it ships today ↗
             </Link>
-          </div>
+          </Stack>
         </div>
-      </section>
+      </Band>
 
       {/* --- Provenance -------------------------------------------------------------- */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p
-          className="body micro"
-          style={{ marginBlockStart: "var(--space-4)", textTransform: "none", letterSpacing: 0 }}
-        >
+        <p className="body micro" style={{ textTransform: "none", letterSpacing: 0 }}>
           Every number on this page about the measurement is example data, made up to show how
           this works. None of it reports how a brand really performs. Every number about a partner
           is a placeholder: nobody has shared any sales data with us. The sales-comparison page
           ships empty until a partner connects.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }

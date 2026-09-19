@@ -13,6 +13,7 @@ import {
   Sparkline,
 } from "@/components";
 import { DecisionField, type FieldColumn } from "@/components/hero/DecisionField";
+import { Band, Grid, Split, Stack } from "@/components/layout";
 import { FunnelScene } from "@/components/hero/FunnelScene";
 import { RecordCard } from "@/components/ledger/RecordCard";
 import { Magnetic } from "@/components/motion/Magnetic";
@@ -133,7 +134,7 @@ export default function Home() {
       </section>
 
       {/* --- The table ------------------------------------------------------- */}
-      <section className="band" data-surface="dark" id="index">
+      <Band width="bleed" surface="dark" id="index" gap={6}>
         <SectionHead
           title={<>Who AI picks</>}
           deck="How often each brand is the one chosen, out of every decision where an assistant committed to a pick."
@@ -203,10 +204,7 @@ export default function Home() {
           </tbody>
         </table>
 
-        <div
-          className="row row--between row--wrap"
-          style={{ marginBlockStart: "var(--space-6)" } as React.CSSProperties}
-        >
+        <div className="row row--between row--wrap">
           <p className="body measure">
             We show you which gaps are too close to call. A ranking that never admits two brands are
             tied is not telling you much.
@@ -215,11 +213,11 @@ export default function Home() {
             Open the full table →
           </Link>
         </div>
-      </section>
+      </Band>
 
       {/* --- The argument ---------------------------------------------------- */}
-      <section className="band frame">
-        <p className="lead measure" style={{ marginBlockEnd: "var(--space-7)" }}>
+      <Band gap={7}>
+        <p className="lead measure">
           Being mentioned is nearly free. Being picked is not. Most tools stop at the first number.
           The gap between the first and the third is the part that costs a brand money.
         </p>
@@ -247,17 +245,17 @@ export default function Home() {
             value: stage.value,
           }))}
         />
-      </section>
+      </Band>
 
       {/* --- Movers ---------------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-sunken)" } as React.CSSProperties}>
+      <Band surface="sunken" width="bleed" gap={6}>
         <SectionHead
           title={<>Changes we&apos;ll stand behind</>}
           deck="We only call a change real when it is bigger than the wobble we would expect anyway. Everything else is listed as worth watching."
           note="Guesses about why are labelled as guesses. We never present one as the cause."
         />
 
-        <div className="grid" style={{ "--cols": "2" } as React.CSSProperties}>
+        <Grid cols={2}>
           <ChartFrame
             title="Big enough to call"
             caption={{
@@ -315,17 +313,17 @@ export default function Home() {
               ))}
             </div>
           </ChartFrame>
-        </div>
+        </Grid>
 
-        <div style={{ marginBlockStart: "var(--space-6)" }}>
+        <div>
           <Link className="link" href="/movers">
             Everything that moved, including what we are not calling →
           </Link>
         </div>
-      </section>
+      </Band>
 
       {/* --- Assistants ------------------------------------------------------ */}
-      <section className="band" data-surface="dark">
+      <Band width="bleed" surface="dark" gap={6}>
         <SectionHead
           title={
             <>
@@ -347,7 +345,7 @@ export default function Home() {
           <PlatformSplit splits={leader.platformSplit} baseline={leader.choice.share} />
         </ChartFrame>
 
-        <table role="table" className="dt" style={{ marginBlockStart: "var(--space-7)" }}>
+        <table role="table" className="dt">
           <caption className="visually-hidden">How each assistant behaves</caption>
           <thead>
             <tr>
@@ -377,36 +375,33 @@ export default function Home() {
           </tbody>
         </table>
 
-        <p className="body measure" style={{ marginBlockStart: "var(--space-6)" }}>
+        <p className="body measure">
           A <strong>bad pick</strong> is when the assistant recommends something that breaks what the
           shopper asked for: over budget, wrong width, not actually buyable. Across the run that
           happens {pct(overall.invalidRate)} of the time, and it counts for nobody.
         </p>
-      </section>
+      </Band>
 
       {/* --- One decision ---------------------------------------------------- */}
       {featured && (
-        <section className="band frame">
+        <Band gap={6}>
           <SectionHead
             title={<>Every number here comes from a real decision</>}
             deck="This is one of them, unedited: the question we asked, what the shopper needed, what the assistant suggested, and which one it picked."
             note="We publish the ones where the assistant refused to choose, and the ones where it got it wrong."
           />
           <RecordCard evaluation={featured} />
-          <div style={{ marginBlockStart: "var(--space-6)" }}>
+          <div>
             <Link className="link" href="/decisions">
               Browse all the decisions →
             </Link>
           </div>
-        </section>
+        </Band>
       )}
 
       {/* --- The lab --------------------------------------------------------- */}
-      <section className="band" style={{ background: "var(--bg-alt)" } as React.CSSProperties}>
-        <div
-          className="split"
-          style={{ "--split-a": "1.05fr", "--split-b": "0.95fr" } as React.CSSProperties}
-        >
+      <Band width="bleed" style={{ background: "var(--bg-alt)" }}>
+        <Split ratio="evidence">
           <div className="specimen crosshair" style={{ minBlockSize: "32rem", position: "relative" }}>
             <Image
               src="/running-shoe-study.png"
@@ -418,7 +413,7 @@ export default function Home() {
             <span className="specimen__note">Specimen 01 · brand hidden</span>
           </div>
 
-          <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
+          <Stack gap={5}>
             <h2 className="display-3">
               Don&apos;t ask the AI why. <em>Change one thing and look.</em>
             </h2>
@@ -457,23 +452,23 @@ export default function Home() {
             <Link className="link" href="/dashboard/lab">
               See all four tests →
             </Link>
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
       {/* --- Research -------------------------------------------------------- */}
-      <section className="band frame">
+      <Band>
         <SectionHead
           title={<>Write-ups from the run</>}
           deck="Each one says what we found, how we found it, and what it does not prove."
         />
-        <div className="cards" style={{ "--cols": "3" } as React.CSSProperties}>
+        <Grid as="cards" cols={3}>
           {articles.slice(0, 3).map((article) => (
             <Link
               className="card"
               href={`/research/${article.slug}`}
               key={article.slug}
-              style={{ blockSize: "100%" }}
+             
             >
               <span className="card__title">{article.title}</span>
               <span className="card__body">{article.standfirst}</span>
@@ -482,22 +477,19 @@ export default function Home() {
               </span>
             </Link>
           ))}
-        </div>
-      </section>
+        </Grid>
+      </Band>
 
       {/* --- Partners -------------------------------------------------------- */}
-      <section className="band" data-surface="mark" id="study">
-        <div
-          className="split"
-          style={{ "--split-a": "1fr", "--split-b": "0.7fr" } as React.CSSProperties}
-        >
+      <Band width="bleed" surface="mark" id="study">
+        <Split ratio="evidence">
           <h2 className="display-2">
             <span style={{ display: "block" }}>Find out where</span>
             <span style={{ display: "block" }}>
               <em>you actually stand.</em>
             </span>
           </h2>
-          <div className="stack">
+          <Stack>
             <p className="lead">
               Eight weeks of measurement on your category. You can check our numbers against your own
               sales without sending us anything, and most partners start there.
@@ -507,21 +499,18 @@ export default function Home() {
                 How it works <span aria-hidden="true">→</span>
               </Link>
             </Magnetic>
-          </div>
-        </div>
-      </section>
+          </Stack>
+        </Split>
+      </Band>
 
       {/* --- Provenance ------------------------------------------------------ */}
-      <section className="band band--tight frame">
+      <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p
-          className="body"
-          style={{ marginBlockStart: "var(--space-4)", fontSize: "var(--step--1)" }}
-        >
+        <p className="body body--note">
           {PRODUCT_NAMING_NOTE} The brands are real. Every number on this site is example data, made
           up to show how the measurement works—none of it reports how a real brand is doing.
         </p>
-      </section>
+      </Band>
     </PageShell>
   );
 }
