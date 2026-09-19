@@ -79,7 +79,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
   );
 
   return (
-    <PageShell inSection="index" context="BRAND PAGE">
+    <PageShell inSection="index">
       {/* --- Headline -------------------------------------------------------- */}
       <section className="band band--tight frame">
         <Breadcrumb

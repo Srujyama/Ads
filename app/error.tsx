@@ -17,7 +17,6 @@ export default function Error({
 
   return (
     <main className="band frame">
-      <p className="kicker kicker--mark">Something broke</p>
       <h1 className="display-3" style={{ marginBlock: "var(--space-5)", maxWidth: "20ch" }}>
         We couldn’t show this number.
       </h1>

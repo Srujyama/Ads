@@ -83,7 +83,7 @@ export default async function ReportEdition({
     : ["rebuilt cycle, not a real capture"];
 
   return (
-    <PageShell context={`REPORT ${report.period.toUpperCase()}`}>
+    <PageShell>
       <article>
         {/* --- Masthead ------------------------------------------------------- */}
         <section className="band band--tight frame">
@@ -96,11 +96,6 @@ export default async function ReportEdition({
           />
 
           <div style={{ marginBlockStart: "var(--space-6)", maxWidth: "58rem" }}>
-            {/*
-              The h1 settles rather than being set word by word: TextReveal needs its line breaks
-              declared, and this headline is written by the edition rule, so there are no authored
-              breaks to declare.
-            */}
             <h1 className="display-3" style={{ marginBlock: "var(--space-5)" }}>
               {report.finding.headline}
             </h1>
@@ -124,10 +119,12 @@ export default async function ReportEdition({
         {/* --- 01 The finding ------------------------------------------------- */}
         <section className="band band--tight frame">
           <div className="split" style={{ "--split-a": "0.32fr", "--split-b": "0.68fr" } as React.CSSProperties}>
-            <h2 className="display-4">The finding</h2>
-            <p className="micro" style={{ marginBlockStart: "var(--space-4)", color: "var(--fg-subtle)" }}>
-              Picked by rule, not by an editor
-            </p>
+            <div>
+              <h2 className="display-4">The finding</h2>
+              <p className="micro" style={{ marginBlockStart: "var(--space-4)", color: "var(--fg-subtle)" }}>
+                Picked by rule, not by an editor
+              </p>
+            </div>
 
             <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
               <div className="prose" style={{ maxWidth: "44rem" }}>
@@ -140,8 +137,6 @@ export default async function ReportEdition({
                 </p>
               </div>
 
-              {/* The list keeps its own `ul`, so it settles as one block rather than as a group of
-                  items — a `RevealGroup` would have to replace the list element itself. */}
               <ul
                 className="stack"
                 style={{ "--stack-gap": "var(--space-3)", listStyle: "none", padding: 0 } as React.CSSProperties}
@@ -159,8 +154,8 @@ export default async function ReportEdition({
             </div>
           </div>
 
-          {/* One block: `.metric + .metric` draws the dividers, so a wrapper per cell would take
-              those rules away. */}
+          {/* The cells are direct children: `.metric + .metric` draws the dividers, so a wrapper
+              per cell would take those rules away. */}
           <div className="metrics" style={{ marginBlockStart: "var(--space-7)" }}>
             <MetricCell
               label="Leads the index"
@@ -609,11 +604,13 @@ export default async function ReportEdition({
         {/* --- 06 Method change ------------------------------------------------ */}
         <section className="band band--tight frame">
           <div className="split" style={{ "--split-a": "0.32fr", "--split-b": "0.68fr" } as React.CSSProperties}>
-            <h2 className="display-4">What changed in how we measure</h2>
-            <p className="micro" style={{ marginBlockStart: "var(--space-4)", color: "var(--fg-subtle)" }}>
-              {report.methodVersion}
-              {report.comparison.spansMethodChange ? " · changed inside the window" : " · no change inside the window"}
-            </p>
+            <div>
+              <h2 className="display-4">What changed in how we measure</h2>
+              <p className="micro" style={{ marginBlockStart: "var(--space-4)", color: "var(--fg-subtle)" }}>
+                {report.methodVersion}
+                {report.comparison.spansMethodChange ? " · changed inside the window" : " · no change inside the window"}
+              </p>
+            </div>
 
             <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
               <div className="prose" style={{ maxWidth: "44rem" }}>
@@ -685,7 +682,8 @@ export default async function ReportEdition({
                     <span className="card__title">{newer.finding.headline}</span>
                     <span className="card__body">{newer.dates}</span>
                     <span className="card__foot">
-                      {newer.methodVersion} · {newer.isCurrent ? "measured" : "rebuilt"}
+                      The next edition · {newer.methodVersion} ·{" "}
+                      {newer.isCurrent ? "measured" : "rebuilt"}
                     </span>
                   </Link>
                 </HoverLift>
@@ -702,7 +700,7 @@ export default async function ReportEdition({
                     <span className="card__title">{older.finding.headline}</span>
                     <span className="card__body">{older.dates}</span>
                     <span className="card__foot">
-                      {older.methodVersion} · rebuilt
+                      The previous edition · {older.methodVersion} · rebuilt
                     </span>
                   </Link>
                 </HoverLift>

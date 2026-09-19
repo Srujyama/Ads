@@ -50,7 +50,7 @@ export default function ComparePairsPage() {
   const busiest = pairs[0]!;
 
   return (
-    <PageShell inSection="index" context="HEAD TO HEAD">
+    <PageShell inSection="index">
       {/* --- Headline -------------------------------------------------------- */}
       <section className="band band--tight frame">
         <Breadcrumb

@@ -1,75 +1,91 @@
 /* =============================================================================
-   CHOSEN — motion layer.
+   CHOSEN — the figures the homepage is built around, and the little motion left on the site.
 
-   One gesture, repeated: things settle. They arrive low and masked, then spring onto their value.
-   Nothing fades in, slides sideways, scales, or flips. The richness is in applying one idea
-   thoroughly rather than five ideas once each.
+   Two things live here. The hero stage — the centred column of type and the decision field
+   underneath it — and the funnel figure. Both are drawn from the measurement rather than decorated
+   with it, and both are fully composed before anything moves.
 
-   Every rule here is inert under `prefers-reduced-motion`; the components check it too, so a
-   reduced-motion reader gets static markup rather than a disabled animation.
+   There is almost no motion left, which is the point. The site has exactly one authored moment: the
+   hero field sorting itself once, on arrival. Everything else is simply present when you get there.
+   Nothing fades in, slides sideways, scales or flips, and nothing animates *into* visibility — a
+   resting state set by a timeline is a resting state that can fail to arrive, which has already put
+   invisible content on this site twice.
    ============================================================================= */
 
 /* -----------------------------------------------------------------------------
-   Word-by-word display reveal
+   The hero stage
+
+   Centred, and framed against the asset. Left-aligned display type with an empty right half is the
+   arrangement that made the top of this page read as unfinished: it has the shape of a layout that
+   was going to have something on the right. The references all resolve this the same way — one
+   column of restrained type, then immediately the crafted thing — and so does this.
+
+   The type comes down with it. Confidence at this scale is restraint, and 112px of headline over
+   nothing is not confidence. `min()` rather than a flat size so that if the display step itself
+   comes down, this yields to it instead of fighting it.
    -------------------------------------------------------------------------- */
 
-.tr-line {
+.hero--stage {
+  padding-block: clamp(var(--space-6), 6vh, var(--space-8)) var(--space-7);
+  align-items: center;
+  text-align: center;
+  gap: var(--space-5);
+}
+
+.hero--stage .hero__title {
+  max-width: 20ch;
+  margin-block: 0;
+  font-size: min(var(--step-6), 5.5rem);
+}
+
+.hero--stage .hero__claim {
+  max-width: 48ch;
+  margin-inline: auto;
+  color: var(--fg-muted);
+}
+
+/* The search is the one interactive thing up here; it gets a column of its own rather than the
+   dead right half it used to fill. */
+.hero__search {
+  inline-size: min(100%, 34rem);
+  text-align: start;
+}
+
+.hero__figure {
+  inline-size: 100%;
+  margin: 0;
+  margin-block-start: clamp(var(--space-4), 3vh, var(--space-6));
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  column-gap: 0.21em;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-/* The mask is what makes this read as type being set rather than type appearing: the letters are
-   uncovered by a hard edge instead of a fade. Padding gives descenders and the italic's overshoot
-   somewhere to live, and the negative margin takes the space back. */
-.tr-mask {
-  display: inline-block;
-  overflow: hidden;
-  /* Display type sets at line-height 0.84 while the serif italic's descenders and overshoot run
-     past 1.2em, so the mask has to be padded to the glyph rather than to the line box. Without
-     this the tails of "y", "p" and "g" are sliced off. The negative margin takes the space back
-     so the padding does not open up the leading. */
-  padding-block: 0.26em 0.42em;
-  margin-block: -0.26em -0.42em;
-  /* The italic's last glyph overhangs its advance width, and `overflow: hidden` clips sideways as
-     well as vertically. A sliver of horizontal room, taken straight back. */
-  padding-inline: 0.04em 0.09em;
-  margin-inline: -0.04em -0.09em;
-  vertical-align: bottom;
+/* The caption reads as a caption: set against the figure, not centred under it like a title. */
+.field__caption {
+  max-width: 62ch;
+  text-align: start;
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: var(--fg-subtle);
 }
 
-.tr-word {
-  display: inline-block;
-  will-change: transform;
-}
-
-/* -----------------------------------------------------------------------------
-   Scroll progress
-   -------------------------------------------------------------------------- */
-
-/* Blue, deliberately. A progress bar is a measured quantity — how much of the document is behind
-   the reader — drawn the way every system progress view draws one. Nothing sits on top of it, so
-   `--mark` is the right blue here. */
-.scroll-progress {
-  position: fixed;
-  inset-block-start: 0;
-  inset-inline: 0;
-  block-size: 2px;
-  background: var(--mark);
-  transform-origin: 0 50%;
-  z-index: calc(var(--z-header) + 2);
-  pointer-events: none;
+.field__caption b {
+  font-weight: 600;
+  color: var(--fg);
 }
 
 /* -----------------------------------------------------------------------------
    The decision field
+
+   One dot per decision. The canvas solves its own geometry — column width, dot pitch, and the gap
+   between columns — and publishes the gap back here as `--field-gap`, which is the only way the
+   brand names end up dead under their own columns at every width.
    -------------------------------------------------------------------------- */
 
 .field {
   position: relative;
   inline-size: 100%;
-  block-size: clamp(22rem, 46vh, 34rem);
+  block-size: clamp(20rem, 42vh, 30rem);
   display: flex;
   flex-direction: column;
 }
@@ -81,17 +97,19 @@
   block-size: 100%;
 }
 
-/* Server-rendered columns, shown until the canvas takes over. The section is a third of the
-   viewport tall; leaving it blank until a script runs would be worse than a plain bar chart. */
+/* Server-rendered columns, shown until the canvas takes over. This figure is the hero; leaving it
+   blank until a script runs would be worse than a plain bar chart. */
 .field__fallback {
-  position: absolute;
-  inset-block: 0 1.75rem;
-  inset-inline: 0;
+  flex: 1;
+  min-block-size: 0;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: max(0.5rem, 1.8%);
+  /* The canvas overwrites this with the solved pitch. The default is that same solution for six
+     columns, so the pre-script frame is already in the right place. */
+  gap: var(--field-gap, 5.19%);
   align-items: end;
+  padding-block: var(--space-4) var(--space-2);
 }
 
 .field__fallback span {
@@ -100,8 +118,8 @@
   block-size: var(--h);
 }
 
-/* The marked column is the brand the figure is about: a measured quantity, and a bar with no type
-   over it, which is exactly the case `--mark` is for. Blue stays. */
+/* The marked column is the brand that won most; a bar with no type over it is exactly the case
+   `--mark` is for. */
 .field__fallback span[data-mark="true"] {
   background: var(--mark);
 }
@@ -110,92 +128,71 @@
   display: none;
 }
 
-/* Column labels sit under the canvas on the same grid the points pack into. */
+/* Column labels on the same grid the points pack into, carrying the count the column is made of.
+   A stack of dots you cannot put a number to is decoration; with the number it is a reading. */
 .field__axis {
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline: 0;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: max(0.5rem, 1.8%);
-  padding-block-start: var(--space-2);
+  gap: var(--field-gap, 5.19%);
+  padding-block-start: var(--space-3);
   border-block-start: 1px solid var(--hairline);
+}
+
+.field__axis > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.field__brand {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg-muted);
+}
+
+/* Mono for the figure, because it is a measurement and the column widths stay put as it changes. */
+.field__count {
   font-family: var(--font-mono);
   font-size: var(--step--2);
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   color: var(--fg-subtle);
 }
 
-.field__axis span {
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.field__axis > span[data-mark="true"] .field__brand {
+  color: var(--fg);
 }
 
-.field__axis span[data-mark="true"] {
-  color: var(--fg);
-  font-weight: 700;
+.field__axis > span[data-mark="true"] .field__count {
+  color: var(--mark);
 }
 
 /* -----------------------------------------------------------------------------
-   Sticky scroll scene
+   The funnel figure
+
+   Four bars on one scale, present on arrival. The drop between consecutive stages is stated rather
+   than left to be estimated from two bar lengths — it is the whole argument of the figure, and it
+   is a measured quantity, so it is set in the mono the rest of the site uses for measurements.
    -------------------------------------------------------------------------- */
 
 .scene {
-  position: relative;
-}
-
-.scene__pin {
-  position: sticky;
-  top: var(--masthead-h);
-  min-block-size: calc(100svh - var(--masthead-h));
+  margin: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  overflow: hidden;
+  gap: var(--space-5);
 }
-
-/* -----------------------------------------------------------------------------
-   Reduced motion
-   -------------------------------------------------------------------------- */
-
-@media (prefers-reduced-motion: reduce) {
-  .tr-word {
-    transform: none !important;
-    will-change: auto;
-  }
-
-  .scroll-progress {
-    display: none;
-  }
-
-  .scene__pin {
-    position: static;
-    min-block-size: 0;
-  }
-}
-
-@media (max-width: 34rem) {
-  .field {
-    block-size: clamp(16rem, 34vh, 22rem);
-  }
-
-  .field__axis {
-    font-size: var(--step--2);
-    letter-spacing: 0;
-  }
-}
-
-/* -----------------------------------------------------------------------------
-   Scene rows — the pinned funnel
-   -------------------------------------------------------------------------- */
 
 .scene__stack {
   display: grid;
-  gap: var(--space-3);
-  margin-block: var(--space-6);
+  font-variant-numeric: tabular-nums;
 }
 
 .scene__row {
@@ -204,7 +201,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-4);
-  min-block-size: clamp(4.5rem, 11vh, 7rem);
+  min-block-size: clamp(4.5rem, 10vh, 6.5rem);
   padding: var(--space-4) var(--space-5);
   border-block-end: 1px solid var(--hairline);
   isolation: isolate;
@@ -214,23 +211,21 @@
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
+  inline-size: var(--v);
   background: var(--bg-sunken);
   border-radius: var(--radius-pill);
   z-index: -1;
 }
 
 /*
- * The winning row keeps the accent — it is the measured outcome the whole scene is built to show.
+ * The winning row keeps the accent — it is the measured outcome the whole figure is built to show.
  * It stops being a slab, though. This bar is only as wide as the number it represents, and the
  * row's type is full width, so the label and the value cross the end of the fill: a solid bar
  * forces one ink over the blue and the opposite ink over the page beside it, and whichever is
- * chosen, half the sentence disappears. It was black — `--mark-ink` — which read on the old acid
- * fill and is invisible the moment it runs past the bar onto a black page.
+ * chosen, half the sentence disappears.
  *
  * At 35% the bar is still unmistakably the blue one, and the row can keep the page's own ink,
- * which is legible on it (`--fg` 11.7:1, `--fg-muted` 4.9:1) and off it (21:1, 7.6:1). This is the
- * same answer `.funnel__step[data-mark]` in data.css reaches for the reduced-motion rendering of
- * this figure; one chart, drawn twice, should not change colour between them.
+ * which is legible on it (`--fg` 11.7:1, `--fg-muted` 4.9:1) and off it (21:1, 7.6:1).
  */
 .scene__row[data-mark="true"] .scene__bar {
   background: color-mix(in oklch, var(--mark) 35%, transparent);
@@ -248,7 +243,7 @@
 
 .scene__name {
   display: block;
-  font-size: clamp(1.5rem, 3.2vw, 2.6rem);
+  font-size: clamp(1.4rem, 2.8vw, 2.25rem);
   font-weight: 600;
   letter-spacing: var(--tracking-display);
   line-height: 1;
@@ -261,20 +256,19 @@
   color: var(--fg-muted);
 }
 
-/* The note needs no override now. It was the only line in the row that changed ink for the marked
-   state, and with the bar tinted rather than filled there is nothing to change ink for: `--fg-muted`
-   reads over the bar and past it alike. */
-
 .scene__value {
   font-family: var(--font-serif);
-  font-size: clamp(2rem, 4.4vw, 3.6rem);
+  font-size: clamp(1.9rem, 3.8vw, 3.1rem);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--tracking-display);
   line-height: 1;
 }
 
+/* Where there is no reading, the value slot carries a sentence explaining why. Sans: it is the one
+   thing in this column that is not a number, and dressing prose as a figure is the opposite of what
+   this row exists to say. */
 .scene__row[data-unmeasured="true"] .scene__value {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--step--1);
   letter-spacing: 0;
   color: var(--fg-subtle);
@@ -282,8 +276,65 @@
   text-align: right;
 }
 
+/* The loss between one stage and the next, set on the rule that separates them. */
+.scene__drop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline-start: var(--space-5);
+  padding-block: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: var(--fg-subtle);
+}
+
+.scene__drop::after {
+  content: "";
+  flex: 1;
+  block-size: 1px;
+  background: var(--hairline);
+}
+
+/* -----------------------------------------------------------------------------
+   Reduced motion
+   -------------------------------------------------------------------------- */
+
+/*
+ * Nothing to disable. The field checks `prefers-reduced-motion` itself and paints the sorted state
+ * without ever animating, and the funnel figure has no motion to begin with. This block is kept as
+ * the place any future gesture has to answer to.
+ */
+
+/* -----------------------------------------------------------------------------
+   Narrow
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 62rem) {
+  .hero--stage .hero__title {
+    max-width: 16ch;
+  }
+}
+
 @media (max-width: 34rem) {
+  .field {
+    block-size: clamp(15rem, 32vh, 20rem);
+  }
+
+  /* Six brand names across 390px cannot all be read, so the axis drops to the counts and the marked
+     brand, which is the reading that survives the loss of the rest. */
+  .field__brand {
+    font-size: var(--step--2);
+    font-weight: 500;
+  }
+
   .scene__row {
     padding-inline: var(--space-3);
+    gap: var(--space-3);
+  }
+
+  .scene__drop {
+    padding-inline-start: var(--space-3);
   }
 }

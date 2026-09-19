@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ChartFrame, DeltaFlag, ShareBar, SubstitutionMatrix } from "@/components";
 import { PanelHead } from "@/components/dashboard/PanelHead";
-import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
 import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
 import { count, pct } from "@/lib/format";
 import { getBenchmark, getBrandRecord, getHeadToHead, pairSlug } from "@/lib/metrics";
@@ -13,7 +12,7 @@ export default function DashboardCompetitors() {
 
   return (
     <DashboardShell current="competitors" title="Competitors">
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="Who takes the decisions we lose"
           meta={`${count(record.substitution.lostCount)} decisions we made the shortlist for and lost`}
@@ -33,9 +32,9 @@ export default function DashboardCompetitors() {
           })}
           digits={0}
         />
-      </Reveal>
+      </section>
 
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="Who wins instead, for every brand"
           meta="row = the brand that lost · column = the brand that won"
@@ -54,59 +53,55 @@ export default function DashboardCompetitors() {
             brands={brands.map((entry) => entry.brand)}
           />
         </ChartFrame>
-      </Reveal>
+      </section>
 
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead title="Head to head" meta="only decisions we both made the shortlist for" />
-        {/* The group wraps the table, not the tbody: a `RevealGroup` renders a div, and the only
-            legal place for one around table rows is outside the table. */}
-        <RevealGroup stagger={0.05}>
-          <table role="table" className="dt">
-            <caption className="visually-hidden">Head-to-head results against each rival</caption>
-            <thead>
-              <tr>
-                <th scope="col">Rival</th>
-                <th scope="col">Both shortlisted</th>
-                <th scope="col">We win</th>
-                <th scope="col">They win</th>
-                <th scope="col">Someone else wins</th>
-                <th scope="col">Their change</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rivals.map((rival) => {
-                const pair = getHeadToHead(record.brand.slug, rival.brand.slug)!;
-                const weAreA = pair.a === record.brand.id;
-                const ourShare = weAreA ? pair.aShare : pair.bShare;
-                const theirShare = weAreA ? pair.bShare : pair.aShare;
-                return (
-                  <RevealItem as="tr" key={rival.brand.id}>
-                    <td>
-                      <Link
-                        className="dt__link"
-                        href={`/compare/${pairSlug(record.brand.slug, rival.brand.slug)}`}
-                      >
-                        <strong>{rival.brand.name}</strong>
-                      </Link>
-                    </td>
-                    <td className="tnum">{count(pair.contestedCount)}</td>
-                    <td className="tnum">{pct(ourShare, 0)}</td>
-                    <td className="tnum">{pct(theirShare, 0)}</td>
-                    <td className="tnum">{pct(pair.otherWins / pair.contestedCount, 0)}</td>
-                    <td>
-                      <DeltaFlag
-                        value={rival.delta}
-                        significant={rival.significant}
-                        halfWidth={rival.choice.interval.halfWidth}
-                      />
-                    </td>
-                  </RevealItem>
-                );
-              })}
-            </tbody>
-          </table>
-        </RevealGroup>
-      </Reveal>
+        <table role="table" className="dt">
+          <caption className="visually-hidden">Head-to-head results against each rival</caption>
+          <thead>
+            <tr>
+              <th scope="col">Rival</th>
+              <th scope="col">Both shortlisted</th>
+              <th scope="col">We win</th>
+              <th scope="col">They win</th>
+              <th scope="col">Someone else wins</th>
+              <th scope="col">Their change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rivals.map((rival) => {
+              const pair = getHeadToHead(record.brand.slug, rival.brand.slug)!;
+              const weAreA = pair.a === record.brand.id;
+              const ourShare = weAreA ? pair.aShare : pair.bShare;
+              const theirShare = weAreA ? pair.bShare : pair.aShare;
+              return (
+                <tr key={rival.brand.id}>
+                  <td>
+                    <Link
+                      className="dt__link"
+                      href={`/compare/${pairSlug(record.brand.slug, rival.brand.slug)}`}
+                    >
+                      <strong>{rival.brand.name}</strong>
+                    </Link>
+                  </td>
+                  <td className="tnum">{count(pair.contestedCount)}</td>
+                  <td className="tnum">{pct(ourShare, 0)}</td>
+                  <td className="tnum">{pct(theirShare, 0)}</td>
+                  <td className="tnum">{pct(pair.otherWins / pair.contestedCount, 0)}</td>
+                  <td>
+                    <DeltaFlag
+                      value={rival.delta}
+                      significant={rival.significant}
+                      halfWidth={rival.choice.interval.halfWidth}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
     </DashboardShell>
   );
 }

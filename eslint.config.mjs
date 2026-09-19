@@ -12,5 +12,10 @@ export default defineConfig([
     ".verify/**",
     "target/**",
     "next-env.d.ts",
+    // Agent skills installed per-machine ship their own JavaScript. Not ours to lint.
+    ".agents/**",
+    "agent/**",
+    ".impeccable/**",
+    "audit/**",
   ]),
 ]);

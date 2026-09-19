@@ -50,9 +50,12 @@
   letter-spacing: var(--tracking-tight);
 }
 
+/* Sans. This is the identity block at the head of a sidebar — "Running shoes · United States",
+   "rank 3 · 12.4% pick rate" — which is the dashboard's version of a nav label. The run provenance
+   the terminal actually publishes is in `.term__bar`, and that keeps the mono. */
 .term__account span {
-  font-family: var(--font-mono);
-  font-size: var(--step--2);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
   color: var(--fg-subtle);
 }
 
@@ -109,10 +112,12 @@
    reads in all three states. The selected row's note used to turn blue on top of that: a coloured
    badge inside the navigation, in the one place a reader is already being told where they are by
    the plate under it. The count is secondary information on every row, selected or not. */
+/* Sans. Half of these are a ↗ glyph and the rest are a short hint on a navigation row; neither is
+   a measurement. Tabular figures for the ones that are counts. */
 .rail-link em {
   font-style: normal;
-  font-family: var(--font-mono);
-  font-size: var(--step--2);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
 }
 
@@ -160,13 +165,22 @@
    Panels
    -------------------------------------------------------------------------- */
 
-/* A lifted, rounded plate. The box it used to be drawn in said nothing the lift does not. */
+/*
+ * A lifted, rounded plate. The box it used to be drawn in said nothing the lift does not.
+ *
+ * The corner is the card corner — a panel holds a whole idea, same as a card does — but the inset
+ * is not the card's. A dashboard panel is read down a column of figures, and 2rem of margin above
+ * the first row of a chart is a moat: it costs a row of data on every screen and buys nothing,
+ * because nobody is reading a paragraph in here. 1rem top and bottom, 1.5rem at the sides so a
+ * chart still has its width. That asymmetry is the difference between a surface that was spaced
+ * for what is inside it and one that took the same number everywhere.
+ */
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-5);
-  border-radius: var(--radius);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
   background: var(--bg-raised);
   min-inline-size: 0;
 }
@@ -191,9 +205,13 @@
   line-height: var(--leading-tight);
 }
 
+/* Sans. Nine of the eleven call sites are a sentence explaining the panel — "the reasons behind
+   the decisions we lose", "start on the left, not the right", "a guess is not a finding". The two
+   that are readings ("sample size 4,180") lose nothing by being set in the page's own face, and
+   keep their figures aligned through tabular numerals. */
 .panel__meta {
-  font-family: var(--font-mono);
-  font-size: var(--step--2);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
   color: var(--fg-subtle);
 }
 
@@ -325,20 +343,24 @@
    Experiments
    -------------------------------------------------------------------------- */
 
+/* The same object as `.panel`, so the same corner and the same inset. It was a third of a rung
+   away from one on both, which is how a scale stops meaning anything. */
 .experiment {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-5);
-  border-radius: var(--radius);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
   background: var(--bg-raised);
 }
 
+/* Sans. "registered", "running", "complete" — a status word, which is English. The colour and the
+   word carry the state; the typeface was only there to make a label look like a log line. */
 .experiment__state {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
-  font-family: var(--font-mono);
-  font-size: var(--step--2);
+  font-size: var(--step--1);
+  font-weight: 590;
   letter-spacing: 0;
 }
 
@@ -386,6 +408,24 @@
 @media (max-width: 78rem) {
   .score {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* On a phone the severity chip starves the message.
+   `.alert` is `auto minmax(0, 1fr) auto`, and an `auto` track takes its free space before an `fr`
+   track does — so a 54-character strata sentence in a nowrapped chip pushed the body column to
+   0px and stretched one alert row to 1375px. Measured: body 0 -> 259px, row 1375 -> 345px, with
+   1440px untouched. The chip drops under the message and wraps, because on a narrow row a label
+   belongs above what it labels, not beside it. */
+@media (max-width: 40rem) {
+  .alert {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .alert > .flag {
+    grid-column: 2;
+    justify-self: start;
+    white-space: normal;
   }
 }
 

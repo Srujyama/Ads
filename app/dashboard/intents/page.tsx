@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ChartFrame, IntentGrid, ShareBar } from "@/components";
 import { PanelHead } from "@/components/dashboard/PanelHead";
-import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
 import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
 import { count, pct } from "@/lib/format";
 import { getBenchmark, getBrandRecord } from "@/lib/metrics";
@@ -16,7 +15,7 @@ export default function DashboardIntents() {
 
   return (
     <DashboardShell current="intents" title="Shopping scenarios">
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="Where we stand in each scenario"
           meta={`our average ${pct(record.choice.share)} · ${meta.scenarioCount} questions across ${clusters.length} scenarios`}
@@ -38,9 +37,9 @@ export default function DashboardIntents() {
           }))}
           digits={0}
         />
-      </Reveal>
+      </section>
 
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="The whole category, scenario by scenario"
           meta="pick rate · no-answer rate at right"
@@ -58,77 +57,71 @@ export default function DashboardIntents() {
             highlightBrandId={record.brand.id}
           />
         </ChartFrame>
-      </Reveal>
+      </section>
 
       <div className="panel-grid" style={{ "--cols": "2" } as React.CSSProperties}>
-        <Reveal as="section" className="panel">
+        <section className="panel">
           <PanelHead title="Where we are strongest" meta="above our own average" />
-          {/* The group wraps the table rather than the tbody: a `RevealGroup` renders a div, and
-              the only legal place for one around table rows is outside the table. */}
-          <RevealGroup stagger={0.05}>
-            <table role="table" className="dt">
-              <caption className="visually-hidden">
-                Scenarios where we do better than our average
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Scenario</th>
-                  <th scope="col">Pick rate</th>
-                  <th scope="col">Rank</th>
+          <table role="table" className="dt">
+            <caption className="visually-hidden">
+              Scenarios where we do better than our average
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Scenario</th>
+                <th scope="col">Pick rate</th>
+                <th scope="col">Rank</th>
+              </tr>
+            </thead>
+            <tbody>
+              {overIndexed.slice(0, 6).map((entry) => (
+                <tr key={entry.cluster.id}>
+                  <td>
+                    <Link className="link-quiet" href={`/intents/${entry.cluster.slug}`}>
+                      {entry.cluster.name}
+                    </Link>
+                  </td>
+                  <td className="tnum">{pct(entry.share, 0)}</td>
+                  <td className="tnum">{entry.rank}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {overIndexed.slice(0, 6).map((entry) => (
-                  <RevealItem as="tr" key={entry.cluster.id}>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="panel">
+          <PanelHead title="Where we are weakest" meta="below our own average" />
+          <table role="table" className="dt">
+            <caption className="visually-hidden">
+              Scenarios where we do worse than our average
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Scenario</th>
+                <th scope="col">Pick rate</th>
+                <th scope="col">Leader</th>
+              </tr>
+            </thead>
+            <tbody>
+              {underIndexed.slice(0, 6).map((entry) => {
+                const cluster = clusters.find((item) => item.cluster.id === entry.cluster.id)!;
+                return (
+                  <tr key={entry.cluster.id}>
                     <td>
                       <Link className="link-quiet" href={`/intents/${entry.cluster.slug}`}>
                         {entry.cluster.name}
                       </Link>
                     </td>
                     <td className="tnum">{pct(entry.share, 0)}</td>
-                    <td className="tnum">{entry.rank}</td>
-                  </RevealItem>
-                ))}
-              </tbody>
-            </table>
-          </RevealGroup>
-        </Reveal>
-
-        <Reveal as="section" className="panel">
-          <PanelHead title="Where we are weakest" meta="below our own average" />
-          <RevealGroup stagger={0.05}>
-            <table role="table" className="dt">
-              <caption className="visually-hidden">
-                Scenarios where we do worse than our average
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Scenario</th>
-                  <th scope="col">Pick rate</th>
-                  <th scope="col">Leader</th>
-                </tr>
-              </thead>
-              <tbody>
-                {underIndexed.slice(0, 6).map((entry) => {
-                  const cluster = clusters.find((item) => item.cluster.id === entry.cluster.id)!;
-                  return (
-                    <RevealItem as="tr" key={entry.cluster.id}>
-                      <td>
-                        <Link className="link-quiet" href={`/intents/${entry.cluster.slug}`}>
-                          {entry.cluster.name}
-                        </Link>
-                      </td>
-                      <td className="tnum">{pct(entry.share, 0)}</td>
-                      <td className="body" style={{ textAlign: "right" }}>
-                        {cluster.shares[0]!.brand.name} {pct(cluster.shares[0]!.share, 0)}
-                      </td>
-                    </RevealItem>
-                  );
-                })}
-              </tbody>
-            </table>
-          </RevealGroup>
-        </Reveal>
+                    <td className="body" style={{ textAlign: "right" }}>
+                      {cluster.shares[0]!.brand.name} {pct(cluster.shares[0]!.share, 0)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
       </div>
     </DashboardShell>
   );

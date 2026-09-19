@@ -80,6 +80,11 @@
   --up: var(--rise);
   --down: var(--fall);
   --focus: var(--blue-text);
+  /* What a full-bleed band paints. Transparent on the default surface, so the one light source on
+     `body` is visible through the page instead of being covered by a black rectangle that is the
+     same black as the page underneath it. Every [data-surface] band re-points it to its own --bg,
+     which is the only reason `.band` ever painted anything. */
+  --band-bg: transparent;
 
   /* --- Type ---------------------------------------------------------------- */
   /* Supplied by `next/font/local` in app/fonts.ts, which inlines the @font-face rules into the
@@ -96,21 +101,73 @@
   --step-0: 1.0625rem; /* 17px — body */
   --step-1: 1.25rem; /* 20px */
   --step-2: 1.5rem; /* 24px */
-  --step-3: clamp(1.75rem, 2.2vw, 2.125rem);
-  --step-4: clamp(2.125rem, 3.2vw, 3rem);
-  --step-5: clamp(2.75rem, 4.8vw, 4.5rem);
-  --step-6: clamp(3.25rem, 8vw, 7rem);
+
+  /*
+   * The display steps, measured rather than guessed. Profound sets its h1 at about 48px and
+   * Isomorphic sets a much larger line at a *light* weight; this scale used to top out at 112px
+   * at 610, which is neither. Oversized bold display type is the loudest amateur tell there is,
+   * so the ceiling comes down to 4rem — a third off, and well inside the craft floor's 6rem
+   * display maximum — and the weight comes down with it in `base.css`.
+   *
+   * Written as clamp(min, preferred, max) with the max reached at ~1430px, so the numbers below
+   * are what a 390px phone and a 1440px laptop actually get:
+   *
+   *            390px    1440px    ratio to the step below (desktop)
+   *   step-3     26        30       1.25 over step-2
+   *   step-4     30        38       1.27
+   *   step-5     34        48       1.26
+   *   step-6     40        64       1.33   — the hero stands apart on purpose
+   *
+   * Every adjacent pair is at least 4px apart at 390 and 6px apart at 1440, and `base.css` puts a
+   * 30-unit weight step between each of them as well, so no two levels can be mistaken for each
+   * other. The ratios compress on a phone because type scales have to: a 1.33 ratio that reads as
+   * a step at 64px reads as a jump at 26px.
+   */
+  --step-3: clamp(1.625rem, 2.1vw, 1.875rem); /* 26 → 30 */
+  --step-4: clamp(1.875rem, 2.65vw, 2.375rem); /* 30 → 38 */
+  --step-5: clamp(2.125rem, 3.35vw, 3rem); /* 34 → 48 */
+  --step-6: clamp(2.5rem, 4.5vw, 4rem); /* 40 → 64 */
 
   --leading-body: 1.5;
   --leading-tight: 1.2;
-  --leading-display: 1.05;
+  /* Display leading rises as display size falls — 1.05 was set for a 112px line, and the same
+     value at 38px is a heading whose two rows touch. Still near 1, which is what display wants. */
+  --leading-display: 1.08;
 
-  /* Apple tracks display type in slightly, not dramatically. The old values were print-poster
-     settings and they made large headings read as a logo rather than as a sentence. */
+  /*
+   * Tracking is an optical correction for size, so it has to be re-derived whenever the sizes
+   * move. Both display values were set for type that no longer exists on the page: -0.035em suited
+   * 112px and is visibly too tight at 64px, where the counters start to close up. Smaller type
+   * needs *less* negative tracking, not more, so both come in toward zero. Nothing here goes past
+   * the craft floor's -0.04em; the closest is `.figure`, which sits exactly on it.
+   *
+   *   --tracking-hero     -0.028em   the one 64px line
+   *   --tracking-display  -0.02em    38–48px headings, and the large figures in data.css
+   *   --tracking-tight    -0.015em   20–30px: decks, subheads, table captions
+   */
   --tracking-micro: 0.055em;
   --tracking-tight: -0.015em;
-  --tracking-display: -0.025em;
-  --tracking-hero: -0.035em;
+  --tracking-display: -0.02em;
+  --tracking-hero: -0.028em;
+
+  /*
+   * --- Measure ---------------------------------------------------------------
+   *
+   * In `ch`, not `rem`, and that is the whole point: a column fixed at 34rem is 48 characters of
+   * 17px body and 63 characters of 13px note, so one value was producing two different reading
+   * experiences depending on what happened to be in it. A `ch` cap is the same measure at every
+   * size, which is the thing the craft floor's 65–75ch is actually asking for.
+   *
+   *   --measure       running text, at any step. 68ch sits in the middle of the band.
+   *   --measure-deck  a deck: the one or two large lines under a heading. Shorter on purpose —
+   *                   a deck is read in a glance, and at --step-1 a 68ch line is 900px wide.
+   *
+   * `.lead` re-points --measure to the deck value on itself rather than declaring a second
+   * max-width, so `.lead.measure` (the common pairing) resolves to one answer whatever order the
+   * two rules land in.
+   */
+  --measure: 68ch;
+  --measure-deck: 48ch;
 
   /*
    * --- Space -----------------------------------------------------------------
@@ -158,6 +215,36 @@
   --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.7), 0 10px 30px rgb(0 0 0 / 0.55);
 
   /*
+   * One light source, above the top of the page.
+   *
+   * None of the three sites this is measured against is flat: Profound has a soft bloom behind its
+   * hero, Isomorphic a pale gradient, Lila fine line-art. Flat #000 edge to edge is why a dark page
+   * reads as *empty* rather than as dark — there is nothing for the eye to place the content in
+   * front of.
+   *
+   * So: one source, not a wash. The centre sits just above the top edge (`at 50% -6%`), which is
+   * what makes it read as a light outside the frame rather than as a coloured panel; the radius is
+   * under half the width, so the falloff is visible inside the viewport instead of running off both
+   * sides as a tint. It is painted once, on `body`, and never per section.
+   *
+   * The colour is --blue-text through color-mix rather than a new literal, so it is the same blue
+   * as every other colour decision here and it moves if that one does. The alpha ceiling is 13%,
+   * which over #000 composites to about #050f19 — the worst text pairing it produces is measured
+   * in base.css next to the rule that paints it, and it stays above the 4.5:1 floor.
+   *
+   * No backdrop-filter, no blur, no glass: this is a gradient on a background, and it costs one
+   * paint.
+   */
+  --glow-size: clamp(26rem, 48vw, 40rem);
+  --glow: radial-gradient(
+    48% 92% at 50% -6%,
+    color-mix(in srgb, var(--blue-text) 13%, transparent) 0%,
+    color-mix(in srgb, var(--blue-text) 7.5%, transparent) 32%,
+    color-mix(in srgb, var(--blue-text) 2.6%, transparent) 60%,
+    color-mix(in srgb, var(--blue-text) 0%, transparent) 100%
+  );
+
+  /*
    * Rounded, on Apple's terms: the radius belongs to the size of the box. A 2px radius on a large
    * panel reads as a square with a chipped corner.
    *
@@ -203,6 +290,7 @@
   --bg-raised: var(--grey-029);
   --bg-sunken: var(--grey-029);
   --bg-alt: var(--grey-016);
+  --band-bg: var(--bg);
 }
 
 /* A band that needs to separate from the page. The site is already black, so the contrast band
@@ -212,6 +300,7 @@
   --bg-raised: var(--grey-029);
   --bg-sunken: var(--grey-029);
   --bg-alt: var(--grey-029);
+  --band-bg: var(--bg);
 }
 
 /* An emphasis band. Apple does this with a filled blue panel and white type, never with a
@@ -237,6 +326,7 @@
   --up: #d6ffe4;
   --down: #ffd9d6;
   --focus: #ffffff;
+  --band-bg: var(--bg);
 }
 
 /* Animatable custom properties, so bars and sparklines interpolate on the compositor instead of

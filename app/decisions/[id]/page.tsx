@@ -105,7 +105,7 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
   const checked = evaluation.constraintChecks.length;
 
   return (
-    <PageShell current="decisions" context="ONE TEST">
+    <PageShell current="decisions">
       {/* --- Head -------------------------------------------------------------
           The outcome is the headline. A record page that made you read to the bottom to find out
           whether anything was actually chosen would be doing the same hiding these pages exist to

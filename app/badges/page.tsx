@@ -54,7 +54,7 @@ export default function BadgesPage() {
 </a>`;
 
   return (
-    <PageShell context="BADGE RULES">
+    <PageShell>
       <section className="band band--tight frame">
         <Breadcrumb trail={[{ label: "Methodology", href: "/methodology" }, { label: "Badges" }]} />
         <div style={{ marginBlockStart: "var(--space-6)" }}>

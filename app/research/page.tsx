@@ -17,14 +17,14 @@ export default function ResearchIndex() {
   const [lead, ...rest] = articles;
 
   return (
-    <PageShell current="research" context="RESEARCH">
+    <PageShell current="research">
       <section className="band band--tight frame">
         <Breadcrumb trail={[{ label: "Research" }]} />
         <div style={{ marginBlockStart: "var(--space-6)" }}>
           {/*
-            The measure was set on the h1 in `ch` of the display size. TextReveal owns the h1 now,
-            so the wrapper carrying that measure has to be sized like the heading — otherwise 17ch
-            resolves against body copy and the line length changes.
+            The measure is set in `ch` of the display size, so the wrapper carrying it has to be
+            sized like the heading — otherwise 17ch resolves against body copy and the line length
+            changes.
           */}
           <div
             style={{ marginBlock: "var(--space-5)", maxWidth: "17ch", fontSize: "var(--step-5)" }}
@@ -69,7 +69,7 @@ export default function ResearchIndex() {
         />
 
         <div className="cards" style={{ "--cols": "3" } as React.CSSProperties}>
-          {rest.map((article, index) => (
+          {rest.map((article) => (
             <div key={article.slug} style={{ display: "grid" }}>
               <HoverLift>
                 <Link

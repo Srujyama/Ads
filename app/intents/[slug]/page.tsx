@@ -229,7 +229,7 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
   );
 
   return (
-    <PageShell inSection="index" context={`SHOPPING SCENARIO · ${record.cluster.name.toUpperCase()}`}>
+    <PageShell inSection="index">
       {/* --- Headline -------------------------------------------------------- */}
       <section className="band band--tight frame">
         <Breadcrumb

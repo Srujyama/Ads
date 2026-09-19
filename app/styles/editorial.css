@@ -177,18 +177,18 @@
    -------------------------------------------------------------------------- */
 
 /*
- * Heading on the left, deck and note on the right. `SectionHead` used to render a kicker <p> and
- * the heading inside an inner <div>; it now renders the heading as the grid's first child, so two
- * things in this rule had to be re-checked against the markup that actually arrives:
+ * Heading on the left, deck and note on the right. `SectionHead` used to render a small label in a
+ * <p> above the heading, both inside an inner <div>; it now renders the heading as the grid's first
+ * child, so two things in this rule had to be re-checked against the markup that actually arrives:
  *
  *   - `align-items: end` still holds, and is still the right answer: the deck is two or three
  *     small lines beside one or two large ones, and aligning their last baselines is what keeps
  *     them reading as one head rather than as two stacked blocks.
  *   - `.section-head__title { margin-block-start }` does not. Those 12px were the gap under the
- *     kicker. With nothing above the heading they became a dent in the top of every section —
- *     and because the row aligns to its end, the margin pushed the whole head down rather than
- *     opening anything up. Deleted, not re-tuned: the space above a section head belongs to the
- *     band's own padding, which is the only place that knows what came before it.
+ *     label that is no longer there. With nothing above the heading they became a dent in the top
+ *     of every section — and because the row aligns to its end, the margin pushed the whole head
+ *     down rather than opening anything up. Deleted, not re-tuned: the space above a section head
+ *     belongs to the band's own padding, which is the only place that knows what came before it.
  */
 .section-head {
   display: grid;
@@ -250,8 +250,8 @@ a.card:hover .card__foot {
   color: var(--fg-muted);
 }
 
-/* There is no `.card__index`. The 01 / 02 / 03 numerals it set were a sequence carrying no
-   information: the cards were a grid, not an ordered list, and nothing read differently for being
+/* A card carries no serial numeral. The 01 / 02 / 03 that used to lead one was a sequence carrying
+   no information: the cards are a grid, not an ordered list, and nothing read differently for being
    third. Numbering a set that has no order is decoration wearing a data costume. */
 
 .card__title {
@@ -300,17 +300,22 @@ a.card:hover .card__foot {
   margin-block-end: var(--space-2);
 }
 
-/* The limitation note is deliberately prominent. The most persuasive thing on the site is the
-   part that says what the instrument cannot do — but prominence here is the panel and the label,
-   not the colour. A blue bar down the side of a paragraph marks no quantity; it was decoration
-   wearing the accent, so it steps down to the hairline. `--warn` keeps `--down` because red there
-   is a state, not an ornament. */
+/* The limitation note is deliberately prominent: the most persuasive thing on the site is the part
+   that says what the instrument cannot do. But a thick coloured bar down one side of a callout is
+   the single most recognisable tell of a generated interface, and greying it only made it a grey
+   tell. The distinction moves to the label, which is where the reader looks anyway — a word is a
+   faster signal than a slab, and it says which kind of note this is instead of merely that it is
+   one. The surface steps up so the block still separates from the prose around it. */
 .callout--limit {
-  border-inline-start: 3px solid var(--hairline-strong);
+  background: var(--bg-hover);
 }
 
-.callout--warn {
-  border-inline-start: 3px solid var(--down);
+.callout--limit .callout__label {
+  color: var(--fg);
+}
+
+.callout--warn .callout__label {
+  color: var(--down);
 }
 
 /* -----------------------------------------------------------------------------
@@ -374,10 +379,12 @@ a.card:hover .card__foot {
   color: var(--fg-subtle);
 }
 
+/* The verbatim model input. Its own sunken surface and the mono face already say "this is quoted
+   exactly"; the 2px rule down the side was saying it a third time, in the one device we just
+   removed from the callouts. Nothing on the site marks a block with a side bar any more. */
 .record__prompt {
   padding: var(--space-5);
   background: var(--bg-sunken);
-  border-inline-start: 2px solid var(--hairline-strong);
   font-family: var(--font-mono);
   font-size: var(--step--1);
   line-height: 1.7;

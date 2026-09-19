@@ -9,8 +9,6 @@ import {
   ShareBar,
 } from "@/components";
 import { PanelHead } from "@/components/dashboard/PanelHead";
-import { Counter } from "@/components/motion/Counter";
-import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
 import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
 import { REASON_OWNER, count, intervalNote, pct } from "@/lib/format";
 import { buildFunnel, getBenchmark, getBrandRecord, pairSlug } from "@/lib/metrics";
@@ -40,34 +38,25 @@ export default function DashboardOverview() {
   return (
     <DashboardShell current="overview" title="Overview">
       {/* --- Scorecard ------------------------------------------------------- */}
-      <RevealGroup className="score" stagger={0.05} amount={0.3}>
+      <div className="score">
         {[
-          { label: "Pick rate", value: record.choice.share, scale: 100, decimals: 1, suffix: "%", group: false, note: `rank ${record.rank} of ${brands.length}` },
-          { label: "Shortlisted", value: record.consideration.share, scale: 100, decimals: 0, suffix: "%", group: false, note: "of the decisions we counted" },
-          { label: "Wins when shortlisted", value: record.conversion, scale: 100, decimals: 0, suffix: "%", group: false, note: "picked ÷ shortlisted" },
-          { label: "Consistency", value: record.stability, scale: 100, decimals: 0, suffix: "%", group: false, note: "gives the same answer again" },
-          { label: "Valid picks", value: record.constraintAccuracy, scale: 100, decimals: 1, suffix: "%", group: false, note: "met what the shopper asked for" },
-          { label: "Sample size", value: record.effectiveN, scale: 1, decimals: 0, suffix: "", group: true, note: "decisions behind these numbers" },
-        ].map((cell, index) => (
-          <RevealItem className="score__cell" key={cell.label}>
+          { label: "Pick rate", value: pct(record.choice.share), note: `rank ${record.rank} of ${brands.length}` },
+          { label: "Shortlisted", value: pct(record.consideration.share, 0), note: "of the decisions we counted" },
+          { label: "Wins when shortlisted", value: pct(record.conversion, 0), note: "picked ÷ shortlisted" },
+          { label: "Consistency", value: pct(record.stability, 0), note: "gives the same answer again" },
+          { label: "Valid picks", value: pct(record.constraintAccuracy), note: "met what the shopper asked for" },
+          { label: "Sample size", value: count(record.effectiveN), note: "decisions behind these numbers" },
+        ].map((cell) => (
+          <div className="score__cell" key={cell.label}>
             <span className="score__label">{cell.label}</span>
-            <span className="score__value">
-              <Counter
-                value={cell.value}
-                scale={cell.scale}
-                decimals={cell.decimals}
-                suffix={cell.suffix}
-                group={cell.group}
-                delay={index * 0.05}
-              />
-            </span>
+            <span className="score__value">{cell.value}</span>
             <span className="score__note">{cell.note}</span>
-          </RevealItem>
+          </div>
         ))}
-      </RevealGroup>
+      </div>
 
       {/* --- The one-line answer --------------------------------------------- */}
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="Where we stand"
           meta={`${intervalNote(record.choice.interval.halfWidth)} margin of error`}
@@ -92,11 +81,11 @@ export default function DashboardOverview() {
             {worstPlatform.index.toFixed(2)}×)
           </span>
         </div>
-      </Reveal>
+      </section>
 
       {/* --- Issue ownership + funnel ---------------------------------------- */}
       <div className="panel-grid" style={{ "--cols": "2" } as React.CSSProperties}>
-        <Reveal as="section" className="panel">
+        <section className="panel">
           <PanelHead title="Who owns the problem" meta="the reasons behind the decisions we lose" />
           <ShareBar
             labelWidth="9rem"
@@ -113,19 +102,19 @@ export default function DashboardOverview() {
             <strong>{owners[0]![0].toLowerCase()}</strong>, not to being missing from the answer.
             That is a different team and a different budget from a visibility problem.
           </Callout>
-        </Reveal>
+        </section>
 
-        <Reveal as="section" className="panel">
+        <section className="panel">
           <PanelHead
             title="From mentioned to picked"
             meta={`sample size ${count(record.effectiveN)}`}
           />
           <FunnelRail stages={buildFunnel(record)} brandName={record.brand.name} />
-        </Reveal>
+        </section>
       </div>
 
       {/* --- Material changes ------------------------------------------------- */}
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="Twelve weeks"
           meta="shaded band = margin of error · version changes marked, never smoothed over"
@@ -140,16 +129,16 @@ export default function DashboardOverview() {
           }))}
           label={record.brand.name}
         />
-      </Reveal>
+      </section>
 
       {/* --- Surfaces + substitution ------------------------------------------ */}
       <div className="panel-grid" style={{ "--cols": "2" } as React.CSSProperties}>
-        <Reveal as="section" className="panel">
+        <section className="panel">
           <PanelHead title="By AI assistant" meta="tick = our average across all of them" />
           <PlatformSplit splits={record.platformSplit} baseline={record.choice.share} />
-        </Reveal>
+        </section>
 
-        <Reveal as="section" className="panel">
+        <section className="panel">
           <PanelHead
             title="Who takes the decisions we lose"
             meta={`${count(record.substitution.lostCount)} decisions we made the shortlist for and lost`}
@@ -169,15 +158,14 @@ export default function DashboardOverview() {
             })}
             digits={0}
           />
-        </Reveal>
+        </section>
       </div>
 
       {/* --- Next actions ----------------------------------------------------- */}
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead title="What to do next" meta="each links to the evidence behind it" />
         <div className="cards" style={{ "--cols": "3", background: "var(--hairline)" } as React.CSSProperties}>
           <Link className="card" href="/dashboard/why" style={{ background: "var(--bg-raised)" }}>
-            <span className="card__index">01</span>
             <span className="card__title">Diagnose the {rival.brand.name} gap</span>
             <span className="card__body">
               {rival.brand.name} takes {pct(topRival.share, 0)} of the decisions we lose from the
@@ -188,7 +176,6 @@ export default function DashboardOverview() {
           </Link>
 
           <Link className="card" href="/dashboard/intents" style={{ background: "var(--bg-raised)" }}>
-            <span className="card__index">02</span>
             <span className="card__title">
               {weakest.cluster.name} is our weakest scenario
             </span>
@@ -200,7 +187,6 @@ export default function DashboardOverview() {
           </Link>
 
           <Link className="card" href="/dashboard/lab" style={{ background: "var(--bg-raised)" }}>
-            <span className="card__index">03</span>
             <span className="card__title">Test a hunch instead of arguing about it</span>
             <span className="card__body">
               Four tests, each decided before we looked. We re-ran everything with one thing
@@ -210,9 +196,9 @@ export default function DashboardOverview() {
             <span className="card__foot">What if we changed something →</span>
           </Link>
         </div>
-      </Reveal>
+      </section>
 
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <ChartFrame
           caption={{
             n: meta.effectiveN,
@@ -227,7 +213,7 @@ export default function DashboardOverview() {
             a real brand.
           </p>
         </ChartFrame>
-      </Reveal>
+      </section>
     </DashboardShell>
   );
 }

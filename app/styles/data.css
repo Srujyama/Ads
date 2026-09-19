@@ -84,9 +84,10 @@
   letter-spacing: var(--tracking-tight);
 }
 
+/* The offset and thickness come from the element rule in base.css, which sets them once for every
+   underline on the site rather than letting each hover pick its own. */
 .dt__link:hover {
   text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 .dt__rank {
@@ -116,13 +117,14 @@
   border-block-end-color: transparent;
 }
 
+/* Sans. The note is a sentence about the measurement — "these two ranks are not separable" — and
+   a sentence is prose however much statistics is behind it. */
 .dt__tienote td {
   padding-block: var(--space-2) var(--space-4);
   border-block-end: 1px solid var(--hairline);
   text-align: left;
   font-size: var(--step--1);
   color: var(--fg-subtle);
-  font-family: var(--font-mono);
 }
 
 .dt__tienote span {
@@ -223,14 +225,20 @@
 }
 
 /* Inside a dense table the caveat sits under the figure rather than beside it. Run inline it is the
-   widest cell on the row and pushes the last column off the frame entirely. */
-.dt .delta {
+   widest cell on the row and pushes the last column off the frame entirely.
+
+   A bar row has the same problem and did not have the rule: `.bar-row__value` is a fixed 4.5rem
+   track, a nowrapped delta measures about 196px, and the difference walked the whole document
+   81px wide on the homepage. Measured in Chromium: with this, `/` is exactly 1440. */
+.dt .delta,
+.bars .delta {
   flex-direction: column;
   align-items: flex-end;
   gap: 0;
 }
 
-.dt .delta__note {
+.dt .delta__note,
+.bars .delta__note {
   white-space: normal;
   text-align: right;
 }
@@ -250,13 +258,16 @@
 /* The flag is the one badge that keeps its outline. Four variants encode state in the border and
    nothing else — three colours and a dash, so the state survives without colour — and a filled
    equivalent would need a second accent to say them. */
+/* Sans. Every one of the twenty-odd call sites is a phrase — "lower is better", "not calling it",
+   "wins", "darker cell = picked more often", "too close to call". A badge full of English set in a
+   typewriter face is the clearest remaining case of monospace as a costume for "technical". */
 .flag {
   display: inline-block;
-  padding: 0.15em 0.45em;
+  padding: 0.15em 0.5em;
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-xs);
-  font-family: var(--font-mono);
   font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
   white-space: nowrap;
 }
@@ -366,8 +377,10 @@ button.flag:hover {
   font-size: var(--step--1);
 }
 
+/* Sans. The owner is a department — "Product", "Price", "Evidence", "Distribution" — which is a
+   word for a team, not a code. `.check__code` beside it is an identifier and keeps the mono; the
+   two sitting side by side in different faces is the distinction being made visible. */
 .reason__owner {
-  font-family: var(--font-mono);
   font-size: var(--step--2);
   color: var(--fg-subtle);
   letter-spacing: 0;
@@ -390,12 +403,30 @@ button.flag:hover {
   font-size: var(--step--1);
 }
 
+/* A field / value / rule row, as used by the versioning table. The two leading columns are sized
+   to their content (a field name and a figure), which works down to reading width — but 10rem plus
+   11rem plus the gaps is already wider than a 390px content box before the rule column gets a
+   single pixel, and it scrolled the page 48px sideways. Below that width the three parts stack, so
+   the row becomes a small labelled block instead of a broken table. */
+.check--fields {
+  grid-template-columns: 10rem 11rem minmax(0, 1fr);
+}
+
+@media (max-width: 46rem) {
+  .check--fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    align-items: start;
+  }
+}
+
 .check:last-child {
   border-block-end: 0;
 }
 
+/* A ✓ or a ✕ in a 1.5rem grid column. The column is what aligns it, so the monospace was buying
+   nothing and only made the glyph a different shape from every other mark on the page. */
 .check__mark {
-  font-family: var(--font-mono);
   font-weight: 700;
 }
 
@@ -649,13 +680,15 @@ button.flag:hover {
   flex: none;
 }
 
-/* A full-width band rather than a tag, so it takes the panel radius rather than the chip one. */
+/* A full-width band rather than a tag, so it takes the panel radius rather than the inline-mark
+   one — two rungs up the ladder, because the gap between a 6px tag and a 20px band is the whole
+   point of having a ladder. The inset is the dense one: this is two lines of provenance. */
 .stamp--block {
   display: flex;
   justify-content: space-between;
   inline-size: 100%;
   padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
 }
 
 /* -----------------------------------------------------------------------------
@@ -709,9 +742,9 @@ button.flag:hover {
   white-space: nowrap;
 }
 
+/* Offset and thickness come from the element rule in base.css. */
 .bar-row__label a:hover {
   text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* The rule under the track was a printed baseline. The track is the baseline. */
@@ -870,8 +903,11 @@ button.flag:hover {
   padding-inline: 0 var(--space-4);
 }
 
+/* Where there is no reading, the value slot carries the reason instead. Sans, for the same reason
+   the pinned funnel's does: it is the one cell in the column that is a sentence, and setting prose
+   in a figure's clothes is exactly the claim this row exists to refuse. */
 .funnel__value[data-unmeasured="true"] {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--step--1);
   color: var(--fg-subtle);
   letter-spacing: 0;
@@ -1032,9 +1068,10 @@ button.flag:hover {
   font-size: var(--step--1);
 }
 
+/* Sans — the same department word `.reason__owner` carries, and it should not change typeface for
+   changing figure. */
 .diverge__label small {
   display: block;
-  font-family: var(--font-mono);
   font-size: var(--step--2);
   color: var(--fg-subtle);
 }

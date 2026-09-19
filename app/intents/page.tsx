@@ -60,7 +60,7 @@ export default function IntentsPage() {
   const totalWeight = clusters.reduce((sum, record) => sum + record.weight, 0);
 
   return (
-    <PageShell inSection="index" context="SHOPPING SCENARIOS">
+    <PageShell inSection="index">
       {/* --- Headline -------------------------------------------------------- */}
       <section className="band band--tight frame">
         <Breadcrumb

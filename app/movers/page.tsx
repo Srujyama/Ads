@@ -32,7 +32,7 @@ export default function MoversPage() {
   const ceiling = Math.max(...movers.map((mover) => mover.detectable));
 
   return (
-    <PageShell inSection="index" context="WEEKLY MOVERS">
+    <PageShell inSection="index">
       <section className="band band--tight frame">
         <Breadcrumb trail={[{ label: "Index", href: "/index" }, { label: "Movers" }]} />
 

@@ -106,7 +106,7 @@ export default function Methodology() {
   });
 
   return (
-    <PageShell current="methodology" context="HOW WE MEASURE">
+    <PageShell current="methodology">
       {/* --- Hero ------------------------------------------------------------ */}
       <section className="band band--tight frame">
         <Breadcrumb trail={[{ label: "How we measure" }]} />
@@ -249,7 +249,7 @@ export default function Methodology() {
           deck="These are the precise names. The rest of the site uses the plain name, given in each definition. Each one is defined in a single place in the code, and nothing on the site works it out differently."
         />
         <div className="cards" style={{ "--cols": "2" } as React.CSSProperties}>
-          {metrics.map((metric, index) => (
+          {metrics.map((metric) => (
             <div className="card" key={metric.name}>
               <span className="card__title">{metric.name}</span>
               <code className="mono" style={{ color: "var(--fg)", display: "block" }}>

@@ -36,16 +36,16 @@ export default function ReportsArchive() {
   const leader = current.standings[0]!;
 
   return (
-    <PageShell context="REPORTS">
+    <PageShell>
       {/* --- Masthead --------------------------------------------------------- */}
       <section className="band band--tight frame">
         <Breadcrumb trail={[{ label: "Index", href: "/index" }, { label: "Reports" }]} />
 
         <div style={{ marginBlockStart: "var(--space-6)" }}>
           {/*
-            The measure was set on the h1 in `ch` of the display size. TextReveal owns the h1 now,
-            so the wrapper carrying that measure is sized like the heading — otherwise 19ch would
-            resolve against body copy and the line length would change.
+            The measure is set in `ch` of the display size, so the wrapper carrying it is sized
+            like the heading — otherwise 19ch would resolve against body copy and the line length
+            would change.
           */}
           <div
             style={{ marginBlock: "var(--space-5)", maxWidth: "19ch", fontSize: "var(--step-5)" }}
@@ -89,8 +89,8 @@ export default function ReportsArchive() {
           </div>
         </Link>
 
-        {/* The row of cells settles as one block: `.metric + .metric` draws the dividers between
-            them, so a wrapper per cell would take those rules away. */}
+        {/* The cells are direct children: `.metric + .metric` draws the dividers between them,
+            so a wrapper per cell would take those rules away. */}
         <div className="metrics" style={{ marginBlockStart: "var(--space-7)" }}>
           <MetricCell
             label="Leads the index"

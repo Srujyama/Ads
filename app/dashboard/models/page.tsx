@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Callout, ChartFrame, PlatformSplit, ShareBar } from "@/components";
 import { PanelHead } from "@/components/dashboard/PanelHead";
-import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
 import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
 import { WEIGHT_LABEL, count, pct, type WeightKey } from "@/lib/format";
 import { getBenchmark, getBrandRecord, getCorpus } from "@/lib/metrics";
@@ -38,68 +37,64 @@ export default function DashboardModels() {
 
   return (
     <DashboardShell current="models" title="AI assistants">
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="Our pick rate on each assistant"
           meta="tick = our average across all of them"
         />
         <PlatformSplit splits={record.platformSplit} baseline={record.choice.share} />
-      </Reveal>
+      </section>
 
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="How each assistant behaves"
           meta="three ways it can go wrong, each measured on its own"
         />
-        {/* The group wraps the table rather than the tbody: a `RevealGroup` renders a div, and the
-            only legal place for one around table rows is outside the table. */}
-        <RevealGroup stagger={0.05}>
-          <table role="table" className="dt">
-            <caption className="visually-hidden">
-              How each AI assistant behaves, and how we do on it
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Assistant</th>
-                <th scope="col">No answer</th>
-                <th scope="col">Bad picks</th>
-                <th scope="col">Consistency</th>
-                <th scope="col">Cares most about</th>
-                <th scope="col">Us vs our average</th>
-              </tr>
-            </thead>
-            <tbody>
-              {platforms.map((entry) => {
-                const split = record.platformSplit.find(
-                  (item) => item.platform.id === entry.platform.id,
-                )!;
-                const weights = (
-                  Object.entries(entry.platform.weights) as Array<[WeightKey, number]>
-                ).sort((a, b) => b[1] - a[1]);
-                return (
-                  <RevealItem as="tr" key={entry.platform.id}>
-                    <td>
-                      <Link className="dt__link" href={`/platforms/${entry.platform.slug}`}>
-                        <strong>{entry.platform.name}</strong>
-                      </Link>
-                    </td>
-                    <td className="tnum">{pct(entry.noDecisionRate)}</td>
-                    <td className="tnum">{pct(entry.invalidRate)}</td>
-                    <td className="tnum">{pct(entry.stability, 0)}</td>
-                    <td className="body" style={{ textAlign: "right" }}>
-                      {WEIGHT_LABEL[weights[0]![0]]} · {WEIGHT_LABEL[weights[1]![0]]}
-                    </td>
-                    <td className="tnum">{split.index.toFixed(2)}×</td>
-                  </RevealItem>
-                );
-              })}
-            </tbody>
-          </table>
-        </RevealGroup>
-      </Reveal>
+        <table role="table" className="dt">
+          <caption className="visually-hidden">
+            How each AI assistant behaves, and how we do on it
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Assistant</th>
+              <th scope="col">No answer</th>
+              <th scope="col">Bad picks</th>
+              <th scope="col">Consistency</th>
+              <th scope="col">Cares most about</th>
+              <th scope="col">Us vs our average</th>
+            </tr>
+          </thead>
+          <tbody>
+            {platforms.map((entry) => {
+              const split = record.platformSplit.find(
+                (item) => item.platform.id === entry.platform.id,
+              )!;
+              const weights = (
+                Object.entries(entry.platform.weights) as Array<[WeightKey, number]>
+              ).sort((a, b) => b[1] - a[1]);
+              return (
+                <tr key={entry.platform.id}>
+                  <td>
+                    <Link className="dt__link" href={`/platforms/${entry.platform.slug}`}>
+                      <strong>{entry.platform.name}</strong>
+                    </Link>
+                  </td>
+                  <td className="tnum">{pct(entry.noDecisionRate)}</td>
+                  <td className="tnum">{pct(entry.invalidRate)}</td>
+                  <td className="tnum">{pct(entry.stability, 0)}</td>
+                  <td className="body" style={{ textAlign: "right" }}>
+                    {WEIGHT_LABEL[weights[0]![0]]} · {WEIGHT_LABEL[weights[1]![0]]}
+                  </td>
+                  <td className="tnum">{split.index.toFixed(2)}×</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
 
       <div className="panel-grid" style={{ "--cols": "2" } as React.CSSProperties}>
-        <Reveal as="section" className="panel">
+        <section className="panel">
           <PanelHead
             title="Does the wording change the answer?"
             meta="we asked every scenario two ways, same meaning"
@@ -126,41 +121,39 @@ export default function DashboardModels() {
             on one exact wording is{" "}
             {withinInterval ? "not doing any work here" : "not safe to publish"}.
           </Callout>
-        </Reveal>
+        </section>
 
-        <Reveal as="section" className="panel">
+        <section className="panel">
           <PanelHead title="Where these answers came from" meta="what we can and cannot claim" />
-          <RevealGroup stagger={0.05}>
-            <table role="table" className="dt">
-              <caption className="visually-hidden">Where each assistant’s answers came from</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Assistant</th>
-                  <th scope="col">Mode</th>
-                  <th scope="col">Version we saw</th>
+          <table role="table" className="dt">
+            <caption className="visually-hidden">Where each assistant’s answers came from</caption>
+            <thead>
+              <tr>
+                <th scope="col">Assistant</th>
+                <th scope="col">Mode</th>
+                <th scope="col">Version we saw</th>
+              </tr>
+            </thead>
+            <tbody>
+              {platforms.map((entry) => (
+                <tr key={entry.platform.id}>
+                  <td>{entry.platform.name}</td>
+                  <td className="body" style={{ textAlign: "right" }}>{entry.platform.surface}</td>
+                  <td className="mono">{entry.platform.modelSnapshot}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {platforms.map((entry) => (
-                  <RevealItem as="tr" key={entry.platform.id}>
-                    <td>{entry.platform.name}</td>
-                    <td className="body" style={{ textAlign: "right" }}>{entry.platform.surface}</td>
-                    <td className="mono">{entry.platform.modelSnapshot}</td>
-                  </RevealItem>
-                ))}
-              </tbody>
-            </table>
-          </RevealGroup>
+              ))}
+            </tbody>
+          </table>
           <Callout label="What we cannot tell you" tone="limit">
             These are <strong>the assistants people actually use</strong>, not specific model
             versions. What we watched was a consumer product in one mode. Saying a result belongs
             to a particular model version would be a misrepresentation, and we do not say it. If
             the assistants start telling us more, we will report more.
           </Callout>
-        </Reveal>
+        </section>
       </div>
 
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="When we change how we measure"
           meta={`${count(meta.evaluationCount)} questions this run`}
@@ -171,7 +164,7 @@ export default function DashboardModels() {
           <strong>{meta.version}</strong>, and the switch from the last one shows as a marker on
           the twelve-week charts.
         </p>
-      </Reveal>
+      </section>
     </DashboardShell>
   );
 }

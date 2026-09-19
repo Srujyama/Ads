@@ -203,7 +203,7 @@ export default function Developers() {
   ];
 
   return (
-    <PageShell context="CHOSEN DATA">
+    <PageShell>
       {/* --- Hero ------------------------------------------------------------- */}
       <section className="band band--tight frame">
         <Breadcrumb trail={[{ label: "Developers" }]} />
@@ -268,25 +268,27 @@ export default function Developers() {
           style={{ "--cols": "2", "--grid-gap": "var(--space-7)" } as React.CSSProperties}
         >
           <Snippet label="Response envelope">{envelopeExample}</Snippet>
-          <table className="dt">
-            <caption className="visually-hidden">Envelope fields</caption>
-            <thead>
-              <tr>
-                <th scope="col">Field</th>
-                <th scope="col">Meaning</th>
-              </tr>
-            </thead>
-            <tbody>
-              {envelopeFields.map(([field, description]) => (
-                <tr key={field}>
-                  <td>
-                    <code className="mono">{field}</code>
-                  </td>
-                  <td style={{ textAlign: "left" }}>{description}</td>
+          <div>
+            <table className="dt">
+              <caption className="visually-hidden">Envelope fields</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Field</th>
+                  <th scope="col">Meaning</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {envelopeFields.map(([field, description]) => (
+                  <tr key={field}>
+                    <td>
+                      <code className="mono">{field}</code>
+                    </td>
+                    <td style={{ textAlign: "left" }}>{description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 

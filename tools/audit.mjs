@@ -12,8 +12,8 @@
  *   node tools/audit.mjs --only /dashboard
  */
 import { chromium } from "playwright";
-import { readdirSync, statSync, mkdirSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readdirSync, statSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 
 const BASE = process.env.AUDIT_BASE ?? "http://localhost:3000";
 const argv = process.argv.slice(2);

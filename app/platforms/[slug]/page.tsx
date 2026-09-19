@@ -130,7 +130,7 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
   const samples = [decided, hedged, invalid].filter(Boolean);
 
   return (
-    <PageShell current="platforms" context="AI ASSISTANT">
+    <PageShell current="platforms">
       {/* --- Headline -------------------------------------------------------- */}
       <section className="band band--tight frame">
         <Breadcrumb
@@ -501,6 +501,7 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
           >
             <ShareBar
               labelWidth="10rem"
+              valueWidth="6rem"
               rows={record.topReasons.map((reason, index) => ({
                 key: reason.code,
                 label: REASON_LABEL[reason.code],

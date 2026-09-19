@@ -88,7 +88,7 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
   const providerFailures = getCorpus().meta.providerFailureCount;
 
   return (
-    <PageShell current="decisions" context="DECISIONS">
+    <PageShell current="decisions">
       {/* --- Head ------------------------------------------------------------ */}
       <section className="band band--tight frame">
         <div

@@ -254,7 +254,7 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
   const benchmarkLeader = brands[0]!;
 
   return (
-    <PageShell current="index" context="THE CHOSEN INDEX">
+    <PageShell current="index">
       {/* --- Headline -------------------------------------------------------- */}
       <section className="band band--tight frame">
         <Breadcrumb trail={[{ label: "Index", href: "/index" }, { label: meta.category }]} />

@@ -106,6 +106,10 @@ textarea {
 html {
   scrollbar-color: var(--hairline) transparent;
   scrollbar-width: thin;
+  /* Painting the bar makes it a classic one rather than an overlay, so a short route would
+     otherwise lose the gutter a long one had and every page would shift sideways on navigation.
+     The gutter is reserved whether or not the page overflows. */
+  scrollbar-gutter: stable;
 }
 
 ::-webkit-scrollbar {
@@ -120,7 +124,7 @@ html {
 
 /* The transparent border plus `padding-box` clipping is what insets the thumb from the edge of the
    track without a second element: the border shows the surface underneath, so the thumb reads as a
-   6px lozenge floating in an 11px gutter. */
+   5px lozenge floating in an 11px gutter. */
 ::-webkit-scrollbar-thumb {
   background: var(--hairline);
   background-clip: padding-box;
@@ -192,10 +196,19 @@ table,
   margin-inline: auto;
 }
 
-/* Full-bleed band that still aligns its contents to the frame. */
+/*
+ * Full-bleed band that still aligns its contents to the frame.
+ *
+ * `100%` rather than `100vw`, and the difference is the width of a scrollbar. Now that the page
+ * paints its own scrollbar it is a classic one rather than an overlay, so `100vw` is about eleven
+ * pixels wider than the space a block actually has — which would push this band's inner column
+ * 5.5px right of the column `.frame` computes from percentages, and put a visible step between two
+ * consecutive sections. A percentage resolves against the containing block, which is the only
+ * width either of them should be measuring.
+ */
 .band {
   padding-block: var(--space-9);
-  padding-inline: max(var(--gutter), calc((100vw - var(--frame)) / 2));
+  padding-inline: max(var(--gutter), calc((100% - var(--frame)) / 2));
   background: var(--bg);
   color: var(--fg);
 }
@@ -271,10 +284,11 @@ table,
    -------------------------------------------------------------------------- */
 
 /*
- * There is no `.kicker`. An eyebrow above a heading is the single most reliable tell of a generated
- * page and the craft floor bans it outright — "no brief earns it back" — so the class is gone
- * rather than unused, because a rule that still exists is a rule someone reaches for again. The
- * heading carries its own weight; if it cannot, the heading is the thing to rewrite.
+ * There is no eyebrow class here, and there is not going to be one. A small label above a heading
+ * is the single most reliable tell of a generated page and the craft floor bans it outright — "no
+ * brief earns it back" — so the rule is deleted rather than left unused, because a rule that still
+ * exists is a rule someone reaches for again. The heading carries its own weight; if it cannot,
+ * the heading is the thing to rewrite. The ban is recorded in docs/18-anti-slop.md.
  */
 
 .display-1,
@@ -592,6 +606,10 @@ table,
   white-space: nowrap;
 }
 
+/* Currently unused. `100vw` counts the scrollbar gutter, so this overhangs the content box by the
+   width of the bar and is centred half that to the right of it. `body { overflow-x: clip }` catches
+   the overhang, which is why it is acceptable on something meant to bleed off both edges — but do
+   not reach for it to align anything, and do not put a visible edge on it. */
 .full-bleed {
   width: 100vw;
   margin-inline: calc(50% - 50vw);

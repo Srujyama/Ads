@@ -324,7 +324,7 @@ export default function PartnersPage() {
   ];
 
   return (
-    <PageShell context="FOUNDING STUDY">
+    <PageShell>
       {/* --- Hero ------------------------------------------------------------ */}
       <section className="band band--tight frame">
         <Breadcrumb trail={[{ label: "Founding partners" }]} />
@@ -362,7 +362,7 @@ export default function PartnersPage() {
 
       {/* --- Instrument size -------------------------------------------------- */}
       <section className="frame">
-        {/* One Reveal on the whole row: `.metric + .metric` paints the inner rules and the
+        {/* The cells are direct children: `.metric + .metric` paints the inner rules and the
             left padding, so a per-cell wrapper would break the row apart. */}
         <div className="metrics">
           <MetricCell
@@ -398,7 +398,7 @@ export default function PartnersPage() {
         />
 
         <div className="cards" style={{ "--cols": "2" } as React.CSSProperties}>
-          {deliverables.map(([title, body], index) => (
+          {deliverables.map(([title, body]) => (
             <div className="card" key={title}>
               <span className="card__title">{title}</span>
               <span className="card__body">{body}</span>
@@ -646,34 +646,36 @@ export default function PartnersPage() {
           className="grid"
           style={{ "--cols": "2", "--grid-gap": "var(--space-7)", marginBlockStart: "var(--space-7)" } as React.CSSProperties}
         >
-          <table role="table" className="evidence">
-          <caption className="visually-hidden">What each column in the Level 2 file means</caption>
-          <thead>
-            <tr>
-              <th scope="col">Column</th>
-              <th scope="col">What it means</th>
-              <th scope="col">Type</th>
-            </tr>
-          </thead>
-          <tbody>
-            {EXPORT_COLUMNS.map(([column, type, definition]) => (
-              <tr key={column}>
-                <th
-                  scope="row"
-                  style={{ ...LITERAL_HEAD, whiteSpace: "nowrap", verticalAlign: "top" }}
-                >
-                  <code className="mono" style={{ color: "var(--fg)" }}>
-                    {column}
-                  </code>
-                </th>
-                <td className="body">{definition}</td>
-                <td className="mono" style={{ color: "var(--fg-subtle)" }}>
-                  {type}
-                </td>
+          <div>
+            <table role="table" className="evidence">
+            <caption className="visually-hidden">What each column in the Level 2 file means</caption>
+            <thead>
+              <tr>
+                <th scope="col">Column</th>
+                <th scope="col">What it means</th>
+                <th scope="col">Type</th>
               </tr>
-            ))}
-          </tbody>
-          </table>
+            </thead>
+            <tbody>
+              {EXPORT_COLUMNS.map(([column, type, definition]) => (
+                <tr key={column}>
+                  <th
+                    scope="row"
+                    style={{ ...LITERAL_HEAD, whiteSpace: "nowrap", verticalAlign: "top" }}
+                  >
+                    <code className="mono" style={{ color: "var(--fg)" }}>
+                      {column}
+                    </code>
+                  </th>
+                  <td className="body">{definition}</td>
+                  <td className="mono" style={{ color: "var(--fg-subtle)" }}>
+                    {type}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            </table>
+          </div>
 
           <div
             className="stack"

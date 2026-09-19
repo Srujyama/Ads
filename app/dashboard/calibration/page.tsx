@@ -1,6 +1,5 @@
 import { Callout } from "@/components";
 import { PanelHead } from "@/components/dashboard/PanelHead";
-import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
 import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
 import { count, pct } from "@/lib/format";
 import { getBenchmark, getBrandRecord } from "@/lib/metrics";
@@ -40,76 +39,72 @@ export default function DashboardCalibration() {
 
   return (
     <DashboardShell current="calibration" title="Do picks turn into sales">
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead title="From pick to visit to order" meta="no brand connected yet" />
         <p className="lead">
           CHOSEN measures what AI picks. On its own it cannot measure what people then buy. This
           page is where the two get compared, and that needs data only the brand has.
         </p>
-        {/* The group wraps the table rather than the tbody: it renders a div, and the only legal
-            place for one around table rows is outside the table. */}
-        <RevealGroup stagger={0.05}>
-          <table role="table" className="dt">
-            <caption className="visually-hidden">
-              The table we would fill in, waiting on a brand’s data
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">AI assistant</th>
-                <th scope="col">Pick rate</th>
-                <th scope="col">Visits from AI</th>
-                <th scope="col">Orders credited to AI</th>
-                <th scope="col">Revenue</th>
-                <th scope="col">Visits that become orders</th>
-              </tr>
-            </thead>
-            <tbody>
-              {platforms.map((platform) => {
-                const split = record.platformSplit.find(
-                  (item) => item.platform.id === platform.platform.id,
-                )!;
-                return (
-                  <RevealItem as="tr" key={platform.platform.id}>
-                    <td>{platform.platform.name}</td>
-                    <td className="tnum">{pct(split.share)}</td>
-                    <td className="mono" style={{ textAlign: "right" }}>—</td>
-                    <td className="mono" style={{ textAlign: "right" }}>—</td>
-                    <td className="mono" style={{ textAlign: "right" }}>—</td>
-                    <td className="mono" style={{ textAlign: "right" }}>—</td>
-                  </RevealItem>
-                );
-              })}
-            </tbody>
-          </table>
-        </RevealGroup>
+        <table role="table" className="dt">
+          <caption className="visually-hidden">
+            The table we would fill in, waiting on a brand’s data
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">AI assistant</th>
+              <th scope="col">Pick rate</th>
+              <th scope="col">Visits from AI</th>
+              <th scope="col">Orders credited to AI</th>
+              <th scope="col">Revenue</th>
+              <th scope="col">Visits that become orders</th>
+            </tr>
+          </thead>
+          <tbody>
+            {platforms.map((platform) => {
+              const split = record.platformSplit.find(
+                (item) => item.platform.id === platform.platform.id,
+              )!;
+              return (
+                <tr key={platform.platform.id}>
+                  <td>{platform.platform.name}</td>
+                  <td className="tnum">{pct(split.share)}</td>
+                  <td className="mono" style={{ textAlign: "right" }}>—</td>
+                  <td className="mono" style={{ textAlign: "right" }}>—</td>
+                  <td className="mono" style={{ textAlign: "right" }}>—</td>
+                  <td className="mono" style={{ textAlign: "right" }}>—</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
         <Callout label="Why this is empty" tone="limit">
           The left column is measured: {count(meta.validDecisionCount)} decisions counted this run.
           The right four columns are yours, and we will not make them up. Filling this table with
           plausible-looking sales numbers would make the product look finished and make it
           worthless.
         </Callout>
-      </Reveal>
+      </section>
 
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead title="Three ways to connect" meta="start on the left, not the right" />
-        <RevealGroup className="ladder" stagger={0.05} style={{ background: "var(--hairline)", borderColor: "var(--hairline)" } as React.CSSProperties}>
+        <div className="ladder" style={{ background: "var(--hairline)", borderColor: "var(--hairline)" } as React.CSSProperties}>
           {modes.map((mode) => (
-            <RevealItem className="ladder__step" key={mode.level} style={{ background: "var(--bg-raised)" }}>
+            <div className="ladder__step" key={mode.level} style={{ background: "var(--bg-raised)" }}>
               <span className="ladder__level">{mode.level}</span>
               <span className="ladder__title">{mode.title}</span>
               <span className="ladder__body">{mode.body}</span>
               <span className="ladder__level" style={{ marginBlockStart: "auto" }}>
                 What data moves: {mode.moves}
               </span>
-            </RevealItem>
+            </div>
           ))}
-        </RevealGroup>
-      </Reveal>
+        </div>
+      </section>
 
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead title="What we would and would not claim" meta="the line that keeps this credible" />
-        <RevealGroup className="grid" stagger={0.06} style={{ "--cols": "2" } as React.CSSProperties}>
-          <RevealItem className="stack">
+        <div className="grid" style={{ "--cols": "2" } as React.CSSProperties}>
+          <div className="stack">
             <span className="score__label">We would report</span>
             <ul className="stack" style={{ "--stack-gap": "var(--space-2)" } as React.CSSProperties}>
               <li className="body">
@@ -125,8 +120,8 @@ export default function DashboardCalibration() {
                 to the range.
               </li>
             </ul>
-          </RevealItem>
-          <RevealItem className="stack">
+          </div>
+          <div className="stack">
             <span className="score__label">We would not report</span>
             <ul className="stack" style={{ "--stack-gap": "var(--space-2)" } as React.CSSProperties}>
               <li className="body">
@@ -141,9 +136,9 @@ export default function DashboardCalibration() {
                 two days later and a purchase in a shop is real, and referral data never sees it.
               </li>
             </ul>
-          </RevealItem>
-        </RevealGroup>
-      </Reveal>
+          </div>
+        </div>
+      </section>
     </DashboardShell>
   );
 }

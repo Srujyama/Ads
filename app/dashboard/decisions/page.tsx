@@ -9,8 +9,6 @@ import {
   type LedgerOutcome,
 } from "@/components/ledger/RecordRow";
 import { PanelHead } from "@/components/dashboard/PanelHead";
-import { Counter } from "@/components/motion/Counter";
-import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
 import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
 import type { BrandId, Evaluation, ReasonCode } from "@/lib/corpus/types";
 import { REASON_LABEL, REASON_OWNER, count, pct } from "@/lib/format";
@@ -267,7 +265,7 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
       {/* --- What is in view --------------------------------------------------
           Stated before anything is counted, because the population here is not the corpus and a
           reader who assumes it is will misread every number below it. */}
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title={VIEW_LABEL[view]}
           meta={`${count(matches.length)} of ${count(classified.length)} we appear in · ${count(meta.evaluationCount)} in the whole run`}
@@ -305,28 +303,28 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
         {/* The strip is the figure; the chips below are the control. The blue marks the one count
             the stream is isolating — so in the widened view it marks nothing, because then no
             single count is the measured quantity. The words carry it either way. */}
-        <RevealGroup className="score" stagger={0.05} amount={0.3}>
-          {STANCE_ORDER.map((stance, index) => {
+        <div className="score">
+          {STANCE_ORDER.map((stance) => {
             const isolated = view === stance;
             const inStream = view === "all" || isolated;
             return (
-              <RevealItem className="score__cell" key={stance}>
+              <div className="score__cell" key={stance}>
                 <span className="score__label">{STANCE_LABEL[stance]}</span>
                 <span
                   className="score__value"
                   style={isolated ? { color: "var(--mark)" } : undefined}
                 >
-                  <Counter value={byStance[stance].length} group delay={index * 0.05} />
+                  {count(byStance[stance].length)}
                 </span>
                 <span className="score__note">
                   <OutcomeBadge outcome={STANCE_OUTCOME[stance]} />{" "}
                   {shareOfScope(byStance[stance].length)} of these
                   {inStream ? " · in the list below" : ""}
                 </span>
-              </RevealItem>
+              </div>
             );
           })}
-        </RevealGroup>
+        </div>
 
         <p className="body" style={{ fontSize: "var(--step--1)" }}>
           Won and lost are the same result, one where the assistant{" "}
@@ -334,12 +332,12 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
           shortlist we reached. {OUTCOME_NOTE["no-decision"]} {OUTCOME_NOTE.invalid} The four cover
           everything and never overlap, so the counts add up.
         </p>
-      </Reveal>
+      </section>
 
       {/* --- Filters ----------------------------------------------------------
           Plain links resolved on the server. Selection is carried by weight and aria-current, not
           by the blue mark: the mark belongs to the measured quantity, not to a control. */}
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead title="Filter" meta="every combination has its own link you can paste" />
 
         <FilterRow
@@ -373,10 +371,10 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
           anyLabel="Any brand"
           note="This matches every decision where that brand made the shortlist alongside us, not only the ones it won. Otherwise a filtered list could never show a loss."
         />
-      </Reveal>
+      </section>
 
       {/* --- What the selection implies --------------------------------------- */}
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="What this selection says"
           meta={`worked out over the ${count(matches.length)} decisions in view, not the whole run`}
@@ -451,10 +449,10 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
             </div>
           </div>
         )}
-      </Reveal>
+      </section>
 
       {/* --- The stream -------------------------------------------------------- */}
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="One line per decision"
           meta={
@@ -492,33 +490,28 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
             to see what was captured.
           </p>
         ) : (
-          /* The stream runs far past a viewport, so the group has to fire on first contact
-             (`amount={0}`) rather than on a fraction of an element that can never be 20% visible.
-             The group sits outside the table: it renders a div, which `<tbody>` cannot hold. */
-          <RevealGroup amount={0} stagger={0.04}>
-            <table role="table" className="dt">
-              <caption className="visually-hidden">
-                Decisions in the order we captured them, with the shopping scenario, the AI
-                assistant, the outcome, the product picked, whether it met what the shopper asked
-                for, and the time
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Shopping scenario</th>
-                  <th scope="col">AI assistant</th>
-                  <th scope="col">Outcome</th>
-                  <th scope="col">Picked</th>
-                  <th scope="col">What was asked for</th>
-                  <th scope="col">Captured</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((evaluation) => (
-                  <RecordRow key={evaluation.id} evaluation={evaluation} reveal />
-                ))}
-              </tbody>
-            </table>
-          </RevealGroup>
+          <table role="table" className="dt">
+            <caption className="visually-hidden">
+              Decisions in the order we captured them, with the shopping scenario, the AI
+              assistant, the outcome, the product picked, whether it met what the shopper asked
+              for, and the time
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Shopping scenario</th>
+                <th scope="col">AI assistant</th>
+                <th scope="col">Outcome</th>
+                <th scope="col">Picked</th>
+                <th scope="col">What was asked for</th>
+                <th scope="col">Captured</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((evaluation) => (
+                <RecordRow key={evaluation.id} evaluation={evaluation} />
+              ))}
+            </tbody>
+          </table>
         )}
 
         {matches.length > rows.length && (
@@ -528,10 +521,10 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
             screen is worked out over all the matches, never over this window.
           </p>
         )}
-      </Reveal>
+      </section>
 
       {/* --- Where this connects ------------------------------------------------ */}
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="The same decisions, without the account"
           meta="the only difference is which ones we show"
@@ -553,7 +546,7 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
             </Link>
           )}
         </div>
-      </Reveal>
+      </section>
     </DashboardShell>
   );
 }

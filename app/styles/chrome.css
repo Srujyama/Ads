@@ -1,135 +1,70 @@
 /* =============================================================================
-   CHOSEN — site chrome: signal bar, header, navigation, footer, breadcrumb.
+   CHOSEN — site chrome: header, navigation, footer, breadcrumb.
 
-   Rules are the exception here, not the rhythm. The only lines left are the two sticky edges —
-   the masthead and the top of the footer — because a bar that scrolling content passes under
-   needs an edge and a gap cannot provide one. Everything else separates by surface or by space.
+   Rules are the exception here, not the rhythm. One line is left — the top of the footer —
+   because that is what says the page has ended. The masthead used to need one too: it was welded
+   across the full width and the page scrolled under it in the same black. It floats now, so its
+   own edges do the work and the rule is gone with the bar it was holding up.
    ============================================================================= */
 
 /* -----------------------------------------------------------------------------
-   Signal bar — the run provenance strip. It is the first thing on every page because
-   provenance is the product.
+   Header — a bar that floats, not one welded across the page
    -------------------------------------------------------------------------- */
 
-/* Its own surface is what sets it apart from the black masthead below it, so it carries no rule. */
-.signal {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  block-size: 2rem;
-  padding-inline: var(--gutter);
-  background: var(--bg-sunken);
-  /* Provenance is secondary text. What gets full contrast inside the strip is the readings and the
-     one word that says this run is illustrative — hierarchy by contrast, with no colour in it. */
-  color: var(--fg-muted);
-  font-family: var(--font-mono);
-  font-size: var(--step--2);
-  letter-spacing: 0;
-  overflow: hidden;
-}
-
-/* The strip used to open with a coloured pip: a status light that reports no status. Now that the
-   mark colour is the interface blue, a decorative blue dot in the chrome is the most misleading
-   object on the page — it is the one thing in the bar that cannot be clicked. Greying it would only
-   make it a grey pebble in front of the first label, so it goes. The span stays in the markup,
-   takes no space, and the strip begins at the gutter with its first word. */
-.signal__mark {
-  display: none;
-}
-
-.signal__fixed {
-  flex: none;
-  display: flex;
-  gap: var(--space-4);
-  white-space: nowrap;
-}
-
-/* The caveat that these numbers are made up. It was painted in the mark colour; a blue word among
-   grey mono now reads as a link, and this is the one thing in the strip a reader must not mistake
-   for somewhere to go. It stays the loudest thing here by being the brightest. */
-.signal__fixed b {
-  font-weight: 400;
-  color: var(--fg);
-}
-
-.signal__track {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  /* Narrow enough that the first reading is legible at rest; wide enough to soften the exit. */
-  mask-image: linear-gradient(90deg, transparent, #000 1.25rem, #000 calc(100% - 2.5rem), transparent);
-}
-
-.signal__ticker {
-  display: flex;
-  gap: var(--space-6);
-  white-space: nowrap;
-  color: var(--fg-muted);
-  will-change: transform;
-}
-
-/* The track renders its readings twice so a 50% translation lands back where it started; each
-   copy is a plain group so it does not inherit the marquee animation itself. */
-.signal__group {
-  display: inline-flex;
-  gap: var(--space-6);
-  white-space: nowrap;
-  flex: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .signal__ticker {
-    animation: ticker 64s linear infinite;
-  }
-
-  .signal:hover .signal__ticker,
-  .signal:focus-within .signal__ticker {
-    animation-play-state: paused;
-  }
-}
-
-@keyframes ticker {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    /* The track holds two copies of its content, so a 50% shift lands on the duplicate. */
-    transform: translateX(-50%);
-  }
-}
-
-.signal__item {
-  display: inline-flex;
-  gap: var(--space-2);
-}
-
-.signal__item em {
-  font-style: normal;
-  color: var(--fg);
-}
-
-/* -----------------------------------------------------------------------------
-   Header
-   -------------------------------------------------------------------------- */
-
+/*
+ * What sticks is this wrapper; what you see is the bar inside it.
+ *
+ * A full-bleed bar with a hairline under it is what every framework ships by default, and it reads
+ * as one. The inset, the corner and the fact that the page passes *behind* the bar rather than
+ * under a ruled edge are the whole difference between chrome that was chosen and chrome that was
+ * inherited.
+ *
+ * The inset is padding *inside* --masthead-h, never height added to it. Four other things on this
+ * site measure themselves against that token — sticky table headers (data.css), the pinned scene
+ * (motion.css), the mobile sheet below, and the scroll the header parks over — and every one of
+ * them still lands exactly where it did. The visible bar is --masthead-h less two insets.
+ *
+ * Sticking at 0 with the inset as padding is also why the bar does not jump on the first scroll:
+ * at rest it already sits --space-2 below the top edge, and that is where it pins.
+ */
 .masthead {
   position: sticky;
-  top: 0;
+  inset-block-start: 0;
   z-index: var(--z-header);
-  /* Solid, not frosted. The design contract bans glassmorphism, and nothing on a true-black
-     ground has any business simulating frosted material. */
-  background: var(--bg);
-  /* The one rule that space cannot replace: the page scrolls underneath this bar, and both are
-     the same black, so without an edge the two would run together mid-scroll. */
-  border-block-end: 1px solid var(--hairline);
+  padding-block: var(--space-2);
+  /* The strip either side of the bar is see-through now, so it must not swallow clicks meant for
+     the page scrolling behind it. The bar itself takes them back. */
+  pointer-events: none;
 }
 
+/*
+ * Solid, not frosted. The design contract bans backdrop filters, and nothing on a true-black
+ * ground has any business simulating frosted material — so the separation is carried by the three
+ * things a solid surface can carry: the inset, the corner and one hairline.
+ *
+ * --bg rather than --bg-raised: the two plates inside this bar — the dashboard link and the menu
+ * button — are themselves --bg-raised, and a raised bar would have erased both. The bar keeps the
+ * page's own black, and the hairline is what proves it is in front of it.
+ *
+ * That hairline survives for the same reason it survives on the mega-menu panel: this bar passes
+ * over whatever the page happens to be showing — a chart, a table, a lifted band — and its own
+ * surface cannot be trusted to hold against content it does not control.
+ *
+ * --radius-pill rather than --radius-xl: at 52px the two resolve to the same corner, and what the
+ * bar reads as is a pill — an object whose height is set by what is inside it.
+ */
 .masthead__inner {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--space-5);
-  min-block-size: var(--masthead-h);
+  min-block-size: calc(var(--masthead-h) - var(--space-2) * 2);
+  padding-inline: var(--space-5);
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-pop);
+  pointer-events: auto;
 }
 
 .wordmark {
@@ -153,14 +88,20 @@
   align-self: center;
 }
 
+/* Stretched to the bar's full height, and the items with it, so `100%` on a mega-menu panel is
+   the bottom of the bar rather than the bottom of a 13px word floating in the middle of it. The
+   links centre themselves inside the item they now fill. */
 .nav {
   display: flex;
   justify-content: center;
+  align-self: stretch;
   gap: var(--space-6);
 }
 
 .nav__item {
   position: relative;
+  display: flex;
+  align-items: center;
 }
 
 /* The navigation is greyscale. Blue on this site now means "you can act on this", and a nav link is
@@ -199,10 +140,13 @@
 /* Mega-menu. CSS-only on hover/focus, so the header ships no JavaScript.
    A floating surface is the one place a hairline survives: this panel opens over whatever the
    page happens to be showing — a chart, a table, an image — and its own lift cannot be trusted
-   to hold against content it does not control. */
+   to hold against content it does not control.
+
+   Now that the bar it hangs from is itself an object with edges, the panel clears it instead of
+   growing out of it: two floating surfaces with a gap between them, not one shape with a lump. */
 .nav__panel {
   position: absolute;
-  inset-block-start: 100%;
+  inset-block-start: calc(100% + var(--space-2));
   inset-inline-start: 50%;
   translate: -50% 0;
   min-inline-size: 22rem;
@@ -218,6 +162,18 @@
     opacity var(--dur-hover) var(--ease-out),
     transform var(--dur-hover) var(--ease-out),
     visibility var(--dur-hover);
+}
+
+/* The gap the panel just opened up is dead ground the pointer has to cross, and crossing it would
+   leave `.nav__item` and close the thing being reached for. This is the bridge: invisible, only
+   present while the panel is (a hidden panel takes its pseudo-element with it), and it keeps the
+   hover unbroken between the link and the menu. */
+.nav__panel::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: var(--space-2);
 }
 
 .nav__item:hover .nav__panel,
@@ -258,11 +214,14 @@
 }
 
 /* One step up from --fg-subtle, which is legal on this panel (4.65:1) but not on the --bg-hover
-   plate the row fills with (4.26:1). Text inside anything that highlights is --fg-muted. */
+   plate the row fills with (4.26:1). Text inside anything that highlights is --fg-muted.
+   These are pick rates read straight down the right edge of the menu, so they are figures compared
+   in a column and they take tabular figures — which is the alignment the monospace was actually
+   buying, without the typewriter that came with it. */
 .nav__panel a span {
   color: var(--fg-muted);
-  font-family: var(--font-mono);
-  font-size: var(--step--2);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
 }
 
 .masthead__actions {
@@ -323,12 +282,15 @@
    Breadcrumb
    -------------------------------------------------------------------------- */
 
+/* Sans. A breadcrumb is navigation — "Index / Running shoes / Hoka" — and setting a trail of place
+   names in monospace is the clearest case of the typeface being worn as a costume: nothing in it is
+   code, data or a measurement. `--step--1`, because 11px is a figure size, not a reading size, and
+   this is the only thing telling a reader where they are. */
 .crumbs {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4em;
-  font-family: var(--font-mono);
-  font-size: var(--step--2);
+  font-size: var(--step--1);
   color: var(--fg-subtle);
 }
 
@@ -391,14 +353,23 @@
 
 /* Five rems of space already separate the colophon from the link columns; a rule on top of that
    gap was saying the same thing twice. */
+/*
+ * Sans. Two of the three lines here are prose — a copyright notice and the sentence saying the
+ * figures are made up — and the third is the colophon: version, run id and date. It used to be a
+ * repeat of the ticker at the top of every page; with the ticker gone this is the only place the
+ * run is named as chrome rather than as part of an argument, which is the right place for it —
+ * a reader who wants to know which run they are looking at goes looking, and a reader who does
+ * not is never made to read it first. Tabular figures stay, because a version, a run id and a
+ * date do belong in a column.
+ */
 .footer__base {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-4);
   margin-block-start: var(--space-8);
-  font-family: var(--font-mono);
-  font-size: var(--step--2);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
   color: var(--fg-subtle);
 }
 
@@ -413,7 +384,7 @@
 
   .masthead__inner {
     grid-template-columns: auto 1fr;
-    min-block-size: var(--masthead-h);
+    padding-inline: var(--space-4);
   }
 
   .footer__grid {
@@ -426,19 +397,23 @@
 }
 
 @media (max-width: 34rem) {
-  .signal__fixed span:nth-child(n + 3) {
-    display: none;
-  }
-
   .masthead__terminal {
     display: none;
   }
 
-  /* A filled pill is wider than the text link it replaced, and at 320px the masthead still has to
-     hold the wordmark, the pill and the menu button — which is the only navigation on a phone. The
-     spacing gives way before any of the three does. */
+  /*
+   * A phone is where a floating bar gets expensive: the inset takes width off both sides and the
+   * bar's own padding takes more, while the row inside still has to hold the wordmark, a filled
+   * pill and the menu button — which is the only navigation there is on a phone.
+   *
+   * So the bar buys its inset back from its own spacing, in this order: the gaps first, then the
+   * padding, then the arrow on the call to action (decoration — the label is what carries the
+   * meaning), then the menu button's padding. Nothing is dropped and nothing wraps. Measured at
+   * 390px, which is what `node tools/audit.mjs --mobile` loads.
+   */
   .masthead__inner {
-    gap: var(--space-4);
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
   }
 
   .masthead__actions {
@@ -447,6 +422,14 @@
 
   .masthead__cta {
     padding-inline: 0.7em;
+  }
+
+  .masthead__cta span {
+    display: none;
+  }
+
+  .navburger {
+    padding-inline: var(--space-3);
   }
 
   .footer__grid {
@@ -504,10 +487,15 @@
 
 /* A sheet, not a dropped panel: it lifts off the page and its top corners are rounded, so the
    black of the masthead reads behind it the way a presented sheet shows the view it came from.
-   Position, inset and z-index are load-bearing for the only navigation below 62rem. */
+   Position, inset and z-index are load-bearing for the only navigation below 62rem.
+
+   It starts at --masthead-h, which is now the whole sticky band — the floating bar plus the inset
+   above and below it — so the sheet opens exactly one inset under the bar and the gap on the two
+   sides of the bar is repeated under it. The 2rem that used to be added here was the provenance
+   ticker's height; the ticker is gone and so is the offset. */
 .sheet {
   position: fixed;
-  inset-block-start: calc(2rem + var(--masthead-h));
+  inset-block-start: var(--masthead-h);
   inset-block-end: 0;
   inset-inline: 0;
   z-index: var(--z-overlay);
@@ -547,7 +535,9 @@
   padding-block: var(--space-3);
   padding-inline: var(--space-3);
   margin-inline: calc(var(--space-3) * -1);
-  border-radius: var(--radius);
+  /* A full-width row inside a sheet is a plate, not a control, so it takes the well corner rather
+     than a card's — and it has to be tighter than the sheet's own, which it was not. */
+  border-radius: var(--radius-sm);
   font-size: var(--step-2);
   font-weight: 600;
   letter-spacing: var(--tracking-tight);
@@ -572,11 +562,13 @@
 /* Pushed to the end by its own margin rather than by `space-between`, which centred the label of
    any row carrying a note. --fg-muted rather than --fg-subtle: every row here fills with
    --bg-hover when it is current or pressed, and --fg-subtle is only 4.26:1 on that plate. */
+/* Sans. The note is a navigation hint sitting at the end of a menu row; monospace on it was the
+   same costume as the breadcrumb's. Tabular figures because several of these notes are counts. */
 .sheet__group a em {
   margin-inline-start: auto;
   font-style: normal;
-  font-family: var(--font-mono);
-  font-size: var(--step--2);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
 }
 

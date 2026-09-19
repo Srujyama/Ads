@@ -1,5 +1,4 @@
 export { PageShell } from "./chrome/PageShell";
-export { SignalBar } from "./chrome/SignalBar";
 export { SiteHeader, Wordmark } from "./chrome/SiteHeader";
 export { SiteFooter } from "./chrome/SiteFooter";
 export { Breadcrumb, type Crumb } from "./chrome/Breadcrumb";

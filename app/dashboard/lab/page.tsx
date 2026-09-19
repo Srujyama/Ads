@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Callout, ChartFrame, ShareBar } from "@/components";
 import { PanelHead } from "@/components/dashboard/PanelHead";
-import { Reveal } from "@/components/motion/Reveal";
 import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
 import { pct } from "@/lib/format";
 import { getBenchmark, getBrandRecord, getExperiments } from "@/lib/metrics";
@@ -20,7 +19,7 @@ export default function DashboardLab() {
 
   return (
     <DashboardShell current="lab" title="What if we changed something">
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="Why we re-run the test instead of asking why"
           meta="same questions, one thing changed"
@@ -36,15 +35,12 @@ export default function DashboardLab() {
           happens to the decisions we measure when one thing changes. They do not say what real
           shoppers would do, and they are not a promise that the same change moves sales.
         </Callout>
-      </Reveal>
+      </section>
 
-      {/* One Reveal per experiment rather than a group around all four: the cards are grid items
-          of `.term__body`, so a wrapper would take over their placement and swallow the grid's
-          gap. Each card is a whole argument anyway, and is read as one. */}
       {experiments.map((experiment) => {
         const ours = experiment.effects.find((effect) => effect.brand.id === record.brand.id);
         return (
-          <Reveal as="section" className="experiment panel--wide" key={experiment.id}>
+          <section className="experiment panel--wide" key={experiment.id}>
             <div className="panel__head">
               <h2 className="panel__title">{experiment.name}</h2>
               <span className="experiment__state" data-state="complete">
@@ -103,11 +99,11 @@ export default function DashboardLab() {
                   : "That range includes zero, so this is too close to call."}
               </p>
             )}
-          </Reveal>
+          </section>
         );
       })}
 
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead title="What we would actually do" meta="read all four together" />
         <p className="body">
           Read all four together, not one at a time. The test with the biggest clear effect on{" "}
@@ -118,7 +114,7 @@ export default function DashboardLab() {
         <Link className="link" href="/dashboard/why">
           Back to why we lose →
         </Link>
-      </Reveal>
+      </section>
     </DashboardShell>
   );
 }

@@ -57,7 +57,12 @@ export function ReasonProfile({
           </div>
         </div>
       ))}
-      <table className="visually-hidden">
+      {/* `.visually-hidden` clips with `width: 1px`, which does not constrain a <table>: a
+          table's used width is at least its min-content width, so this laid out at 543px and
+          scrolled the whole document 168px sideways on a phone. A div takes the clip; the
+          table sits inside it. */}
+      <div className="visually-hidden">
+        <table>
         <caption>How often each reason is given when this brand wins and when it loses</caption>
         <thead>
           <tr>
@@ -75,7 +80,8 @@ export function ReasonProfile({
             </tr>
           ))}
         </tbody>
-      </table>
+        </table>
+      </div>
     </div>
   );
 }

@@ -2,8 +2,6 @@ import Link from "next/link";
 import { Callout, ChartFrame, ReasonProfile, ShareBar } from "@/components";
 import { RecordCard } from "@/components/ledger/RecordCard";
 import { PanelHead } from "@/components/dashboard/PanelHead";
-import { Counter } from "@/components/motion/Counter";
-import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
 import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
 import { REASON_LABEL, REASON_OWNER, count, pct } from "@/lib/format";
 import {
@@ -87,7 +85,7 @@ export default async function WhyWeLose({
   return (
     <DashboardShell current="why" title={`Why we lose to ${rival.brand.name}`}>
       {/* --- Rival selector --------------------------------------------------- */}
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead title="Compare against" meta="every view has its own link you can paste" />
         <div className="chip-group">
           {rivals.map((item) => {
@@ -106,53 +104,41 @@ export default async function WhyWeLose({
             );
           })}
         </div>
-      </Reveal>
+      </section>
 
       {/* --- The contest ------------------------------------------------------ */}
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title="Head to head"
           meta={`${count(pair.contestedCount)} decisions where we both made the shortlist`}
         />
-        <RevealGroup className="score" stagger={0.05} amount={0.3}>
-          <RevealItem className="score__cell">
+        <div className="score">
+          <div className="score__cell">
             <span className="score__label">{record.brand.name}</span>
-            <span className="score__value">
-              <Counter value={ourShare} scale={100} decimals={1} suffix="%" />
-            </span>
+            <span className="score__value">{pct(ourShare)}</span>
             <span className="score__note">{count(weAreA ? pair.aWins : pair.bWins)} won</span>
-          </RevealItem>
-          <RevealItem className="score__cell">
+          </div>
+          <div className="score__cell">
             <span className="score__label">{rival.brand.name}</span>
-            <span className="score__value">
-              <Counter value={theirShare} scale={100} decimals={1} suffix="%" delay={0.05} />
-            </span>
+            <span className="score__value">{pct(theirShare)}</span>
             <span className="score__note">{count(weAreA ? pair.bWins : pair.aWins)} won</span>
-          </RevealItem>
-          <RevealItem className="score__cell">
+          </div>
+          <div className="score__cell">
             <span className="score__label">A third brand</span>
-            <span className="score__value">
-              <Counter
-                value={pair.otherWins / pair.contestedCount}
-                scale={100}
-                decimals={1}
-                suffix="%"
-                delay={0.1}
-              />
-            </span>
+            <span className="score__value">{pct(pair.otherWins / pair.contestedCount)}</span>
             <span className="score__note">{count(pair.otherWins)} won by someone else</span>
-          </RevealItem>
-        </RevealGroup>
+          </div>
+        </div>
         <Callout label="Read this honestly">
           These are only the decisions where we both made the shortlist. A third brand won{" "}
           {count(pair.otherWins)} of them, so this is not a two-horse race. Decisions we never got
           into are a different problem: nobody is choosing between us there.
         </Callout>
-      </Reveal>
+      </section>
 
       {/* --- Where -------------------------------------------------------------*/}
       <div className="panel-grid" style={{ "--cols": "2" } as React.CSSProperties}>
-        <Reveal as="section" className="panel">
+        <section className="panel">
           <PanelHead title="Where the gap is widest" meta="who wins, by shopping scenario" />
           <ShareBar
             labelWidth="11rem"
@@ -174,9 +160,9 @@ export default async function WhyWeLose({
               decisions.
             </p>
           )}
-        </Reveal>
+        </section>
 
-        <Reveal as="section" className="panel">
+        <section className="panel">
           <PanelHead title="Where the gap is worst, by assistant" meta="who wins, by AI assistant" />
           <ShareBar
             labelWidth="8rem"
@@ -196,46 +182,42 @@ export default async function WhyWeLose({
               makes this one assistant’s problem rather than a general one.
             </p>
           )}
-        </Reveal>
+        </section>
       </div>
 
       {/* --- Why --------------------------------------------------------------- */}
       <div className="panel-grid" style={{ "--cols": "2" } as React.CSSProperties}>
-        <Reveal as="section" className="panel">
+        <section className="panel">
           <PanelHead
             title={`Reasons given when ${rival.brand.name} beats us`}
             meta={`${count(losses.length)} decisions`}
           />
-          {/* The reason codes are the list this panel is, so they settle in order. The group has
-              to sit outside the table — it renders a div, which `<tbody>` cannot hold. */}
-          <RevealGroup stagger={0.05}>
-            <table role="table" className="dt">
-              <caption className="visually-hidden">
-                Reasons given when the rival won, and the team that owns each one
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Reason</th>
-                  <th scope="col">Owner</th>
-                  <th scope="col">Share</th>
+          <table role="table" className="dt">
+            <caption className="visually-hidden">
+              Reasons given when the rival won, and the team that owns each one
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Reason</th>
+                <th scope="col">Owner</th>
+                <th scope="col">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {topReasons.map((entry) => (
+                <tr key={entry.code}>
+                  <td>{REASON_LABEL[entry.code as keyof typeof REASON_LABEL]}</td>
+                  <td className="mono" style={{ textAlign: "right" }}>
+                    {REASON_OWNER[entry.code as keyof typeof REASON_OWNER]}
+                  </td>
+                  <td className="tnum">{pct(entry.share, 0)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {topReasons.map((entry) => (
-                  <RevealItem as="tr" key={entry.code}>
-                    <td>{REASON_LABEL[entry.code as keyof typeof REASON_LABEL]}</td>
-                    <td className="mono" style={{ textAlign: "right" }}>
-                      {REASON_OWNER[entry.code as keyof typeof REASON_OWNER]}
-                    </td>
-                    <td className="tnum">{pct(entry.share, 0)}</td>
-                  </RevealItem>
-                ))}
-              </tbody>
-            </table>
-          </RevealGroup>
-        </Reveal>
+              ))}
+            </tbody>
+          </table>
+        </section>
 
-        <Reveal as="section" className="panel">
+        <section className="panel">
           <PanelHead title="Why we win, why we lose" meta="every decision we were in" />
           <ChartFrame
             title={`${record.brand.name}: reasons given when we win, against reasons given when we lose`}
@@ -248,12 +230,12 @@ export default async function WhyWeLose({
           >
             <ReasonProfile wins={record.winReasons} losses={record.lossReasons} limit={6} />
           </ChartFrame>
-        </Reveal>
+        </section>
       </div>
 
       {/* --- Evidence ----------------------------------------------------------*/}
       {losses[0] && (
-        <Reveal as="section" className="panel panel--wide">
+        <section className="panel panel--wide">
           <PanelHead
             title="A decision we lost, in full"
             meta="every number on this screen comes from decisions like this one"
@@ -262,11 +244,11 @@ export default async function WhyWeLose({
           <Link className="link" href={`/compare/${pairSlug(record.brand.slug, rival.brand.slug)}`}>
             See the public head-to-head →
           </Link>
-        </Reveal>
+        </section>
       )}
 
       {/* --- Next -------------------------------------------------------------- */}
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead title="Turn this into a test" meta="a guess is not a finding" />
         <p className="body">
           These reasons describe what happened. They do not prove what caused it. To find out
@@ -277,7 +259,7 @@ export default async function WhyWeLose({
         <Link className="button button--ghost" href="/dashboard/lab">
           Run the test <span aria-hidden="true">→</span>
         </Link>
-      </Reveal>
+      </section>
     </DashboardShell>
   );
 }

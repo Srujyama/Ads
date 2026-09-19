@@ -31,9 +31,9 @@ import { articles } from "@/lib/research";
 /**
  * Colours for the hero canvas, resolved here because a canvas cannot read a stylesheet.
  *
- * A neutral grey ramp on the black ground, brightest at rank two and fading down the table, with
- * the leading brand in the measurement mark. One colour, used for the one thing being measured —
- * the same rule the rest of the site follows.
+ * A neutral grey ramp on the black ground, brightest at second place and fading down the field,
+ * with the leading brand in the measurement mark. One colour, used for the one thing being
+ * measured — the same rule the rest of the site follows.
  *
  * The ramp is spaced by perceptual lightness, not by hex value: five stops of roughly 6.5 L* each,
  * so rank three is as distinguishable from rank two as rank six is from rank five. Three of the
@@ -61,30 +61,53 @@ export default function Home() {
   const called = movers.filter((mover) => mover.significant);
   const watched = movers.filter((mover) => !mover.significant);
 
-  const columns: FieldColumn[] = brands.map((record, index) => ({
-    id: record.brand.id,
-    label: record.brand.name,
-    count: record.choice.count,
-    color: index === 0 ? FIELD_MARK : FIELD_RAMP[Math.min(index - 1, FIELD_RAMP.length - 1)]!,
-    mark: index === 0,
-  }));
+  /*
+   * Ordered by decisions won, not by the table's rank.
+   *
+   * The table ranks on pick rate, which is each brand's share of the decisions it was actually in
+   * the running for — so a brand that appears in fewer scenarios can rank above one that won more
+   * decisions outright. Here that inversion would be a drawing error: this figure is one dot per
+   * decision, its columns are literally those dots, and a shorter column sitting to the left of a
+   * taller one would read as a bug in the chart rather than as the honest difference between two
+   * measurements. The column is a count, so the field is sorted on the count, and the axis prints
+   * the count under each column so nobody has to guess what the height means.
+   */
+  const columns: FieldColumn[] = [...brands]
+    .sort((a, b) => b.choice.count - a.choice.count)
+    .map((record, index) => ({
+      id: record.brand.id,
+      label: record.brand.name,
+      count: record.choice.count,
+      color: index === 0 ? FIELD_MARK : FIELD_RAMP[Math.min(index - 1, FIELD_RAMP.length - 1)]!,
+      mark: index === 0,
+    }));
 
   return (
     <PageShell inSection="index">
-      {/* --- Hero ------------------------------------------------------------ */}
-      <section className="hero frame">
+      {/*
+        --- Hero --------------------------------------------------------------
+
+        One centred column of type, and then immediately the thing itself.
+
+        This used to be a headline pinned to the left with an empty right half beside it and the
+        field a whole section further down, which meant the first screen of the site was type over
+        nothing and the one asset nobody else could build was below the fold. The references all
+        settle this the same way — restrained centred type, then the crafted object, in the first
+        viewport — and the field is the strongest thing this site has. It goes where it can be seen.
+      */}
+      <section className="hero hero--stage frame">
         <TextReveal
           className="display-1 hero__title"
           lines={[{ text: "What is AI" }, { text: "actually picking?", em: true }]}
-          delay={0.1}
         />
 
-        <div className="hero__lower">
-          <p className="hero__claim">
-            When someone asks an AI assistant what to buy, one product gets picked. We ask that
-            question {count(meta.scenarioCount)} ways across {meta.platformCount} assistants and
-            count who wins.
-          </p>
+        <p className="hero__claim">
+          When someone asks an AI assistant what to buy, one product gets picked. We ask that
+          question {count(meta.scenarioCount)} ways across {meta.platformCount} assistants and count
+          who wins.
+        </p>
+
+        <div className="hero__search">
           <BrandSearch
             entries={brands.map((record) => ({
               slug: record.brand.slug,
@@ -96,20 +119,15 @@ export default function Home() {
             hint={`${count(meta.validDecisionCount)} decisions · ${meta.platformCount} AI assistants · example data`}
           />
         </div>
-      </section>
 
-      {/* --- The field ------------------------------------------------------- */}
-      <section className="band band--tight frame" aria-labelledby="field-heading">
-        <div className="row row--between row--wrap" style={{ marginBlockEnd: "var(--space-5)" }}>
-          <h2 id="field-heading" className="display-4" style={{ maxWidth: "22ch" }}>
-            Every dot is one decision. Scroll to sort them.
-          </h2>
-          <p className="body measure" style={{ fontSize: "var(--step--1)" }}>
-            {count(meta.validDecisionCount)} decisions from this week. The columns are not a drawing
-            of the result—they are the decisions themselves, stacked up.
-          </p>
-        </div>
-        <DecisionField columns={columns} />
+        <figure className="hero__figure">
+          <DecisionField columns={columns} />
+          <figcaption className="field__caption">
+            <b>Every dot is one decision.</b> All {count(meta.validDecisionCount)} from this week,
+            sorted into a column per brand. The columns are not a drawing of the result. They are the
+            decisions themselves, stacked up and counted.
+          </figcaption>
+        </figure>
       </section>
 
       {/* --- The table ------------------------------------------------------- */}
@@ -197,8 +215,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* --- The argument, scrolled ------------------------------------------ */}
-      <section className="band band--flush frame">
+      {/* --- The argument ---------------------------------------------------- */}
+      <section className="band frame">
+        <p className="lead measure" style={{ marginBlockEnd: "var(--space-7)" }}>
+          Being mentioned is nearly free. Being picked is not. Most tools stop at the first number.
+          The gap between the first and the third is the part that costs a brand money.
+        </p>
         <FunnelScene
           brandName={funnelBrand.name}
           caption={`Sample size ${count(meta.effectiveN)} · margin of error 2 to 3 points · example data`}
@@ -223,10 +245,6 @@ export default function Home() {
             value: stage.value,
           }))}
         />
-        <p className="lead measure" style={{ marginBlockEnd: "var(--space-8)" }}>
-          Being mentioned is nearly free. Being picked is not. Most tools stop at the first number.
-          The gap between the first and the third is the part that costs a brand money.
-        </p>
       </section>
 
       {/* --- Movers ---------------------------------------------------------- */}

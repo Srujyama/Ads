@@ -288,7 +288,7 @@ export default function About() {
   const priorVersion = versionBreak ? series[versionBreak.week - 1]?.methodVersion : undefined;
 
   return (
-    <PageShell current="about" context="WHO WE ARE">
+    <PageShell current="about">
       {/* --- Hero ------------------------------------------------------------ */}
       <section className="band band--tight frame">
         <Breadcrumb trail={[{ label: "About" }]} />
@@ -494,11 +494,7 @@ export default function About() {
               `Sample size ${count(meta.effectiveN)} once we allow for repeats of the same situation. Every number here comes from this sample and no other.`,
             ],
           ].map(([field, value, rule]) => (
-            <div
-              className="check"
-              key={field}
-              style={{ gridTemplateColumns: "10rem 11rem minmax(0, 1fr)" } as React.CSSProperties}
-            >
+            <div className="check check--fields" key={field}>
               <code className="mono" style={{ color: "var(--fg)" }}>
                 {field}
               </code>
@@ -598,7 +594,7 @@ export default function About() {
         />
 
         <div className="cards" style={{ "--cols": "3" } as React.CSSProperties}>
-          {REFUSALS.map((refusal, index) => (
+          {REFUSALS.map((refusal) => (
             <div className="card" key={refusal.title}>
               <span className="card__title">{refusal.title}</span>
               <span className="card__body">{refusal.body}</span>
@@ -737,7 +733,7 @@ export default function About() {
         />
 
         <div className="cards" style={{ "--cols": "2" } as React.CSSProperties}>
-          {CONFLICTS.map((conflict, index) => (
+          {CONFLICTS.map((conflict) => (
             <div className="card" key={conflict.title}>
               <span className="card__title">{conflict.title}</span>
               <span className="card__body">{conflict.body}</span>

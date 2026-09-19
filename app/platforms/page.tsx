@@ -78,7 +78,7 @@ export default function PlatformsPage() {
     );
 
   return (
-    <PageShell current="platforms" context="AI ASSISTANTS">
+    <PageShell current="platforms">
       {/* --- Headline -------------------------------------------------------- */}
       <section className="band band--tight frame">
         <div

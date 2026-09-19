@@ -39,18 +39,13 @@ export default async function ResearchArticle({
   const others = articles.filter((entry) => entry.slug !== article.slug).slice(0, 3);
 
   return (
-    <PageShell current="research" context="RESEARCH">
+    <PageShell current="research">
       <article>
         <section className="band band--tight frame">
           <Breadcrumb
             trail={[{ label: "Research", href: "/research" }, { label: article.title }]}
           />
           <div style={{ marginBlockStart: "var(--space-6)", maxWidth: "52rem" }}>
-            {/*
-              The h1 settles rather than being set word by word: TextReveal needs its line breaks
-              declared, and this headline is the article's own title, so there are no authored
-              breaks to declare.
-            */}
             <h1 className="display-3" style={{ marginBlock: "var(--space-5)" }}>
               {article.title}
             </h1>
@@ -67,8 +62,6 @@ export default async function ResearchArticle({
             <div className="split" style={{ "--split-a": "0.32fr", "--split-b": "0.68fr" } as React.CSSProperties}>
               <h2 className="display-4">{section.heading}</h2>
               <div className="stack" style={{ "--stack-gap": "var(--space-5)" } as React.CSSProperties}>
-                {/* One reveal for the whole prose block. Paragraph by paragraph would turn reading
-                    into waiting on a piece this long. */}
                 <div className="prose" style={{ maxWidth: "44rem" }}>
                   {section.body.map((paragraph) => (
                     <p key={paragraph.slice(0, 40)}>{paragraph}</p>

@@ -136,7 +136,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
   ].flatMap((entry) => (entry.evaluation ? [{ ...entry, evaluation: entry.evaluation }] : []));
 
   return (
-    <PageShell inSection="index" context="HEAD TO HEAD">
+    <PageShell inSection="index">
       {/* --- Headline -------------------------------------------------------- */}
       <section className="band band--tight frame">
         <Breadcrumb

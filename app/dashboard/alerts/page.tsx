@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Callout } from "@/components";
 import { PanelHead } from "@/components/dashboard/PanelHead";
-import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
 import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
 import {
   REASON_LABEL,
@@ -98,7 +97,7 @@ export default function DashboardAlerts() {
 
   return (
     <DashboardShell current="alerts" title="Alerts">
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead
           title={`${alerts.length} active`}
           meta="we only raise one when the change is big enough to spot and big enough to matter"
@@ -109,73 +108,66 @@ export default function DashboardAlerts() {
           explanation marked as a <strong>guess</strong>. We do not claim a cause we have not
           tested.
         </Callout>
-      </Reveal>
+      </section>
 
-      <Reveal as="section" className="panel panel--wide">
-        {/* The alerts were direct children of the panel and took their spacing from its own gap.
-            A group has to introduce one element, so it carries `.stack`, whose default gap is the
-            same `--space-4` — the list settles in order and lands exactly where it did before. */}
-        <RevealGroup className="stack" stagger={0.05}>
+      <section className="panel panel--wide">
+        {/* `.stack` rather than nothing: the list was spaced by the panel's own gap, and
+            `.stack` restates the same `--space-4` on the one element the list needs. */}
+        <div className="stack">
           {alerts.map((alert) => (
-            <RevealItem key={alert.id}>
-              <div className="alert" data-sev={alert.severity}>
-                <span className="alert__sev" aria-hidden="true" />
-                <div>
-                  <Link href={alert.href} className="alert__title link-quiet">
-                    {alert.title}
-                  </Link>
-                  <p className="alert__detail">{alert.detail}</p>
-                  <p className="alert__hypothesis">
-                    <b>A guess, not a finding</b>
-                    {alert.hypothesis}
-                  </p>
-                </div>
-                <span className="flag">{alert.strata}</span>
+            <div className="alert" data-sev={alert.severity} key={alert.id}>
+              <span className="alert__sev" aria-hidden="true" />
+              <div>
+                <Link href={alert.href} className="alert__title link-quiet">
+                  {alert.title}
+                </Link>
+                <p className="alert__detail">{alert.detail}</p>
+                <p className="alert__hypothesis">
+                  <b>A guess, not a finding</b>
+                  {alert.hypothesis}
+                </p>
               </div>
-            </RevealItem>
+              <span className="flag">{alert.strata}</span>
+            </div>
           ))}
-        </RevealGroup>
-      </Reveal>
+        </div>
+      </section>
 
-      <Reveal as="section" className="panel panel--wide">
+      <section className="panel panel--wide">
         <PanelHead title="Watching, not alerting" meta="changes we are deliberately not calling" />
-        {/* The group wraps the table rather than the tbody: it renders a div, and the only legal
-            place for one around table rows is outside the table. */}
-        <RevealGroup stagger={0.05}>
-          <table role="table" className="dt">
-            <caption className="visually-hidden">Changes too small for us to call</caption>
-            <thead>
-              <tr>
-                <th scope="col">Brand</th>
-                <th scope="col">Change</th>
-                <th scope="col">Smallest change we can spot</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {getBenchmark()
-                .movers.filter((mover) => !mover.significant)
-                .map((mover) => (
-                  <RevealItem as="tr" key={mover.brand.id}>
-                    <td>
-                      <Link className="link-quiet" href={`/brands/${mover.brand.slug}`}>
-                        {mover.brand.name}
-                      </Link>
-                    </td>
-                    <td className="tnum">{signedPts(mover.delta)} points</td>
-                    <td className="tnum">±{(mover.detectable * 100).toFixed(2)} points</td>
-                    <td>
-                      <span className="flag flag--watch">too close to call</span>
-                    </td>
-                  </RevealItem>
-                ))}
-            </tbody>
-          </table>
-        </RevealGroup>
-      </Reveal>
+        <table role="table" className="dt">
+          <caption className="visually-hidden">Changes too small for us to call</caption>
+          <thead>
+            <tr>
+              <th scope="col">Brand</th>
+              <th scope="col">Change</th>
+              <th scope="col">Smallest change we can spot</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {getBenchmark()
+              .movers.filter((mover) => !mover.significant)
+              .map((mover) => (
+                <tr key={mover.brand.id}>
+                  <td>
+                    <Link className="link-quiet" href={`/brands/${mover.brand.slug}`}>
+                      {mover.brand.name}
+                    </Link>
+                  </td>
+                  <td className="tnum">{signedPts(mover.delta)} points</td>
+                  <td className="tnum">±{(mover.detectable * 100).toFixed(2)} points</td>
+                  <td>
+                    <span className="flag flag--watch">too close to call</span>
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </section>
 
       {topLoss && (
-        <Reveal as="section" className="panel panel--wide">
+        <section className="panel panel--wide">
           <PanelHead title="Standing issue" meta={`version ${meta.version}`} />
           <p className="body">
             The reason given most often when {record.brand.name} loses from the shortlist is{" "}
@@ -186,7 +178,7 @@ export default function DashboardAlerts() {
             </Link>{" "}
             to find out whether it is carrying the gap.
           </p>
-        </Reveal>
+        </section>
       )}
     </DashboardShell>
   );

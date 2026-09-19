@@ -6,9 +6,8 @@ export default function NotFound() {
   const { brands, meta } = getBenchmark();
 
   return (
-    <PageShell context="PAGE NOT FOUND">
+    <PageShell>
       <section className="band frame">
-        <p className="kicker kicker--mark">404</p>
         <h1 className="display-2" style={{ marginBlock: "var(--space-5)", maxWidth: "16ch" }}>
           Nothing at this address.
         </h1>

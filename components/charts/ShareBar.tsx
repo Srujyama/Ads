@@ -22,6 +22,7 @@ export function ShareBar({
   rows,
   max,
   labelWidth,
+  valueWidth,
   height,
   digits = 1,
 }: {
@@ -29,6 +30,13 @@ export function ShareBar({
   /** Scale ceiling. Defaults to the largest value, padded, so small differences stay legible. */
   max?: number;
   labelWidth?: string;
+  /**
+   * Width of the value column. Set it when the notes are single long words: the default track is
+   * sized for a percentage, and a note wider than it has nothing to break on, so it runs out of the
+   * figure and off the page. Applied per row because the narrow-viewport rule targets `.bar-row`,
+   * and an inherited custom property loses to a rule that names the element.
+   */
+  valueWidth?: string;
   height?: string;
   digits?: number;
 }) {
@@ -52,7 +60,11 @@ export function ShareBar({
       }
     >
       {rows.map((row) => (
-        <div className="bar-row" key={row.key}>
+        <div
+          className="bar-row"
+          key={row.key}
+          style={valueWidth ? ({ "--bar-value": valueWidth } as React.CSSProperties) : undefined}
+        >
           <div className="bar-row__label">
             {row.href ? <Link href={row.href}>{row.label}</Link> : row.label}
           </div>

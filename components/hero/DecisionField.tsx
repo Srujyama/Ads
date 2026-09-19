@@ -1,6 +1,6 @@
 "use client";
 
-import { useScroll, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 
 export type FieldColumn = {
@@ -14,20 +14,45 @@ export type FieldColumn = {
 };
 
 /**
- * The hero, drawn from the measurement itself.
+ * The hero asset, drawn from the measurement itself.
  *
- * Every point on this canvas is one decision in the run. They begin scattered — which is what an
- * unaggregated pile of AI answers actually is — and settle into one column per brand, each column
- * exactly as tall as the decisions that brand won. The bar chart is not a picture of the data. It
- * is the data, one dot per decision, and the height of each column is a count you could stand there
- * and tally.
+ * Every point on this canvas is one decision in the run. They arrive as a drift of fine filaments —
+ * a week of answers with nothing done to them yet — and then sort, from the bottom up, into one
+ * column per brand, each column exactly as tall as the decisions that brand won. The chart is not a
+ * picture of the data. It is the data, one dot per decision, and every column is a count you could
+ * stand there and tally.
  *
- * That is also the argument the page is making, in the only form that does not require the reader
- * to take it on faith: noise on the left, a measurement on the right, and nothing added in between.
+ * Two states, both composed, and the argument lives in the distance between them: unsorted, the
+ * same 7,766 points are a texture you cannot count; sorted, they are a ranking you can read across
+ * the room. Nothing is added in between.
  *
- * Driven by scroll rather than a timer, so the reader controls the resolve and can hold it halfway.
- * Under `prefers-reduced-motion` it paints the settled state once and never animates.
+ * ### Why it settles on its own rather than on scroll
+ *
+ * It used to resolve under `scrollYProgress`, which sounds participatory and is not: the scroll
+ * range only opened once the figure had reached the top of the viewport, so the composed state
+ * existed only in the moment the chart was leaving the screen. Nobody ever saw the thing the whole
+ * component is for. It now plays once, on arrival, and its resting state is the sorted one — which
+ * is also the rule the rest of the site follows: motion eases out from a default that is already
+ * correct, never into it. Under `prefers-reduced-motion` it paints sorted and never moves.
+ *
+ * ### Why the geometry is solved rather than chosen
+ *
+ * Column width, dot pitch and the gaps between columns all fall out of two decisions — how much of
+ * the frame the columns should occupy, and how wide a gap reads as "separate object" — plus the
+ * requirement that the tallest column exactly fill the height. Everything else follows, so the
+ * figure composes itself identically at 390px and at 1920px instead of being tuned for one width.
+ * The solved gutter is published back to CSS as `--field-gap`, which is what puts each brand's name
+ * dead under its own column.
  */
+
+const TAU = Math.PI * 2;
+
+/** How long the sort takes, and how long the unsorted state is held first so it can be looked at. */
+const SETTLE_MS = 2400;
+const HOLD_MS = 620;
+/** The share of the timeline spent staggering, so columns stack from the floor up. */
+const STAGGER = 0.42;
+
 export function DecisionField({
   columns,
   className,
@@ -37,12 +62,8 @@ export function DecisionField({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  const axisRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
-
-  const { scrollYProgress } = useScroll({
-    target: hostRef,
-    offset: ["start start", "end start"],
-  });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -55,18 +76,20 @@ export function DecisionField({
     if (total === 0) return;
 
     // Typed arrays: at this point count, per-point objects would allocate megabytes and stutter
-    // the first scroll while the collector catches up.
-    const scatterX = new Float32Array(total);
-    const scatterY = new Float32Array(total);
+    // the first frames while the collector catches up.
+    const driftX = new Float32Array(total);
+    const driftY = new Float32Array(total);
     const settledX = new Float32Array(total);
     const settledY = new Float32Array(total);
-    const drift = new Float32Array(total);
-    const tint = new Uint8Array(total);
+    const scatterR = new Float32Array(total);
+    const phase = new Float32Array(total);
+    const delay = new Float32Array(total);
+    const strandOf = new Uint8Array(total);
 
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let dotRadius = 2;
+    let settledR = 1.4;
 
     // Deterministic, so the field is identical on every load and between server and client.
     let seed = 0x43484f53;
@@ -91,50 +114,129 @@ export function DecisionField({
 
       seed = 0x43484f53;
 
-      const columnCount = columns.length;
-      // Inset so the outer columns do not bleed off the canvas edge.
-      const inset = Math.max(12, width * 0.02);
-      const usable = width - inset * 2;
-      const gutter = Math.max(8, usable * 0.02);
-      const columnWidth = (usable - gutter * (columnCount - 1)) / columnCount;
-      const floor = height * 0.92;
-      const ceiling = height * 0.08;
+      /*
+       * The plot box. The floor is measured off the real axis rather than guessed at a percentage:
+       * the labels wrap to two lines on narrow screens, and a guessed percentage put the shortest
+       * columns underneath them.
+       */
+      const axisHeight = axisRef.current?.getBoundingClientRect().height ?? 30;
+      const ceiling = height * 0.04;
+      const floor = Math.max(ceiling + 40, height - axisHeight - height * 0.035);
       const available = floor - ceiling;
+
+      const columnCount = columns.length;
+      /*
+       * One decision, made once: a gap of about two fifths of a column. Below roughly a third the
+       * columns read as a single striped mass; above a half they stop reading as a set. Many
+       * columns need the tighter end simply to stay wider than the dots inside them.
+       */
+      const gutterRatio = columnCount > 8 ? 0.26 : 0.42;
+      const columnWidth = width / (columnCount + gutterRatio * (columnCount - 1));
+      const gutter = columnWidth * gutterRatio;
+
       const tallest = Math.max(...columns.map((column) => column.count));
 
       /*
-       * Solve the dot spacing so the tallest column exactly fills the height available.
+       * Solve the dot pitch so the tallest column exactly fills the height.
        *
-       * With a square packing at spacing `s`, a column holds (columnWidth / s) per row and
-       * (available / s) rows, so it holds columnWidth * available / s² points. Setting that equal
-       * to the largest count and solving for s makes the leading column reach the ceiling and
-       * every other column scale honestly beneath it. Picking a fixed dot size instead leaves the
-       * chart floating in the bottom third, which is what it did before.
+       * At pitch `p` a column holds `columnWidth / p` per row and `available / p` rows, so
+       * `columnWidth * available / p²` points. Set that equal to the largest count and the pitch
+       * falls out. Every other column then scales honestly beneath it, on the one vertical scale.
        */
       const solved = Math.sqrt((columnWidth * available) / Math.max(1, tallest));
-      const step = Math.min(9, Math.max(3, solved));
-      const dot = Math.min(3, Math.max(1.05, step / 2.25));
-      const perRow = Math.max(1, Math.floor(columnWidth / step));
-      const rowStep = Math.min(step, available / Math.max(1, Math.ceil(tallest / perRow)));
+      const pitch = Math.min(9, Math.max(3, solved));
+      const perRow = Math.max(1, Math.floor(columnWidth / pitch));
+      const rowCount = Math.max(1, Math.ceil(tallest / perRow));
+      // Distribute across the whole column rather than leaving the remainder as a ragged margin.
+      const colStep = columnWidth / perRow;
+      const rowStep = Math.min(pitch, available / rowCount);
+      settledR = Math.min(2.4, Math.max(0.85, Math.min(colStep, rowStep) * 0.3));
 
-      dotRadius = dot;
+      // Publish the solved gutter so the axis labels sit under their own columns. Identical
+      // geometry, stated once: an equal-fraction grid with this gap has the same cell centres.
+      host!.style.setProperty("--field-gap", `${gutter.toFixed(2)}px`);
+
+      /*
+       * The unsorted state: fine filaments, not a rectangle of noise.
+       *
+       * Uniform random points across a box are the one arrangement that carries no authorship at
+       * all — it is the default a canvas falls into, it reads as television static, and it says
+       * nothing about the data. These are drifting strands instead: each one a smooth path of two
+       * sine components, given its own amplitude, wavelength, phase and horizontal extent, so the
+       * set has ragged ends and crossings rather than four hard edges. One shared shallow bow runs
+       * through all of them, which is what makes the group read as one drawn object.
+       *
+       * Points are dealt to strands at random, so each brand's colour is dispersed through the
+       * whole drift. Unsorted, the run genuinely is unreadable — you cannot tell who is winning by
+       * looking, which is the honest depiction of an unaggregated pile of answers, and the reason
+       * the sorted state is worth anything.
+       */
+      const strandCount = Math.min(20, Math.max(8, Math.round(available / 28)));
+      const base = new Float32Array(strandCount);
+      const x0 = new Float32Array(strandCount);
+      const x1 = new Float32Array(strandCount);
+      const amp1 = new Float32Array(strandCount);
+      const amp2 = new Float32Array(strandCount);
+      const freq1 = new Float32Array(strandCount);
+      const freq2 = new Float32Array(strandCount);
+      const ph1 = new Float32Array(strandCount);
+      const ph2 = new Float32Array(strandCount);
+
+      for (let s = 0; s < strandCount; s += 1) {
+        const at = (s + 0.5) / strandCount;
+        base[s] = ceiling + available * at + (random() - 0.5) * (available / strandCount) * 0.7;
+        x0[s] = random() * width * 0.2;
+        x1[s] = width - random() * width * 0.2;
+        amp1[s] = available * (0.02 + random() * 0.06);
+        amp2[s] = available * (0.006 + random() * 0.024);
+        freq1[s] = 0.85 + random() * 1.45;
+        freq2[s] = 2.3 + random() * 2.9;
+        ph1[s] = random() * TAU;
+        ph2[s] = random() * TAU;
+      }
+
+      // Deal every point to a strand, then walk again so each strand's points are spread evenly
+      // along its own length instead of clumping the way independent draws would.
+      const population = new Int32Array(strandCount);
+      for (let i = 0; i < total; i += 1) {
+        const s = Math.min(strandCount - 1, Math.floor(random() * strandCount));
+        strandOf[i] = s;
+        population[s]! += 1;
+      }
+      const cursor = new Int32Array(strandCount);
 
       let index = 0;
       columns.forEach((column, columnIndex) => {
-        // Every column shares the one vertical scale solved for above, so heights compare directly.
-        const left = inset + columnIndex * (columnWidth + gutter);
+        const left = columnIndex * (columnWidth + gutter);
 
         for (let n = 0; n < column.count; n += 1) {
           const row = Math.floor(n / perRow);
           const slot = n % perRow;
           // Jitter inside the cell so the packing reads as a crowd, not a printed grid.
-          settledX[index] = left + slot * step + step / 2 + (random() - 0.5) * step * 0.35;
-          settledY[index] = floor - row * rowStep - rowStep / 2 + (random() - 0.5) * rowStep * 0.3;
+          settledX[index] = left + slot * colStep + colStep / 2 + (random() - 0.5) * colStep * 0.3;
+          settledY[index] =
+            floor - row * rowStep - rowStep / 2 + (random() - 0.5) * rowStep * 0.28;
 
-          scatterX[index] = random() * width;
-          scatterY[index] = ceiling + random() * (floor - ceiling);
-          drift[index] = random() * Math.PI * 2;
-          tint[index] = columnIndex;
+          const s = strandOf[index]!;
+          const k = cursor[s]!;
+          cursor[s] = k + 1;
+          const u = (k + 0.5 + (random() - 0.5) * 0.7) / Math.max(1, population[s]!);
+          const x = x0[s]! + (x1[s]! - x0[s]!) * u;
+          const bow = -available * 0.05 * Math.sin(Math.PI * (x / Math.max(1, width)));
+
+          driftX[index] = x;
+          driftY[index] =
+            base[s]! +
+            bow +
+            amp1[s]! * Math.sin(freq1[s]! * TAU * u + ph1[s]!) +
+            amp2[s]! * Math.sin(freq2[s]! * TAU * u + ph2[s]!) +
+            (random() - 0.5) * 3;
+          // Varied weight, the way a drawn line varies. It converges to one radius once sorted,
+          // because an even count needs an even dot.
+          scatterR[index] = 0.6 + random() * 1.2;
+          phase[index] = random() * TAU;
+          // Lower rows leave first, so the columns stack up from the floor rather than blinking on.
+          delay[index] = Math.min(1, row / rowCount) * STAGGER;
           index += 1;
         }
       });
@@ -143,35 +245,35 @@ export function DecisionField({
     function paint(progress: number, time: number) {
       context!.clearRect(0, 0, width, height);
 
-      // Ease the resolve so the last stretch settles rather than arriving linearly.
-      const t = progress <= 0 ? 0 : progress >= 1 ? 1 : 1 - Math.pow(1 - progress, 3);
-      const dot = dotRadius;
+      const t = progress <= 0 ? 0 : progress >= 1 ? 1 : progress;
+      const span = 1 - STAGGER;
 
-      let cursor = 0;
+      let base = 0;
       for (let columnIndex = 0; columnIndex < columns.length; columnIndex += 1) {
         const column = columns[columnIndex]!;
         context!.fillStyle = column.color;
+        context!.globalAlpha = Math.min(1, (column.mark ? 0.68 : 0.6) + 0.35 * t);
         context!.beginPath();
 
         for (let n = 0; n < column.count; n += 1) {
-          const i = cursor + n;
-          // Points travel at slightly different rates so the field resolves as a wave.
-          const lead = 1 + (tint[i]! % 3) * 0.12;
-          const local = Math.min(1, t * lead);
-          const breathe = Math.sin(time / 1400 + drift[i]!) * (1 - local) * 5;
+          const i = base + n;
+          const local = Math.min(1, Math.max(0, (t - delay[i]!) / span));
+          const e = local >= 1 ? 1 : 1 - Math.pow(1 - local, 3);
+          // The drift breathes while it is still a drift, and stops the moment it is a count.
+          const breathe = e >= 1 ? 0 : Math.sin(time / 1600 + phase[i]!) * (1 - e) * 4;
 
-          const x = scatterX[i]! + (settledX[i]! - scatterX[i]!) * local + breathe;
-          const y = scatterY[i]! + (settledY[i]! - scatterY[i]!) * local + breathe * 0.6;
+          const x = driftX[i]! + (settledX[i]! - driftX[i]!) * e + breathe;
+          const y = driftY[i]! + (settledY[i]! - driftY[i]!) * e + breathe * 0.5;
+          const r = scatterR[i]! + (settledR - scatterR[i]!) * e;
 
-          context!.moveTo(x, y);
-          context!.arc(x, y, dot, 0, Math.PI * 2);
+          context!.moveTo(x + r, y);
+          context!.arc(x, y, r, 0, TAU);
         }
 
-        context!.globalAlpha = 0.55 + 0.45 * t;
         context!.fill();
-        context!.globalAlpha = 1;
-        cursor += column.count;
+        base += column.count;
       }
+      context!.globalAlpha = 1;
     }
 
     layout();
@@ -189,28 +291,44 @@ export function DecisionField({
       return () => window.removeEventListener("resize", onResizeStatic);
     }
 
+    paint(0, 0);
+
     let frame = 0;
-    let running = true;
+    let started = 0;
+    let done = false;
+
     const loop = (time: number) => {
-      if (running) paint(scrollYProgress.get(), time);
+      if (started === 0) started = time;
+      const elapsed = time - started - HOLD_MS;
+      const progress = Math.min(1, Math.max(0, elapsed / SETTLE_MS));
+      paint(progress, time);
+      if (progress >= 1) {
+        done = true;
+        return;
+      }
       frame = requestAnimationFrame(loop);
     };
-    frame = requestAnimationFrame(loop);
 
-    // Stop drawing once the hero has left the viewport; there is nothing to see and it costs a
-    // frame budget the rest of the page would rather have.
+    // Wait for the figure to be on screen before spending the one gesture it gets. On the homepage
+    // that is immediate; anywhere below the fold it is the moment the reader arrives.
     const observer = new IntersectionObserver(
       ([entry]) => {
-        running = entry?.isIntersecting ?? false;
+        if (!entry?.isIntersecting || started !== 0 || frame !== 0) return;
+        frame = requestAnimationFrame(loop);
       },
-      { rootMargin: "120px" },
+      { rootMargin: "0px 0px -15% 0px" },
     );
     observer.observe(host);
 
     let resizeTimer = 0;
     const onResize = () => {
       window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(layout, 120);
+      resizeTimer = window.setTimeout(() => {
+        layout();
+        // A resize mid-sort would re-solve the geometry under the points; re-running the sort from
+        // where it stands is worse than simply finishing it.
+        if (done || started === 0) paint(done ? 1 : 0, 0);
+      }, 120);
     };
     window.addEventListener("resize", onResize);
 
@@ -220,7 +338,7 @@ export function DecisionField({
       window.removeEventListener("resize", onResize);
       window.clearTimeout(resizeTimer);
     };
-  }, [columns, reduced, scrollYProgress]);
+  }, [columns, reduced]);
 
   const total = columns.reduce((sum, column) => sum + column.count, 0);
   const tallest = Math.max(...columns.map((column) => column.count), 1);
@@ -233,7 +351,7 @@ export function DecisionField({
           <span
             key={column.id}
             data-mark={column.mark ? "true" : undefined}
-            style={{ "--h": `${(column.count / tallest) * 78}%` } as React.CSSProperties}
+            style={{ "--h": `${(column.count / tallest) * 100}%` } as React.CSSProperties}
           />
         ))}
       </div>
@@ -241,14 +359,15 @@ export function DecisionField({
         ref={canvasRef}
         className="field__canvas"
         role="img"
-        aria-label={`${total.toLocaleString("en-US")} decisions, one dot each, stacked into a column per brand: ${columns
+        aria-label={`${total.toLocaleString("en-US")} decisions, one dot each, sorted into a column per brand: ${columns
           .map((column) => `${column.label} ${column.count.toLocaleString("en-US")}`)
           .join(", ")}.`}
       />
-      <div className="field__axis" aria-hidden="true">
+      <div className="field__axis" aria-hidden="true" ref={axisRef}>
         {columns.map((column) => (
           <span key={column.id} data-mark={column.mark ? "true" : undefined}>
-            {column.label}
+            <span className="field__brand">{column.label}</span>
+            <span className="field__count">{column.count.toLocaleString("en-US")}</span>
           </span>
         ))}
       </div>
