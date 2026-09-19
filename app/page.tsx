@@ -35,20 +35,22 @@ import { articles } from "@/lib/research";
  * with the leading brand in the measurement mark. One colour, used for the one thing being
  * measured — the same rule the rest of the site follows.
  *
- * The ramp is spaced by perceptual lightness, not by hex value: five stops of roughly 6.5 L* each,
- * so rank three is as distinguishable from rank two as rank six is from rank five. Three of the
- * five are Apple's own greys (#a1a1a6 secondary, #8e8e93 quietest legible, #6e6e73 load-bearing);
- * the two between them are interpolated in the same neutral family.
+ * The ramp is spaced by perceptual lightness, not by hex value: five stops of roughly 5 L* each, so
+ * fifth place is as distinguishable from fourth as second is from third. It starts on Apple's own
+ * #a1a1a6 and descends through the same neutral family.
  *
- * The floor is set by legibility, not by taste. These are 1–3px dots, and `DecisionField` draws
- * them at 0.55 alpha until the scroll resolves the field, so the dimmest stop is chosen to clear
- * 3:1 on black at full strength (#5e5e63 is 3.2:1) rather than the 1.5:1 the old bottom stop had,
- * which disappeared entirely while the field was still scattered.
+ * The floor is set by legibility, not by taste, and legibility here is not the hex — it is the ink.
+ * A column of 1.5px dots on a 5px pitch only covers about half its own area, so a grey measured at
+ * 3:1 on paper reads far weaker than that as a column, and the old bottom stop (#5e5e63, 2.3:1)
+ * vanished outright at the two shortest columns. Every stop now clears 3:1 on black on its own
+ * before the coverage is taken into account, the bottom one at 3.2:1.
  *
  * The mark is the blue that stays legible on a dark ground, not the filled-control blue: at 4.5:1
  * the fill blue would sit below three of the greys and the leader would stop reading as the leader.
+ * It is the only chromatic thing in the figure, which is what keeps it first even where a lighter
+ * grey stands next to it.
  */
-const FIELD_RAMP = ["#a1a1a6", "#8e8e93", "#7f7f84", "#6e6e73", "#5e5e63"];
+const FIELD_RAMP = ["#a1a1a6", "#949499", "#86868b", "#78787d", "#6b6b70"];
 const FIELD_MARK = "#2997ff";
 
 export default function Home() {
@@ -116,7 +118,7 @@ export default function Home() {
               href: `/brands/${record.brand.slug}`,
             }))}
             label="Look up a brand"
-            hint={`${count(meta.validDecisionCount)} decisions · ${meta.platformCount} AI assistants · example data`}
+            hint={`Pick rate, 30-day change and platform split for every brand we measure`}
           />
         </div>
 
@@ -124,8 +126,8 @@ export default function Home() {
           <DecisionField columns={columns} />
           <figcaption className="field__caption">
             <b>Every dot is one decision.</b> All {count(meta.validDecisionCount)} from this week,
-            sorted into a column per brand. The columns are not a drawing of the result. They are the
-            decisions themselves, stacked up and counted.
+            sorted into a column per brand. Not a drawing of the result: the decisions themselves,
+            stacked up and counted. Example data.
           </figcaption>
         </figure>
       </section>

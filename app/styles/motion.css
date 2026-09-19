@@ -26,7 +26,7 @@
    -------------------------------------------------------------------------- */
 
 .hero--stage {
-  padding-block: clamp(var(--space-6), 6vh, var(--space-8)) var(--space-7);
+  padding-block: clamp(var(--space-5), 4.5vh, var(--space-7)) var(--space-7);
   align-items: center;
   text-align: center;
   gap: var(--space-5);
@@ -39,8 +39,12 @@
 }
 
 .hero--stage .hero__claim {
-  max-width: 48ch;
+  max-width: 54ch;
   margin-inline: auto;
+  /* Down a step from the editorial default. Three lines of 24px under an 88px headline is a second
+     headline; this is a caption to the question above it and should read like one. */
+  font-size: var(--step-1);
+  line-height: 1.4;
   color: var(--fg-muted);
 }
 
@@ -60,9 +64,13 @@
   gap: var(--space-4);
 }
 
-/* The caption reads as a caption: set against the figure, not centred under it like a title. */
+/*
+ * The caption reads as a caption: set against the figure, not centred under it like a title, and
+ * wide enough to hold two lines. The whole hero is budgeted to land the figure and its caption
+ * inside the first screen at 900px — a chart cut off by the fold is a chart nobody read.
+ */
 .field__caption {
-  max-width: 62ch;
+  max-width: 96ch;
   text-align: start;
   font-size: var(--step--1);
   line-height: 1.5;
@@ -82,12 +90,20 @@
    brand names end up dead under their own columns at every width.
    -------------------------------------------------------------------------- */
 
+/*
+ * `minmax(0, 1fr) auto` rather than a flex column, and the reason is the fallback.
+ *
+ * Once the canvas has laid out, the server-rendered bars are removed from the layout entirely — and
+ * a flex column with nothing but the axis left in it puts the axis at the top of the box with the
+ * chart drawn underneath its own labels. An explicit plot row holds the space open whether anything
+ * is in it or not.
+ */
 .field {
   position: relative;
   inline-size: 100%;
-  block-size: clamp(20rem, 42vh, 30rem);
-  display: flex;
-  flex-direction: column;
+  block-size: clamp(16rem, 34vh, 26rem);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 
 .field__canvas {
@@ -100,7 +116,7 @@
 /* Server-rendered columns, shown until the canvas takes over. This figure is the hero; leaving it
    blank until a script runs would be worse than a plain bar chart. */
 .field__fallback {
-  flex: 1;
+  grid-row: 1;
   min-block-size: 0;
   display: grid;
   grid-auto-flow: column;
@@ -131,6 +147,7 @@
 /* Column labels on the same grid the points pack into, carrying the count the column is made of.
    A stack of dots you cannot put a number to is decoration; with the number it is a reading. */
 .field__axis {
+  grid-row: 2;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -213,7 +230,12 @@
   inset-inline-start: 0;
   inline-size: var(--v);
   background: var(--bg-sunken);
-  border-radius: var(--radius-pill);
+  /* Square where it meets zero, rounded where it stops. A bar anchored to an axis that curves away
+     from that axis is drawing a value it does not have. */
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-start-end-radius: var(--radius-pill);
+  border-end-end-radius: var(--radius-pill);
   z-index: -1;
 }
 
@@ -231,14 +253,9 @@
   background: color-mix(in oklch, var(--mark) 35%, transparent);
 }
 
-.scene__row[data-unmeasured="true"] .scene__bar {
-  background: repeating-linear-gradient(
-    -45deg,
-    transparent,
-    transparent 5px,
-    var(--hairline) 5px,
-    var(--hairline) 6px
-  );
+/* No bar, and a rule that reads as a field left blank rather than a row that happens to be empty. */
+.scene__row[data-unmeasured="true"] {
+  border-block-end-style: dashed;
 }
 
 .scene__name {
@@ -318,8 +335,10 @@
 }
 
 @media (max-width: 34rem) {
+  /* Taller on a phone than the desktop ratio would give it: the columns are a sixth of the width
+     here, so height is the only thing left that keeps the dots apart. */
   .field {
-    block-size: clamp(15rem, 32vh, 20rem);
+    block-size: clamp(15rem, 33vh, 21rem);
   }
 
   /* Six brand names across 390px cannot all be read, so the axis drops to the counts and the marked

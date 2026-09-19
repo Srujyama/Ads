@@ -11,9 +11,13 @@
    Components never touch a ramp stop. They use the semantic layer only, which is what lets a
    [data-surface] attribute re-point the whole system without any component knowing where it is.
 
-   Contrast is verified, not assumed. The one constraint to remember: --fg-subtle is 4.65:1 on
-   --bg-raised and 5.15:1 on the page, but only 4.26:1 on --bg-hover — so it must never be the
-   colour of text sitting on a hovered surface.
+   Contrast is verified, not assumed, and these figures were re-measured against the values this
+   file actually ships rather than against the ones the line above names: --grey-142 is #8e8e93,
+   not the #86868b the old note was computed from. --fg-subtle measures 6.44:1 on the page, 5.55:1
+   on --bg-alt, 5.16:1 on --bg-raised, and 4.27:1 on --bg-hover. The last of those is under the
+   4.5:1 floor, so --fg-subtle must never be the colour of text sitting on a hovered surface. It is
+   the worst pairing on the site, and the light source added to the page ground in base.css does
+   not change it: on the brightest pixel that glow produces, --fg-subtle is still 5.79:1.
    ============================================================================= */
 
 :root {

@@ -23,7 +23,7 @@ export type FieldColumn = {
  * stand there and tally.
  *
  * Two states, both composed, and the argument lives in the distance between them: unsorted, the
- * same 7,766 points are a texture you cannot count; sorted, they are a ranking you can read across
+ * points are a texture nobody can count; sorted, the same points are a ranking you can read across
  * the room. Nothing is added in between.
  *
  * ### Why it settles on its own rather than on scroll
@@ -49,7 +49,7 @@ const TAU = Math.PI * 2;
 
 /** How long the sort takes, and how long the unsorted state is held first so it can be looked at. */
 const SETTLE_MS = 2400;
-const HOLD_MS = 620;
+const HOLD_MS = 820;
 /** The share of the timeline spent staggering, so columns stack from the floor up. */
 const STAGGER = 0.42;
 
@@ -81,7 +81,7 @@ export function DecisionField({
     const driftY = new Float32Array(total);
     const settledX = new Float32Array(total);
     const settledY = new Float32Array(total);
-    const scatterR = new Float32Array(total);
+    const driftR = new Float32Array(total);
     const phase = new Float32Array(total);
     const delay = new Float32Array(total);
     const strandOf = new Uint8Array(total);
@@ -144,13 +144,32 @@ export function DecisionField({
        * falls out. Every other column then scales honestly beneath it, on the one vertical scale.
        */
       const solved = Math.sqrt((columnWidth * available) / Math.max(1, tallest));
-      const pitch = Math.min(9, Math.max(3, solved));
+      /*
+       * The floor here used to be 3px, and on a phone that was the whole figure.
+       *
+       * At 390px the solved pitch is about 2.3. Forcing it to 3 cut the dots per row from eighteen
+       * to fourteen, which needed a third more rows, which squeezed the row step to 1.8 — narrower
+       * than the dots — and every column came out as a set of solid vertical stripes. One dot per
+       * decision was still true and completely invisible. Two pixels is the real floor: below that
+       * a dot and its gap cannot both survive a device pixel even at 2x.
+       */
+      const pitch = Math.min(9, Math.max(2, solved));
       const perRow = Math.max(1, Math.floor(columnWidth / pitch));
       const rowCount = Math.max(1, Math.ceil(tallest / perRow));
       // Distribute across the whole column rather than leaving the remainder as a ragged margin.
       const colStep = columnWidth / perRow;
       const rowStep = Math.min(pitch, available / rowCount);
-      settledR = Math.min(2.4, Math.max(0.85, Math.min(colStep, rowStep) * 0.3));
+      /*
+       * Ink, not hex, is what decides whether the grey columns are legible.
+       *
+       * A column of dots reads at roughly `π r² / (colStep · rowStep)` of its own colour — at a
+       * radius of three tenths of the pitch that is a quarter, which took a grey with 6:1 contrast
+       * down to something you had to hunt for while the marked column sailed through on chroma. At
+       * 0.36 the coverage is nearer a half and the ranking reads across the room. The fraction is
+       * what guarantees the dots never touch; the floor is a hard minimum for a visible mark, and
+       * it has to stay under half the tightest pitch this can solve to or the packing welds shut.
+       */
+      settledR = Math.min(2.6, Math.max(0.55, Math.min(colStep, rowStep) * 0.36));
 
       // Publish the solved gutter so the axis labels sit under their own columns. Identical
       // geometry, stated once: an equal-fraction grid with this gap has the same cell centres.
@@ -171,7 +190,7 @@ export function DecisionField({
        * looking, which is the honest depiction of an unaggregated pile of answers, and the reason
        * the sorted state is worth anything.
        */
-      const strandCount = Math.min(20, Math.max(8, Math.round(available / 28)));
+      const strandCount = Math.min(18, Math.max(8, Math.round(available / 26)));
       const base = new Float32Array(strandCount);
       const x0 = new Float32Array(strandCount);
       const x1 = new Float32Array(strandCount);
@@ -181,6 +200,7 @@ export function DecisionField({
       const freq2 = new Float32Array(strandCount);
       const ph1 = new Float32Array(strandCount);
       const ph2 = new Float32Array(strandCount);
+      const tilt = new Float32Array(strandCount);
 
       for (let s = 0; s < strandCount; s += 1) {
         const at = (s + 0.5) / strandCount;
@@ -193,17 +213,41 @@ export function DecisionField({
         freq2[s] = 2.3 + random() * 2.9;
         ph1[s] = random() * TAU;
         ph2[s] = random() * TAU;
+        /* Its own slope, so the set fans and crosses instead of reading as ruled lines — but only
+           about half the spacing between neighbours. Past that the strands pile into each other in
+           the middle and the drawing goes from quiet to crowded. */
+        tilt[s] = (random() - 0.5) * (available / strandCount) * 1.1;
       }
 
-      // Deal every point to a strand, then walk again so each strand's points are spread evenly
-      // along its own length instead of clumping the way independent draws would.
+      /*
+       * Deal every point a strand and a position along it, over a shuffled order.
+       *
+       * The shuffle is the whole trick. Points are generated in column order, so handing out
+       * positions along each strand in that order laid the leading brand's dots across the
+       * left third of every filament: the drift came out blue on the left and grey on the right,
+       * which is a ranking — the one thing this state is supposed to be unable to show. Dealt over
+       * a permutation, each brand's colour is spread through the whole drawing and the unsorted
+       * state is honestly unreadable. Stratifying the position rather than drawing it at random is
+       * what keeps the filaments evenly beaded instead of clumped.
+       */
+      const order = new Int32Array(total);
+      for (let i = 0; i < total; i += 1) order[i] = i;
+      for (let i = total - 1; i > 0; i -= 1) {
+        const j = Math.floor(random() * (i + 1));
+        const swap = order[i]!;
+        order[i] = order[j]!;
+        order[j] = swap;
+      }
+
       const population = new Int32Array(strandCount);
-      for (let i = 0; i < total; i += 1) {
+      const slotOf = new Int32Array(total);
+      for (let k = 0; k < total; k += 1) {
+        const i = order[k]!;
         const s = Math.min(strandCount - 1, Math.floor(random() * strandCount));
         strandOf[i] = s;
+        slotOf[i] = population[s]!;
         population[s]! += 1;
       }
-      const cursor = new Int32Array(strandCount);
 
       let index = 0;
       columns.forEach((column, columnIndex) => {
@@ -213,14 +257,12 @@ export function DecisionField({
           const row = Math.floor(n / perRow);
           const slot = n % perRow;
           // Jitter inside the cell so the packing reads as a crowd, not a printed grid.
-          settledX[index] = left + slot * colStep + colStep / 2 + (random() - 0.5) * colStep * 0.3;
+          settledX[index] = left + slot * colStep + colStep / 2 + (random() - 0.5) * colStep * 0.34;
           settledY[index] =
-            floor - row * rowStep - rowStep / 2 + (random() - 0.5) * rowStep * 0.28;
+            floor - row * rowStep - rowStep / 2 + (random() - 0.5) * rowStep * 0.32;
 
           const s = strandOf[index]!;
-          const k = cursor[s]!;
-          cursor[s] = k + 1;
-          const u = (k + 0.5 + (random() - 0.5) * 0.7) / Math.max(1, population[s]!);
+          const u = (slotOf[index]! + 0.5 + (random() - 0.5) * 0.7) / Math.max(1, population[s]!);
           const x = x0[s]! + (x1[s]! - x0[s]!) * u;
           const bow = -available * 0.05 * Math.sin(Math.PI * (x / Math.max(1, width)));
 
@@ -228,12 +270,13 @@ export function DecisionField({
           driftY[index] =
             base[s]! +
             bow +
+            tilt[s]! * (u - 0.5) +
             amp1[s]! * Math.sin(freq1[s]! * TAU * u + ph1[s]!) +
             amp2[s]! * Math.sin(freq2[s]! * TAU * u + ph2[s]!) +
             (random() - 0.5) * 3;
           // Varied weight, the way a drawn line varies. It converges to one radius once sorted,
           // because an even count needs an even dot.
-          scatterR[index] = 0.6 + random() * 1.2;
+          driftR[index] = 0.6 + random() * 1.2;
           phase[index] = random() * TAU;
           // Lower rows leave first, so the columns stack up from the floor rather than blinking on.
           delay[index] = Math.min(1, row / rowCount) * STAGGER;
@@ -264,7 +307,7 @@ export function DecisionField({
 
           const x = driftX[i]! + (settledX[i]! - driftX[i]!) * e + breathe;
           const y = driftY[i]! + (settledY[i]! - driftY[i]!) * e + breathe * 0.5;
-          const r = scatterR[i]! + (settledR - scatterR[i]!) * e;
+          const r = driftR[i]! + (settledR - driftR[i]!) * e;
 
           context!.moveTo(x + r, y);
           context!.arc(x, y, r, 0, TAU);

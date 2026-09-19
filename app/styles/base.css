@@ -11,11 +11,40 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  /* Stated on the root, not just on body, for one specific reason: while the root's background is
+     transparent the browser propagates BODY's background to the canvas and positions it against
+     the root's box, which would put the glow below wherever it is authored. With the root painted,
+     body's background stays on body's own box and the gradient lands where it is written. */
+  background-color: var(--bg);
 }
 
+/*
+ * The ground.
+ *
+ * One soft radial, from the interface blue at very low alpha, sitting above the top of the page —
+ * the token and the reasoning are in tokens.css under --glow. It is a background layer on the
+ * body, so it costs one paint, it scrolls with the document, and there is exactly one of it: no
+ * per-section gradient, no backdrop-filter, no glass.
+ *
+ * Contrast, measured off the rendered page rather than reasoned about — the page was screenshot
+ * with every glyph set to transparent, so the numbers below are the composited ground itself. The
+ * brightest pixel the glow produces anywhere is #05121e, at the very top edge; it is down to
+ * #030c15 by 120px and gone by roughly 500px. The quietest text token the site sets on the open
+ * ground is --fg-subtle (#8e8e93), and on that brightest pixel it measures 5.79:1, against 6.44:1
+ * on plain black. --fg-muted is 7.34:1 there and --fg is 17.3:1. The floor is 4.5:1, so the glow
+ * costs 0.65 of a ratio point at its very worst and clears the floor by 1.29.
+ *
+ * The site's actual worst pairing is untouched by any of this because it is not on the open ground
+ * at all: --fg-subtle on --bg-hover, 4.27:1 — already under the floor, which is exactly why
+ * tokens.css says that pairing must never be the colour of text.
+ */
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--glow);
+  background-repeat: no-repeat;
+  background-position: 50% 0;
+  background-size: 100% var(--glow-size);
   color: var(--fg);
   font-family: var(--font-sans);
   font-size: var(--step-0);
@@ -206,10 +235,17 @@ table,
  * consecutive sections. A percentage resolves against the containing block, which is the only
  * width either of them should be measuring.
  */
+/*
+ * `background: var(--band-bg)`, not `var(--bg)`. A default band's --bg is the same black as the
+ * page, so painting it was always a no-op — until the page grew a light source, at which point it
+ * became a black rectangle drawn on top of it. --band-bg is transparent at :root and re-pointed to
+ * --bg inside every [data-surface] block, so the bands that exist to *be* a different surface
+ * still paint and the ones that exist only to hold rhythm no longer cover the ground.
+ */
 .band {
   padding-block: var(--space-9);
   padding-inline: max(var(--gutter), calc((100% - var(--frame)) / 2));
-  background: var(--bg);
+  background: var(--band-bg);
   color: var(--fg);
 }
 
@@ -291,11 +327,29 @@ table,
  * the heading is the thing to rewrite. The ban is recorded in docs/18-anti-slop.md.
  */
 
+/*
+ * Four display levels. The weight steps DOWN as the size steps up, which is the opposite of what a
+ * single shared `font-weight: 600` was doing and is the thing that separates Isomorphic's headline
+ * from a landing-page headline: a large line set at 500 reads as expensive, and the same line at
+ * 610 reads as loud. On a dark ground it matters more, because light-on-dark optically fattens
+ * every stroke — 500 white on black already looks like 530 black on white.
+ *
+ *   display-1   64px / 500   one per page
+ *   display-2   48px / 540   an interior page's h1, and the closing line
+ *   display-3   38px / 570   section heads
+ *   display-4   30px / 600   sub-heads inside a section
+ *
+ * Both axes move at every step, so two adjacent levels cannot be confused: 26% of size and 30
+ * units of weight between each pair. Every one of those weights is a real instance — app/fonts.ts
+ * loads Instrument Sans as a variable face declaring `400 700`, verified in the browser by
+ * measuring the same string at 450/500/550/610 and getting four different widths. Nothing here
+ * asks for a weight outside that range, which matters because `font-synthesis-weight: none` on
+ * `body` means an out-of-range weight would clamp rather than be faked.
+ */
 .display-1,
 .display-2,
 .display-3,
 .display-4 {
-  font-weight: 600;
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-display);
   text-wrap: balance;
@@ -303,22 +357,27 @@ table,
 
 .display-1 {
   font-size: var(--step-6);
-  line-height: 1;
+  font-weight: 500;
+  /* Near 1, but not 1: at 64px a second line of this face with a serif italic in it has nowhere to
+     put its descenders, and the hero's mask in motion.css is padded to the glyph, not the line. */
+  line-height: 1.04;
   letter-spacing: var(--tracking-hero);
-  font-weight: 610;
 }
 
 .display-2 {
   font-size: var(--step-5);
+  font-weight: 540;
 }
 
 .display-3 {
   font-size: var(--step-4);
+  font-weight: 570;
 }
 
 .display-4 {
   font-size: var(--step-3);
-  line-height: 1.12;
+  font-weight: 600;
+  line-height: 1.15;
   letter-spacing: var(--tracking-tight);
 }
 
@@ -333,14 +392,28 @@ table,
   font-style: italic;
 }
 
+/*
+ * A deck: the one or two larger lines under a heading. It takes the shorter measure, because it is
+ * read in a glance rather than read through — at --step-1 the running measure would be a 900px
+ * line. Setting --measure on the element rather than declaring a second max-width is what makes
+ * `.lead.measure`, which is how most call sites write it, resolve to one answer regardless of
+ * which of the two rules the cascade happens to reach last.
+ */
 .lead {
+  --measure: var(--measure-deck);
+  max-width: var(--measure);
   font-size: var(--step-1);
   line-height: 1.45;
   letter-spacing: var(--tracking-tight);
   text-wrap: pretty;
 }
 
+/* Secondary prose. It takes the running measure like any other prose: measured on the live page,
+   a `.body` paragraph inside a full-width callout was setting 111 characters to the line, which is
+   roughly half again the point where the eye stops finding the start of the next one. A max-width
+   only ever caps, so the many `.body` uses inside cards, cells and panels are untouched. */
 .body {
+  max-width: var(--measure);
   color: var(--fg-muted);
   text-wrap: pretty;
 }
@@ -358,17 +431,19 @@ table,
   font-variant-ligatures: none;
 }
 
-/* Serif numerals. Every headline figure uses this. */
+/* Serif numerals. Every headline figure uses this. -0.03em rather than the -0.04em it carried
+   before: that was the craft floor's absolute tracking floor, chosen when the largest of these was
+   set at --step-6 and --step-6 was 112px. At 64px it closes the counters of a serif 0 and 8. */
 .figure {
   font-family: var(--font-serif);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   line-height: 1;
 }
 
 .prose {
-  max-width: 38rem;
+  max-width: var(--measure);
   color: var(--fg-muted);
 }
 
@@ -403,8 +478,13 @@ table,
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * The reading column, in characters rather than in pixels. 34rem was 48 characters of --step-0
+ * body and 63 characters of --step--1 note — one declaration producing two different measures
+ * depending on what was inside it, and the wrong one in both cases. See tokens.css: --measure.
+ */
 .measure {
-  max-width: 34rem;
+  max-width: var(--measure);
 }
 
 /* -----------------------------------------------------------------------------
@@ -561,9 +641,9 @@ table,
    Utilities
    -------------------------------------------------------------------------- */
 
-/* Off-canvas until focused. Every public page puts a signal bar, a wordmark, a five-item nav with
-   two mega-menus and two masthead actions ahead of the h1, which a keyboard user would otherwise
-   tab through on every navigation. */
+/* Off-canvas until focused. Every public page puts a wordmark, a five-item nav with two
+   mega-menus and two masthead actions ahead of the h1, which a keyboard user would otherwise tab
+   through on every navigation. */
 .skip {
   position: absolute;
   inset-inline-start: var(--space-4);

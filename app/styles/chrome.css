@@ -12,6 +12,21 @@
    -------------------------------------------------------------------------- */
 
 /*
+ * An `html` rule in the chrome sheet because the masthead is the only reason it exists: an in-page
+ * anchor lands at the target's own top edge, and the top of the viewport is where the header is
+ * parked, so `/methodology#limitations` used to arrive with its heading behind the bar.
+ *
+ * This was being done in JavaScript. `MotionProvider` intercepted every `a[href^="#"]` and handed
+ * it to Lenis with `offset: -80` — a hard-coded number that matched neither the old chrome height
+ * nor the new one. The native property takes the token, so it stays correct if the bar's height
+ * ever changes, costs nothing, and works with the `scroll-behavior: smooth` that `base.css`
+ * already declares. The extra inset is the gap the bar keeps below itself everywhere else.
+ */
+html {
+  scroll-padding-block-start: calc(var(--masthead-h) + var(--space-4));
+}
+
+/*
  * What sticks is this wrapper; what you see is the bar inside it.
  *
  * A full-bleed bar with a hairline under it is what every framework ships by default, and it reads
@@ -164,16 +179,27 @@
     visibility var(--dur-hover);
 }
 
-/* The gap the panel just opened up is dead ground the pointer has to cross, and crossing it would
-   leave `.nav__item` and close the thing being reached for. This is the bridge: invisible, only
-   present while the panel is (a hidden panel takes its pseudo-element with it), and it keeps the
-   hover unbroken between the link and the menu. */
+/*
+ * The bridge. The gap the panel just opened up is dead ground, and the pointer crossing it is not
+ * a cosmetic flicker — it is a deadlock.
+ *
+ * A closed panel is `visibility: hidden`, and a hidden element is not hit-testable. So the instant
+ * the pointer leaves `.nav__item` the panel stops being something the pointer can land on, and it
+ * can never be re-entered: it closes while you are reaching for it. That is true of any gap here,
+ * measured at 1px resolution — the panel holds hover only once you are already inside it.
+ *
+ * This pseudo-element spans the gap and is deliberately longer than the gap at both ends: it
+ * starts inside the nav item and finishes well inside the panel, so at no point on the way down is
+ * the pointer over neither. Sharing an edge is not enough — a seam one pixel wide is enough to
+ * drop the hover, which is what the first version of this did. It is invisible, it exists only
+ * while the panel does, and it is why the gap above is safe to have at all.
+ */
 .nav__panel::before {
   content: "";
   position: absolute;
   inset-inline: 0;
-  inset-block-end: 100%;
-  block-size: var(--space-2);
+  inset-block-start: calc((var(--space-2) + var(--space-1)) * -1);
+  block-size: var(--space-6);
 }
 
 .nav__item:hover .nav__panel,

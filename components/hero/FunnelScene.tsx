@@ -56,11 +56,17 @@ export function FunnelScene({
                 data-mark={stage.id === "chosen" || undefined}
                 data-unmeasured={stage.value === null ? "true" : undefined}
               >
-                <div
-                  className="scene__bar"
-                  style={{ "--v": `${(stage.value ?? 1) * 100}%` } as React.CSSProperties}
-                  aria-hidden="true"
-                />
+                {/* The unmeasured stage draws nothing. It used to draw a hatched bar at full
+                    width, which sat directly under a 17.3% one and read as the largest reading in
+                    the figure — the exact opposite of "we have no reading here". An empty track
+                    under a row that says so is the honest picture. */}
+                {stage.value !== null && (
+                  <div
+                    className="scene__bar"
+                    style={{ "--v": `${stage.value * 100}%` } as React.CSSProperties}
+                    aria-hidden="true"
+                  />
+                )}
                 <div className="scene__label">
                   <span className="scene__name">{stage.label}</span>
                   <span className="scene__note">{stage.note}</span>
