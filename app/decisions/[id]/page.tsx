@@ -8,7 +8,6 @@ import {
   MetricCell,
   PageShell,
   PlatformChip,
-  ProvenanceStamp,
   ReasonCodeTag,
   SectionHead,
 } from "@/components";
@@ -154,7 +153,6 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
                 wording {evaluation.variant} · run {evaluation.repeat}
               </span>
             </div>
-            <ProvenanceStamp />
           </Stack>
         </Split>
       </Band>
@@ -649,7 +647,6 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
       </Band>
 
       <Band pad="tight" gap={4}>
-        <ProvenanceStamp variant="block" />
         <p className="body body--note">
           {PRODUCT_NAMING_NOTE} This test shows the format we mean to publish. It does not report
           anything {platform.name} actually answered.

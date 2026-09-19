@@ -10,14 +10,12 @@ import {
   MetricCell,
   PageShell,
   PlatformSplit,
-  ProvenanceStamp,
   ReasonProfile,
   SectionHead,
   ShareBar,
 } from "@/components";
 import { Band, Grid, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
-import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, intervalNote, pct } from "@/lib/format";
 import {
   buildFunnel,
@@ -112,7 +110,6 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
               ±{(record.choice.interval.halfWidth * 100).toFixed(1)} points ·{" "}
               {count(record.choice.count)} decisions won
             </span>
-            <ProvenanceStamp />
           </Stack>
         </Split>
       </Band>
@@ -161,7 +158,6 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             caption={{
               n: record.ownEffectiveN,
               interval: `${intervalNote(record.choice.interval.halfWidth)} on the picked stage; the other two are straight counts over the same tests`,
-              method: meta.version,
             }}
           >
             <FunnelRail stages={buildFunnel(record)} brandName={record.brand.name} />
@@ -172,8 +168,6 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             caption={{
               n: record.effectiveN,
               interval: "margin of error shown as the band",
-              method: meta.version,
-              extra: ["we mark every change to the method; we never quietly rewrite the line"],
             }}
           >
             <IntervalSeries
@@ -213,8 +207,6 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             aside={<span className="flag flag--mark">wins</span>}
             caption={{
               interval: "margin of error drawn on each bar",
-              method: meta.version,
-              extra: ["each scenario uses only part of the data, so these margins are wider than the headline one"],
             }}
           >
             <ShareBar
@@ -236,8 +228,6 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             aside={<span className="flag">loses</span>}
             caption={{
               interval: "margin of error drawn on each bar",
-              method: meta.version,
-              extra: ["scaled to the chart above, so the two compare directly"],
             }}
           >
             <ShareBar
@@ -269,7 +259,6 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             caption={{
               n: record.ownEffectiveN,
               interval: "no margin of error: this is a breakdown of the reasons given, not an estimated rate",
-              method: meta.version,
             }}
           >
             <ReasonProfile wins={record.winReasons} losses={record.lossReasons} />
@@ -280,8 +269,6 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             caption={{
               n: record.substitution.lostCount,
               interval: "no margin of error: this is a breakdown of the decisions this brand lost, not an estimated rate",
-              method: meta.version,
-              extra: ["only decisions where this brand made the shortlist"],
             }}
           >
             <ShareBar
@@ -352,10 +339,9 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
       </Band>
 
       <Band pad="tight" gap={4}>
-        <ProvenanceStamp variant="block" />
         <p className="body body--note">
-          {PRODUCT_NAMING_NOTE} This page shows what a real brand page would look like. It does not
-          report how {record.brand.name} actually performs.
+          This page shows what a real brand page would look like. It does not report how{" "}
+          {record.brand.name} actually performs.
         </p>
       </Band>
     </PageShell>

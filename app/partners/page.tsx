@@ -4,7 +4,6 @@ import {
   Callout,
   MetricCell,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
 } from "@/components";
 import { Band, Grid, Stack } from "@/components/layout";
@@ -267,7 +266,6 @@ export default function PartnersPage() {
               </Link>
             </Stack>
             <Stack>
-              <ProvenanceStamp variant="block" />
               <p className="mono mono--quiet">
                 {count(meta.evaluationCount)} questions a week · {count(studyEvaluations)} across{" "}
                 {WEEKS} weeks at today’s size · sample size {count(meta.effectiveN)}
@@ -550,7 +548,6 @@ export default function PartnersPage() {
             partner number is a placeholder: nobody has shared any sales data with us, and the
             sales-comparison page ships empty until a partner connects.
           </p>
-          <ProvenanceStamp variant="block" />
         </Stack>
       </Band>
     </PageShell>

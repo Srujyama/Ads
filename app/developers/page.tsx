@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Callout, PageShell, ProvenanceStamp, SectionHead } from "@/components";
+import { Callout, PageShell, SectionHead } from "@/components";
 import { Disclosure } from "@/components/editorial/Disclosure";
 import { Band, Grid, Stack } from "@/components/layout";
 import {
@@ -259,15 +259,14 @@ export default function Developers() {
               easier to lose than the uncertainty around a figure.
             </p>
             <Stack>
-              <ProvenanceStamp variant="block" />
-              <p className="mono mono--quiet">
-                {API_BASE} · method {meta.version} · run {meta.runId}
-              </p>
+              {/* The base URL, and nothing else. The version and the run id that used to follow
+                  it are in the footer of every page on the site. */}
+              <p className="mono mono--quiet">{API_BASE}</p>
             </Stack>
           </div>
         </Stack>
-        {/* The warning belongs in the same band as the provenance stamp: a stranger reading only
-            the first screen has to leave with it. */}
+        {/* The warning belongs in the first band: a stranger reading only the first screen has to
+            leave with it. */}
         <Callout label="Not licensed. This is a demonstration of the interface." tone="warn">
           Every figure this API serves is generated pilot data built to exercise the instrument,
           not observed brand performance. Do not publish it, quote it, or build on this URL: there
@@ -567,12 +566,19 @@ export default function Developers() {
         </p>
       </Band>
 
-      {/* --- Licensing --------------------------------------------------------- */}
-      <Band surface="mark" width="bleed" id="licensing">
+      {/* --- Licensing ---------------------------------------------------------
+
+        The closing statement of the page, and the one section on it that is commercial rather
+        than technical. It was a filled blue band, which announced a licence the section exists to
+        say does not exist; it is page content now, and the three panels keep their own step off
+        the ground so the section still reads as a block. The note under the deck counted the
+        corpus again and ended "all illustrative" — the footer carries that warning for every
+        page, and the panels below say it in full.
+      */}
+      <Band id="licensing">
         <SectionHead
           title={<>There is no licence yet</>}
           deck="CHOSEN Data is the layer that gets licensed once the benchmark has earned enough trust to be worth paying for. It has not. What exists today is the interface, built and served so the contract can be reviewed before there is anything real behind it."
-          note={`${count(meta.evaluationCount)} evaluations · ${count(meta.validDecisionCount)} valid decisions · all illustrative`}
         />
         <Grid as="cards" cols={3}>
           <div className="card">
@@ -610,9 +616,6 @@ export default function Developers() {
         </p>
       </Band>
 
-      <Band pad="tight">
-        <ProvenanceStamp variant="block" />
-      </Band>
     </PageShell>
   );
 }

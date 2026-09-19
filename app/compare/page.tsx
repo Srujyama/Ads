@@ -5,13 +5,11 @@ import {
   ChartFrame,
   MetricCell,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
   SubstitutionMatrix,
 } from "@/components";
 import { Band, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
-import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, pct, pts, signedPts } from "@/lib/format";
 import { getBenchmark, getHeadToHead, overlaps, pairSlug } from "@/lib/metrics";
 
@@ -83,7 +81,6 @@ export default function ComparePairsPage() {
             <span className="mono mono--quiet">
               of {pairs.length} · their margins of error overlap
             </span>
-            <ProvenanceStamp />
           </Stack>
         </Split>
       </Band>
@@ -134,8 +131,6 @@ export default function ComparePairsPage() {
             n: meta.effectiveN,
             interval:
               "margin of error on each brand’s pick rate; we only call a pair when the two do not overlap",
-            method: meta.version,
-            extra: ["the times-they-met column is a straight count of decisions, not an estimate"],
           }}
         >
           <table role="table" className="dt dt--roomy">
@@ -218,8 +213,6 @@ export default function ComparePairsPage() {
             n: meta.validDecisionCount,
             interval:
               "no margin of error: these are shares of the decisions each brand lost, with the counts in the last column",
-            method: meta.version,
-            extra: ["every cell opens that pair"],
           }}
         >
           <SubstitutionMatrix
@@ -229,14 +222,6 @@ export default function ComparePairsPage() {
         </ChartFrame>
       </Band>
 
-      {/* --- Provenance ------------------------------------------------------ */}
-      <Band pad="tight" gap={4}>
-        <ProvenanceStamp variant="block" />
-        <p className="body body--note">
-          {PRODUCT_NAMING_NOTE} These comparisons show what the public head-to-head page will look
-          like. They are example data and do not say how these brands actually do.
-        </p>
-      </Band>
     </PageShell>
   );
 }

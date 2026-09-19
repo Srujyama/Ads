@@ -8,6 +8,7 @@ import {
   PlatformSplit,
   ShareBar,
 } from "@/components";
+import { Stack } from "@/components/layout";
 import { PanelHead } from "@/components/dashboard/PanelHead";
 import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
 import { REASON_OWNER, count, intervalNote, pct } from "@/lib/format";
@@ -161,41 +162,44 @@ export default function DashboardOverview() {
         </section>
       </div>
 
-      {/* --- Next actions ----------------------------------------------------- */}
+      {/* --- Next actions -----------------------------------------------------
+          Rows, not cards. Three equal plates carrying a heading, a paragraph and an arrow each is
+          the card grid used as page structure, which is the shape this site does not use — and
+          Mercor's own navigation column, the closest published equivalent to this list, is
+          hairline-separated rows. A row also lets the sentence run to a readable measure instead
+          of being squeezed into a third of the column. */}
       <section className="panel panel--wide">
         <PanelHead title="What to do next" meta="each links to the evidence behind it" />
-        <div className="cards" style={{ "--cols": "3", background: "var(--hairline)" } as React.CSSProperties}>
-          <Link className="card" href="/dashboard/why" style={{ background: "var(--bg-raised)" }}>
-            <span className="card__title">Diagnose the {rival.brand.name} gap</span>
-            <span className="card__body">
+        <Stack className="term-rows">
+          <Link className="term-row" href="/dashboard/why">
+            <span className="term-row__title">Diagnose the {rival.brand.name} gap</span>
+            <span className="term-row__go">Why we lose →</span>
+            <span className="term-row__body">
               {rival.brand.name} takes {pct(topRival.share, 0)} of the decisions we lose from the
               shortlist. See which shopping scenarios, which AI assistants, and the reasons that
               decided them.
             </span>
-            <span className="card__foot">Why we lose →</span>
           </Link>
 
-          <Link className="card" href="/dashboard/intents" style={{ background: "var(--bg-raised)" }}>
-            <span className="card__title">
-              {weakest.cluster.name} is our weakest scenario
-            </span>
-            <span className="card__body">
+          <Link className="term-row" href="/dashboard/intents">
+            <span className="term-row__title">{weakest.cluster.name} is our weakest scenario</span>
+            <span className="term-row__go">Shopping scenarios →</span>
+            <span className="term-row__body">
               Rank {weakest.rank} at {pct(weakest.share, 0)}, against {pct(strongest.share, 0)} in{" "}
               {strongest.cluster.name}. The overall number hides both.
             </span>
-            <span className="card__foot">Shopping scenarios →</span>
           </Link>
 
-          <Link className="card" href="/dashboard/lab" style={{ background: "var(--bg-raised)" }}>
-            <span className="card__title">Test a hunch instead of arguing about it</span>
-            <span className="card__body">
+          <Link className="term-row" href="/dashboard/lab">
+            <span className="term-row__title">Test a hunch instead of arguing about it</span>
+            <span className="term-row__go">What if we changed something →</span>
+            <span className="term-row__body">
               Four tests, each decided before we looked. We re-ran everything with one thing
               changed: the brand name, the price, the documentation, availability. Every result
               carries its margin of error.
             </span>
-            <span className="card__foot">What if we changed something →</span>
           </Link>
-        </div>
+        </Stack>
       </section>
 
       <section className="panel panel--wide">
@@ -203,8 +207,6 @@ export default function DashboardOverview() {
           caption={{
             n: meta.effectiveN,
             interval: "every number on this screen carries its own margin of error",
-            method: meta.version,
-            extra: ["Demo · example data, not real brand performance"],
           }}
         >
           <p className="body body--note">

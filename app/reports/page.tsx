@@ -6,7 +6,6 @@ import {
   ChartFrame,
   MetricCell,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
 } from "@/components";
 import { Band, Grid, Stack } from "@/components/layout";
@@ -28,10 +27,6 @@ export default function ReportsArchive() {
   const current = reports[0]!;
   const prior = reports.slice(1);
 
-  // Archive-level ranges, derived rather than stated, so the caption on the index cannot drift
-  // from the editions it indexes.
-  const sampleLo = Math.min(...reports.map((report) => report.effectiveN));
-  const sampleHi = Math.max(...reports.map((report) => report.effectiveN));
   const floorLo = Math.min(...reports.map((report) => report.detectionFloor.lo));
   const floorHi = Math.max(...reports.map((report) => report.detectionFloor.hi));
   const leader = current.standings[0]!;
@@ -198,11 +193,6 @@ export default function ReportsArchive() {
           caption={{
             n: current.effectiveN,
             interval: `95% margins of error · smallest change each edition could spot: ±${pts(floorLo, 2)} to ±${pts(floorHi, 2)} points`,
-            method: cadence.methodVersions.join(" and "),
-            extra: [
-              `sample size ${count(sampleLo)}–${count(sampleHi)} across editions`,
-              "one cycle really measured; the earlier editions are rebuilt from its history",
-            ],
           }}
         >
           <table role="table" className="dt">
@@ -298,9 +288,6 @@ export default function ReportsArchive() {
         </Callout>
       </Band>
 
-      <Band pad="tight">
-        <ProvenanceStamp variant="block" />
-      </Band>
     </PageShell>
   );
 }

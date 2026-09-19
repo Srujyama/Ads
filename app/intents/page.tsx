@@ -7,12 +7,10 @@ import {
   IntentGrid,
   MetricCell,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
 } from "@/components";
 import { Band, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
-import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, pct, pts } from "@/lib/format";
 import { getBenchmark, overlaps } from "@/lib/metrics";
 
@@ -96,7 +94,6 @@ export default function IntentsPage() {
               {widest.best.cluster.name} and {pct(widest.worst.share)} of the time in{" "}
               {widest.worst.cluster.name}
             </span>
-            <ProvenanceStamp />
           </Stack>
         </Split>
       </Band>
@@ -146,12 +143,6 @@ export default function IntentsPage() {
             caption={{
               n: meta.effectiveN,
               interval: "margin of error worked out for each cell on its own",
-              method: meta.version,
-              extra: [
-                `${clusters.length} shopping scenarios × ${brands.length} brands`,
-                "columns in overall rank order",
-                "every cell prints its number; the shading only repeats it",
-              ],
             }}
           >
             <IntentGrid clusters={clusters} brands={brands.map((record) => record.brand)} />
@@ -197,7 +188,7 @@ export default function IntentsPage() {
               </tr>
             </thead>
             <tbody>
-              {clusters.map((record, index) => {
+              {clusters.map((record) => {
                 const first = record.shares[0]!;
                 const second = record.shares[1]!;
                 const overall = brands.find((entry) => entry.brand.id === first.brand.id)!;
@@ -205,8 +196,11 @@ export default function IntentsPage() {
                 return (
                   <tr key={record.cluster.id}>
                     <td>
+                      {/* No rank here. The other tables on the site number a row because the
+                          table is sorted by the figure beside it; these situations come out of
+                          the corpus in declaration order, so 01–12 was a counter dressed as a
+                          standing. The weight column is the ordering that means something. */}
                       <Link className="dt__link" href={`/intents/${record.cluster.slug}`}>
-                        <span className="dt__rank">{String(index + 1).padStart(2, "0")}</span>
                         <strong>{record.cluster.name}</strong>
                       </Link>
                       <span className="dt__sub">{record.cluster.summary}</span>
@@ -263,11 +257,9 @@ export default function IntentsPage() {
         column it qualifies rather than two screens below it.
       */}
       <Band pad="tight" gap={4}>
-        <ProvenanceStamp variant="block" />
         <p className="body body--note">
-          {PRODUCT_NAMING_NOTE} How we define each situation, how many questions it holds and what
-          it weighs are all part of the published method. The numbers on this page are example data,
-          made up to show how this works, not real brand performance.
+          How we define each situation, how many questions it holds and what it weighs are all
+          part of the published method, fixed with the version rather than tuned per run.
         </p>
       </Band>
     </PageShell>

@@ -44,8 +44,6 @@ export default function DashboardCompetitors() {
             n: meta.effectiveN,
             interval:
               "no margin of error: this splits up each brand’s losses, it is not a rate we estimated",
-            method: meta.version,
-            extra: ["only decisions where the losing brand made the shortlist"],
           }}
         >
           <SubstitutionMatrix

@@ -69,7 +69,6 @@ export default function DashboardLab() {
               caption={{
                 n: meta.effectiveN,
                 interval: "margin of error on the difference, same scenarios in both runs",
-                method: meta.version,
               }}
             >
               <ShareBar

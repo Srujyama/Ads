@@ -7,12 +7,10 @@ import {
   ChartFrame,
   PageShell,
   PlatformChip,
-  ProvenanceStamp,
   SectionHead,
   ShareBar,
 } from "@/components";
 import { Band, Grid, Split, Stack } from "@/components/layout";
-import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, intervalNote, ordinal, pct, pts, signedPts } from "@/lib/format";
 import {
   getBenchmark,
@@ -168,7 +166,6 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
               {a.brand.name} ±{pts(a.choice.interval.halfWidth)} points · {b.brand.name} ±
               {pts(b.choice.interval.halfWidth)} points
             </span>
-            <ProvenanceStamp />
           </Stack>
         </Split>
       </Band>
@@ -213,8 +210,6 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
             caption={{
               n: meta.effectiveN,
               interval: `margin of error from the spread across shopping scenarios · ${a.brand.name} ${intervalNote(a.choice.interval.halfWidth)} · ${b.brand.name} ${intervalNote(b.choice.interval.halfWidth)}`,
-              method: meta.version,
-              extra: ["share of every decision counted, not just the ones these two both made"],
             }}
           >
             <ShareBar
@@ -240,11 +235,6 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
               n: h2h.contestedCount,
               interval:
                 "no margin of error: this is a straight count of the decisions where they met, not an estimate",
-              method: meta.version,
-              extra: [
-                "the shares add up to 100%; the counts beside them are the plain number of decisions",
-                "counting only these separates losing the choice from never being in it",
-              ],
             }}
           >
             <ShareBar
@@ -327,8 +317,6 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
             n: h2h.contestedCount,
             interval:
               "no margin of error: one situation holds too few decisions to put one on",
-            method: meta.version,
-            extra: ["sorted by the gap, not by how often they met"],
           }}
         >
           <table role="table" className="dt">
@@ -370,11 +358,6 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
             n: h2h.contestedCount,
             interval:
               "no margin of error: one assistant holds too few decisions to put one on",
-            method: meta.version,
-            extra: [
-              "sorted by the gap, not by how often they met",
-              "the name is the assistant we asked, not a claim about the model version behind it",
-            ],
           }}
         >
           <table role="table" className="dt">
@@ -439,14 +422,6 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
         </div>
       </Band>
 
-      {/* --- Provenance ------------------------------------------------------ */}
-      <Band pad="tight" gap={4}>
-        <ProvenanceStamp variant="block" />
-        <p className="body body--note">
-          {PRODUCT_NAMING_NOTE} This page shows what the public head-to-head record will look like.
-          It is example data and does not say how {a.brand.name} or {b.brand.name} actually do.
-        </p>
-      </Band>
     </PageShell>
   );
 }

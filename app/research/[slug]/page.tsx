@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumb, Callout, PageShell, ProvenanceStamp } from "@/components";
+import { Breadcrumb, Callout, PageShell } from "@/components";
 import { Band, Grid, Stack } from "@/components/layout";
 import { HoverLift } from "@/components/motion/HoverLift";
 import { ArticleFigure } from "@/components/research/ArticleFigure";
-import { getBenchmark } from "@/lib/metrics";
 import { articles, getArticle } from "@/lib/research";
 
 export function generateStaticParams() {
@@ -36,7 +35,6 @@ export default async function ResearchArticle({
   const article = getArticle(slug);
   if (!article) notFound();
 
-  const { meta } = getBenchmark();
   const others = articles.filter((entry) => entry.slug !== article.slug).slice(0, 3);
 
   return (
@@ -49,9 +47,10 @@ export default async function ResearchArticle({
           <Stack gap={5} style={{ maxWidth: "52rem" }}>
             <h1 className="display-3">{article.title}</h1>
             <p className="lead">{article.standfirst}</p>
+            {/* Byline and reading time. The version and the run id that used to close this
+                line are in the footer of every page. */}
             <p className="mono mono--quiet">
-              {article.author} · {article.readingMinutes} min read · version {meta.version} · run{" "}
-              {meta.runId}
+              {article.author} · {article.readingMinutes} min read
             </p>
           </Stack>
         </Band>
@@ -102,9 +101,6 @@ export default async function ResearchArticle({
         </Grid>
       </Band>
 
-      <Band pad="tight">
-        <ProvenanceStamp variant="block" />
-      </Band>
     </PageShell>
   );
 }

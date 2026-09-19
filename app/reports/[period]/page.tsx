@@ -8,7 +8,6 @@ import {
   DeltaFlag,
   MetricCell,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
   Sparkline,
 } from "@/components";
@@ -79,9 +78,6 @@ export default async function ReportEdition({
   const effect = report.counterfactual.leaderEffect;
   const topEffect = report.counterfactual.experiment.effects[0]!;
 
-  const captionExtra = report.isCurrent
-    ? ["cycle really measured; the week it is compared against is rebuilt"]
-    : ["rebuilt cycle, not a real capture"];
 
   return (
     <PageShell>
@@ -196,8 +192,6 @@ export default async function ReportEdition({
             caption={{
               n: report.effectiveN,
               interval: `margin of error from resampling whole situations · ${intervalNote(leader.interval.halfWidth)} on the leading number`,
-              method: report.methodVersion,
-              extra: captionExtra,
             }}
           >
             <table role="table" className="dt dt--roomy">
@@ -306,8 +300,6 @@ export default async function ReportEdition({
             caption={{
               n: report.effectiveN,
               interval: "margin of error on the difference, same shopping situations each cycle",
-              method: report.methodVersion,
-              extra: [`compared against ${report.comparison.label}`, ...captionExtra],
             }}
           >
             {report.called.length === 0 ? (
@@ -367,8 +359,6 @@ export default async function ReportEdition({
               caption={{
                 n: report.effectiveN,
                 interval: "margin of error on the difference · the tick on each bar is the smallest change we could have spotted for that brand",
-                method: report.methodVersion,
-                extra: [`${report.watched.length} of ${report.standings.length} brands`, ...captionExtra],
               }}
             >
               {report.watched.length === 0 ? (
@@ -435,11 +425,6 @@ export default async function ReportEdition({
             caption={{
               n: report.effectiveN,
               interval: "a margin of error where the number is an estimate; straight proportions carry none",
-              method: report.methodVersion,
-              extra: [
-                `${count(meta.evaluationCount)} tests · ${count(meta.validDecisionCount)} decisions counted`,
-                ...captionExtra,
-              ],
             }}
           >
             <table role="table" className="dt">
@@ -529,10 +514,6 @@ export default async function ReportEdition({
               caption={{
                 n: meta.effectiveN,
                 interval: "margin of error on the difference; both versions run on the same shopping situations",
-                method: meta.version,
-                extra: [
-                  "an effect inside our test setup, not something we measured happening to shoppers",
-                ],
               }}
             >
               <table role="table" className="dt">
@@ -636,28 +617,24 @@ export default async function ReportEdition({
             note={`${report.limitations.length} statements · ${report.basis} cycle · version ${report.methodVersion}`}
           />
 
-          <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {report.limitations.map((limitation, position) => (
+          {/* A list, not a sequence: these limitations were numbered 01, 02, 03 in a 4rem column
+              of monospace, and nothing in the edition cites one by number. The rule above each
+              statement does the separating, and the count is already in the note. */}
+          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {report.limitations.map((limitation) => (
               <li
                 key={limitation.slice(0, 48)}
-                className="split"
                 style={{
-                  "--split-a": "4rem",
-                  "--split-b": "1fr",
-                  gap: "var(--space-5)",
                   paddingBlock: "var(--space-5)",
                   borderBlockStart: "1px solid var(--hairline)",
-                } as React.CSSProperties}
+                }}
               >
-                <span className="mono mono--quiet">
-                  {String(position + 1).padStart(2, "0")}
-                </span>
                 <p className="body" style={{ maxWidth: "52rem" }}>
                   {limitation}
                 </p>
               </li>
             ))}
-          </ol>
+          </ul>
         </Band>
 
         {/* --- Adjacent editions ------------------------------------------------ */}
@@ -715,12 +692,10 @@ export default async function ReportEdition({
       </article>
 
       <Band pad="tight" gap={4}>
-        <ProvenanceStamp variant="block" />
         <p className="body" style={{ fontSize: "var(--step--1)", maxWidth: "52rem" }}>
           {report.isCurrent
             ? `This edition reports the live run. The cycle it is measured against, ${report.comparison.label}, is rebuilt from this run's history rather than captured on its own.`
-            : `This edition is rebuilt from the current run's history. Nothing here was captured in the week of ${report.dates}. It is published to show the shape of a recurring edition, and must not be quoted as a historical measurement.`}{" "}
-          Current version {meta.version}, run {meta.runId}.
+            : `This edition is rebuilt from the current run's history. Nothing here was captured in the week of ${report.dates}. It is published to show the shape of a recurring edition, and must not be quoted as a historical measurement.`}
         </p>
       </Band>
     </PageShell>

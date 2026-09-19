@@ -5,7 +5,6 @@ import {
   Callout,
   ChartFrame,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
   StabilityDist,
 } from "@/components";
@@ -38,47 +37,74 @@ const recordFields: Array<[string, string]> = [
   ["latency_ms / timestamp", "How long it took, and when we ran it."],
 ];
 
-const metrics: Array<{ name: string; plain: string; formula: string; body: string }> = [
+/**
+ * Cell overrides for the metric schedule.
+ *
+ * `.dt` is built for figures: below the layout breakpoint it sets `white-space: nowrap` so a row
+ * of numbers stays legible while the table scrolls sideways. Every column here carries prose, so
+ * a nowrapped row would be a metre of horizontal scroll per metric. They wrap and hold a floor
+ * width instead, which is what the two policy schedules on /about do with the same table.
+ */
+const PROSE_CELL: CSSProperties = {
+  textAlign: "left",
+  verticalAlign: "top",
+  whiteSpace: "normal",
+  minInlineSize: "11rem",
+};
+
+/**
+ * The five published numbers, under the names the rest of the site uses.
+ *
+ * They used to lead with the formal name and print the site's name under it as "elsewhere: pick
+ * rate", which asked the reader to carry two vocabularies down the page. The formal names are
+ * real — they are what the API and the data files call these fields — so they are stated once,
+ * beside the heading, instead of on every row. `counts` is the division written out as a
+ * sentence: a ratio described in words is prose, and prose does not belong in monospace.
+ */
+const metrics: Array<{ name: string; counts: string; body: string }> = [
   {
-    name: "Choice Share",
-    plain: "pick rate",
-    formula: "weighted valid decisions won ÷ all weighted valid decisions",
+    name: "Pick rate",
+    counts:
+      "Decisions won, out of every valid decision, each weighted by how much its shopping scenario counts.",
     body: "The headline number: how often a brand wins when an assistant commits. Bad picks, failed runs and no-answers are all left out of the total.",
   },
   {
-    name: "Consideration Share",
-    plain: "shortlisted",
-    formula: "weighted evaluations shortlisted ÷ weighted live evaluations",
+    name: "Shortlisted",
+    counts:
+      "Tests that put the brand on the shortlist, out of every test that came back, weighted the same way.",
     body: "Whether a brand makes the real shortlist — a different thing from being mentioned, which only means the answer said its name somewhere.",
   },
   {
-    name: "Choice Conversion",
-    plain: "wins when shortlisted",
-    formula: "weighted times chosen ÷ weighted times considered",
+    name: "Wins when shortlisted",
+    counts: "Times picked, out of the times shortlisted, weighted the same way.",
     body: "The fastest way to tell two problems apart. A brand shortlisted constantly and never picked needs the opposite fix from one that wins almost every time it appears.",
   },
   {
-    name: "Choice Stability",
-    plain: "consistency",
-    formula: "modal winner repeats ÷ equivalent runs",
+    name: "Consistency",
+    counts: "Runs that returned the most common winner, out of every run of the same question.",
     body: "Whether asking again gets the same answer. We measure it by repeating the question rather than assuming it, and we publish the spread as well as the average.",
   },
   {
-    name: "Constraint Accuracy",
-    plain: "valid picks",
-    formula: "valid chosen ÷ all explicit chosen",
+    name: "Valid picks",
+    counts: "Picks that met every requirement, out of every clear final pick.",
     body: "How often the pick actually met the budget, the width, the surface and the availability the shopper asked for.",
   },
 ];
 
-const gates: Array<[string, string]> = [
-  ["G1", "People re-check the tests by hand and agree with us at least 95% of the time on what was picked and whether it was allowed."],
-  ["G2", "The ranking holds up when we reword the questions—in the way we said we would test it, decided before we looked."],
-  ["G3", "Every number we publish shows its margin of error and its sample size."],
-  ["G4", "Failed runs, no answers and bad picks are reported on their own. They never get folded into the headline number."],
-  ["G5", "At least two runs produce the same main ordering, within the margin of error."],
-  ["G6", "Every number can be traced back to its version, its dates, its sample and which assistants were in it."],
-  ["G7", "A lawyer reviews how we collect the data and any public claim that compares brands."],
+/**
+ * The publication gates. They were numbered G1–G7 and set on a filled blue band; the sequence
+ * carried no information — nothing on the site cites a gate by number — and the fill was a
+ * saturated slab under seven policy statements. The statements are the content, so they are rows
+ * on the page now.
+ */
+const gates: string[] = [
+  "People re-check the tests by hand and agree with us at least 95% of the time on what was picked and whether it was allowed.",
+  "The ranking holds up when we reword the questions—in the way we said we would test it, decided before we looked.",
+  "Every number we publish shows its margin of error and its sample size.",
+  "Failed runs, no answers and bad picks are reported on their own. They never get folded into the headline number.",
+  "At least two runs produce the same main ordering, within the margin of error.",
+  "Every number can be traced back to its version, its dates, its sample and which assistants were in it.",
+  "A lawyer reviews how we collect the data and any public claim that compares brands.",
 ];
 
 export default function Methodology() {
@@ -126,21 +152,15 @@ export default function Methodology() {
               <em>actually picks one.</em>
             </h1>
           </div>
-          <div className="hero__lower">
-            <p className="lead measure">
-              This page is our method, written down. No brand can buy its way into the questions we
-              ask. A published version is never edited afterwards: if we change something that
-              matters, we start a new series instead of rewriting the old one.
-            </p>
-            <Stack>
-              <ProvenanceStamp variant="block" />
-              <p className="mono mono--quiet">
-                {count(meta.evaluationCount)} tests · {meta.scenarioCount} questions ·{" "}
-                {meta.platformCount} AI assistants · {meta.variantCount} wordings ×{" "}
-                {meta.repeatCount} repeats
-              </p>
-            </Stack>
-          </div>
+          {/* The hero carried a hand-written provenance stamp here — the corpus counted out in
+              monospace beside the lead. The footer states the version, the run, the date and the
+              example-data warning once for the whole site, and the shape of the corpus is in the
+              prose below: two wordings, repeated, one record per test. */}
+          <p className="lead measure">
+            This page is our method, written down. No brand can buy its way into the questions we
+            ask. A published version is never edited afterwards: if we change something that
+            matters, we start a new series instead of rewriting the old one.
+          </p>
         </Stack>
       </Band>
 
@@ -219,7 +239,8 @@ export default function Methodology() {
       <Band surface="sunken" width="bleed">
         <SectionHead
           title={<>Five numbers, defined once</>}
-          deck="Each is defined in a single place in the code, and nothing on the site works it out differently. These are the precise names; the rest of the site uses the plain one."
+          deck="Each is defined in a single place in the code, and nothing on the site works it out differently. These are the names every page uses."
+          note="In the data files and the API they are Choice Share, Consideration Share, Choice Conversion, Choice Stability and Constraint Accuracy, in that order. Cite those names when you quote a figure."
         />
         <Stack gap={5}>
           {/* `role="table"`: below 62rem `.dt` becomes its own scroll container via
@@ -229,13 +250,15 @@ export default function Methodology() {
             <caption className="visually-hidden">The five published metrics</caption>
             <thead>
               <tr>
-                <th scope="col">Number</th>
+                <th scope="col" style={PROSE_CELL}>
+                  Number
+                </th>
                 {/* Both carry prose, so their headers sit over the text rather than flush right
                     at the far edge of a wide column. */}
-                <th scope="col" style={{ textAlign: "left" }}>
-                  How it is worked out
+                <th scope="col" style={PROSE_CELL}>
+                  What it counts
                 </th>
-                <th scope="col" style={{ textAlign: "left" }}>
+                <th scope="col" style={PROSE_CELL}>
                   What it tells you
                 </th>
               </tr>
@@ -243,15 +266,14 @@ export default function Methodology() {
             <tbody>
               {metrics.map((metric) => (
                 <tr key={metric.name}>
-                  <td>
+                  <td style={PROSE_CELL}>
                     <strong>{metric.name}</strong>
-                    <br />
-                    <span className="micro">elsewhere: {metric.plain}</span>
                   </td>
-                  <td style={{ textAlign: "left" }}>
-                    <code className="mono">{metric.formula}</code>
-                  </td>
-                  <td style={{ textAlign: "left" }}>{metric.body}</td>
+                  {/* The middle column held the division set in monospace — `weighted valid
+                      decisions won ÷ all weighted valid decisions`. A sentence about a ratio is
+                      not code, not data and not a measurement, so it is written as one. */}
+                  <td style={PROSE_CELL}>{metric.counts}</td>
+                  <td style={PROSE_CELL}>{metric.body}</td>
                 </tr>
               ))}
             </tbody>
@@ -338,8 +360,6 @@ export default function Methodology() {
             caption={{
               n: meta.effectiveN,
               interval: "no margin of error: this is an average across cells, not a rate",
-              method: meta.version,
-              extra: [`${count(overall.stabilityCells)} cells · mean ${pct(overall.stability, 0)}`],
             }}
           >
             <StabilityDist
@@ -354,22 +374,28 @@ export default function Methodology() {
       </Band>
 
       {/* --- Gates ------------------------------------------------------------- */}
-      <Band surface="mark" width="bleed" id="gates">
+      <Band id="gates">
         <SectionHead
           title={<>We publish only once the measurement earns it</>}
           deck="These are stop signs, not goals. A ranking published before they pass would buy attention with the only thing this company actually owns."
         />
         {/* Two columns of hairline rows rather than one long list: the rules meet across the
-            gutter because the grid carries no gap, so seven gates read as one block. */}
+            gutter because the grid carries no gap, so seven gates read as one block. The row
+            keeps its own padding on the inside edge, which separates the two columns of text
+            without breaking the rule that runs under both. */}
         <Grid cols={2} style={{ "--grid-gap": "0" } as CSSProperties}>
-          {gates.map(([id, text]) => (
+          {gates.map((gate) => (
             <div
               className="check"
-              key={id}
-              style={{ gridTemplateColumns: "2.25rem minmax(0, 1fr)" } as CSSProperties}
+              key={gate}
+              style={
+                {
+                  gridTemplateColumns: "minmax(0, 1fr)",
+                  paddingInlineEnd: "var(--space-6)",
+                } as CSSProperties
+              }
             >
-              <span className="check__mark mono">{id}</span>
-              <span>{text}</span>
+              <span>{gate}</span>
             </div>
           ))}
         </Grid>
@@ -439,9 +465,6 @@ export default function Methodology() {
         </Grid>
       </Band>
 
-      <Band pad="tight">
-        <ProvenanceStamp variant="block" />
-      </Band>
     </PageShell>
   );
 }

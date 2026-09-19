@@ -6,7 +6,6 @@ import {
   ChartFrame,
   DeltaFlag,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
   Sparkline,
 } from "@/components";
@@ -175,7 +174,6 @@ export default function MoversPage() {
             caption={{
               n: meta.effectiveN,
               interval: "margin of error on the change itself; the same questions are asked again every week",
-              method: meta.version,
             }}
           >
             <div className="bars" style={{ "--bar-label": "7rem" } as React.CSSProperties}>
@@ -267,7 +265,6 @@ export default function MoversPage() {
       </Band>
 
       <Band pad="tight" gap={4}>
-        <ProvenanceStamp variant="block" />
         <p className="body body--note">
           We need two comparable weeks before we publish a trend at all. If the method changes in a
           way that matters, we start a new series instead of rewriting the old one. Current

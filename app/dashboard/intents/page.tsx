@@ -48,7 +48,6 @@ export default function DashboardIntents() {
           caption={{
             n: meta.effectiveN,
             interval: "each cell carries its own margin of error",
-            method: meta.version,
           }}
         >
           <IntentGrid

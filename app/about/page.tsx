@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Callout, PageShell, ProvenanceStamp, SectionHead } from "@/components";
+import { Callout, PageShell, SectionHead } from "@/components";
 import { Band, Grid, Stack } from "@/components/layout";
 import { Magnetic } from "@/components/motion/Magnetic";
-import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
 
@@ -185,26 +184,26 @@ export default function About() {
               <em>someone can check it.</em>
             </h1>
           </div>
-          <div className="hero__lower">
-            <Stack gap={4}>
-              <p className="lead measure">
-                CHOSEN counts which products AI assistants pick when a shopper asks what to buy. We
-                are independent of the brands and of the assistants. This page is the part you
-                cannot take on trust: what money cannot buy here, what we refuse to print, and how
-                to tell us a number is wrong.
-              </p>
+          {/* The hand-written provenance stamp that stood beside this lead — the corpus
+              counted out in monospace — was the same line the methodology hero carried, and the
+              footer already states the version, the run and the date once for the site. The
+              scale of the corpus is stated where it does work: on the methodology page, beside
+              the uncertainty it constrains, and in the caption under every chart. */}
+          <Stack gap={4}>
+            <p className="lead measure">
+              CHOSEN counts which products AI assistants pick when a shopper asks what to buy. We
+              are independent of the brands and of the assistants. This page is the part you
+              cannot take on trust: what money cannot buy here, what we refuse to print, and how
+              to tell us a number is wrong.
+            </p>
+            {/* A `.row` because the Stack lays its children out in a column: a bare link there
+                stretches to the full frame and takes its hit area with it. */}
+            <div className="row">
               <Link className="link" href="/methodology">
                 How the counting works →
               </Link>
-            </Stack>
-            <Stack>
-              <ProvenanceStamp variant="block" />
-              <p className="mono mono--quiet">
-                {count(meta.evaluationCount)} tests · {meta.scenarioCount} questions ·{" "}
-                {meta.platformCount} AI assistants · sample size {count(meta.effectiveN)}
-              </p>
-            </Stack>
-          </div>
+            </div>
+          </Stack>
         </Stack>
       </Band>
 
@@ -296,8 +295,13 @@ export default function About() {
         </div>
       </Band>
 
-      {/* --- Corrections and the right of reply -------------------------------- */}
-      <Band surface="mark" width="bleed" id="challenge">
+      {/* --- Corrections and the right of reply --------------------------------
+
+        This was a full-bleed filled-blue panel. Nothing in it is an announcement: it is a
+        schedule of what happens when a brand says a number is wrong, and a saturated ground
+        under a policy table only made the table harder to read. It is page content now.
+      */}
+      <Band id="challenge">
         <SectionHead
           title={<>We add to the record. <em>We never rewrite it.</em></>}
           deck="A correction saves a new reading beside the original. The original stays and both are in Decisions. Any brand can start one: no fee, no account, no need to be a customer."
@@ -410,12 +414,10 @@ export default function About() {
         <Callout label="The data on this site is made up" tone="warn">
           Every number here is example data: {count(meta.validDecisionCount)} decisions from a
           fixed seed under {meta.version} / {meta.runId}. It is not what the assistants did, no
-          brand’s position here measures that brand, and no claim we make rests on it.{" "}
-          {PRODUCT_NAMING_NOTE} The first real run will publish under a new run id and say plainly
-          that it is the first.
+          brand’s position here measures that brand, and no claim we make rests on it. The
+          first real run will publish under a new run id and say plainly that it is the first.
         </Callout>
 
-        <ProvenanceStamp variant="block" />
       </Band>
     </PageShell>
   );

@@ -3,14 +3,12 @@ import {
   BrandSearch,
   DeltaFlag,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
   Sparkline,
 } from "@/components";
 import { DecisionField, type FieldColumn } from "@/components/hero/DecisionField";
 import { Band } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
-import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, pct } from "@/lib/format";
 import { getBenchmark, separabilityFlags } from "@/lib/metrics";
 
@@ -212,16 +210,11 @@ export default function Home() {
         </div>
       </Band>
 
-      {/* --- Provenance ------------------------------------------------------
-
-        What the data is, that it is example data, the run and the version. The stamp carries the
-        mark and the run; the line beside it carries the two things the stamp does not say — the
-        product designations are invented, the brands are not.
-      */}
-      <Band pad="tight" gap={4}>
-        <ProvenanceStamp variant="block" />
-        <p className="body body--note">{PRODUCT_NAMING_NOTE} The brands are real.</p>
-      </Band>
+      {/* The provenance band that closed this page said the product designations are invented
+          and the brands are not. No product designation appears on this page, the footer carries
+          the example-data warning for the whole site, and the sentence was repeated on five
+          routes. It now stands once, on the decision record, where the invented designations are
+          actually printed. */}
     </PageShell>
   );
 }

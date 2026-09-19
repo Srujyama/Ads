@@ -103,7 +103,6 @@ export default function DashboardModels() {
             caption={{
               n: meta.effectiveN,
               interval: `our own margin of error is ±${(record.choice.interval.halfWidth * 100).toFixed(1)} points`,
-              method: meta.version,
             }}
           >
             <ShareBar

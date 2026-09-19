@@ -126,13 +126,17 @@ html {
 
    No `position: relative` any more. It was here to anchor the current-page underline, and with the
    underline gone the panel is positioned against `.nav__item`, which has its own. */
+/* Measured off Linear: their nav links are 16px at weight 400 — the same size as their body copy,
+   not shrunk to a caption. Ours were 13px at 600, which is the combination that makes a navigation
+   read as fussy: small enough to squint at, heavy enough to shout. Body size at normal weight,
+   carried by colour instead. */
 .nav__link {
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
   padding-block: var(--space-3);
-  font-size: var(--step--1);
-  font-weight: 600;
+  font-size: var(--step-0);
+  font-weight: 450;
   color: var(--fg-muted);
   transition: color var(--dur-hover) var(--ease-out);
 }
@@ -268,11 +272,11 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
-  padding: 0.45em 0.95em;
+  padding: 0.45em 1.05em;
   border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--fg-on-accent);
-  font-size: var(--step--1);
+  font-size: var(--step-0);
   font-weight: 590;
   letter-spacing: 0;
   white-space: nowrap;
@@ -357,10 +361,17 @@ html {
 
 .footer__col ul {
   display: grid;
-  gap: var(--space-2);
 }
 
+/* A 13px line of text is a 16px-tall target, and a finger is not a cursor. The row gap moved onto
+   the link as padding, so the same visual rhythm becomes a 28px hit area instead of a 16px one.
+   `inline-flex` keeps the target to the width of the words rather than the width of the column,
+   so two links side by side cannot be hit by one thumb press. */
 .footer__col a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.75rem;
+  padding-block: var(--space-1);
   font-size: var(--step--1);
   color: var(--fg-muted);
   transition: color var(--dur-hover) var(--ease-out);
@@ -417,7 +428,13 @@ html {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .footer__brand {
+  .footer__brand .wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.75rem;
+}
+
+.footer__brand {
     grid-column: 1 / -1;
   }
 }

@@ -22,7 +22,8 @@
 
 :root {
   /* --- Apple's dark greys --------------------------------------------------- */
-  --grey-000: #000000; /* the page */
+  --grey-000: #08090a; /* the page. Linear's ground, measured: a hair off black, which is what
+                          keeps a dark page reading as a surface rather than as an absence. */
   --grey-016: #161617; /* an adjacent section */
   --grey-029: #1d1d1f; /* anything that holds content: a card, a panel, a well */
   --grey-044: #2c2c2e; /* that same surface under the pointer */
@@ -94,7 +95,7 @@
   /* Supplied by `next/font/local` in app/fonts.ts, which inlines the @font-face rules into the
      critical CSS and preloads each file. The trailing families are a second safety net: the
      generated value already carries its own metric-matched fallback. */
-  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
@@ -103,6 +104,12 @@
   --step--2: 0.6875rem; /* 11px */
   --step--1: 0.8125rem; /* 13px */
   --step-0: 1.0625rem; /* 17px — body */
+  /* 15px. Named for its job rather than its rung, because it sits between --step--1 and --step-0
+     and the numeric scale has nowhere to put it. It is the size Linear sets a deck and a marketing
+     paragraph at, and it is the one size that lets a lead read as a lead: without it a deck either
+     matches the 17px heading above it and separates only by weight, or drops to the 13px caption
+     size and stops being prose. */
+  --step-deck: 0.9375rem;
   --step-1: 1.25rem; /* 20px */
   --step-2: 1.5rem; /* 24px */
 
@@ -314,7 +321,14 @@
    Note what it does to the levels beneath it: a well or a panel inside a band that is *already* on
    the panel grey has to step up, or it disappears into its own container. */
 [data-surface="sunken"] {
-  --band-bg: var(--bg-sunken);
+  /* Names the ramp stop directly, and must keep doing so. Written as `var(--bg-sunken)` this was a
+     real bug: a custom property resolves against the declarations on its *own* element, so it read
+     the --bg-sunken being redefined two lines below rather than the inherited one. The band and
+     everything raised inside it both painted #2c2c2e, which made every card in a sunken band
+     invisible — measured live, band and card were the same rgb(44, 44, 46). */
+  --band-bg: var(--grey-029);
+  /* A well or a panel inside a band that is already on the panel grey has to step up, or it
+     disappears into its own container. */
   --bg-sunken: var(--grey-044);
   --bg-raised: var(--grey-044);
   --bg-hover: oklch(26% 0 0);

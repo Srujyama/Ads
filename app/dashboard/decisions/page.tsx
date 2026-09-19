@@ -490,7 +490,13 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
             to see what was captured.
           </p>
         ) : (
-          <table role="table" className="dt">
+          <table role="table" className="dt dt--stream">
+            {/* `dt--stream`, which this table had lost. It is the same sixty-row list of the same
+                `RecordRow`s the public decisions page renders, and the modifier exists for exactly
+                this table: rows close together, the question clipped to one line instead of
+                wrapping to two, and the chips giving up the vertical padding the row spacing was
+                already providing. Without it the stream rendered at leaderboard density — 96px a
+                row, seven screens of table — while its public twin rendered at half that. */}
             <caption className="visually-hidden">
               Decisions in the order we captured them, with the shopping scenario, the AI
               assistant, the outcome, the product picked, whether it met what the shopper asked

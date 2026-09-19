@@ -5,13 +5,11 @@ import {
   ChartFrame,
   MetricCell,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
   ShareBar,
 } from "@/components";
 import { Band, Grid, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
-import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, indexLabel, intervalNote, pct, signedPts } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
 
@@ -118,7 +116,6 @@ export default function PlatformsPage() {
               requirements, with no brand names in the question. {word(dissenting.length)} of the{" "}
               {word(meta.platformCount).toLowerCase()} still do not put {leader.brand.name} first.
             </p>
-            <ProvenanceStamp />
           </Stack>
         </Split>
       </Band>
@@ -133,12 +130,6 @@ export default function PlatformsPage() {
           caption={{
             n: meta.effectiveN,
             interval: "margin of error on each share, printed beside it",
-            method: meta.version,
-            extra: [
-              `${count(meta.evaluationCount)} tests · ${count(meta.scenarioCount)} questions`,
-              `${meta.repeatCount} runs × ${meta.variantCount} wordings of every question`,
-              "grouped by the brand each assistant puts first",
-            ],
           }}
         >
           <table role="table" className="dt">
@@ -256,8 +247,6 @@ export default function PlatformsPage() {
               caption={{
                 n: meta.effectiveN,
                 interval: "margin of error drawn on each bar",
-                method: meta.version,
-                extra: ["out of every test that ran"],
               }}
             >
               <ShareBar
@@ -279,8 +268,6 @@ export default function PlatformsPage() {
               caption={{
                 n: meta.effectiveN,
                 interval: "margin of error drawn on each bar",
-                method: meta.version,
-                extra: ["out of every pick that assistant made"],
               }}
             >
               <ShareBar
@@ -302,8 +289,6 @@ export default function PlatformsPage() {
               caption={{
                 n: overall.stabilityCells,
                 interval: "no margin of error: this is an average across cells, not a rate",
-                method: meta.version,
-                extra: ["out of every repeated scenario × wording cell", "bars scaled to 100%"],
               }}
             >
               <ShareBar
@@ -348,8 +333,6 @@ export default function PlatformsPage() {
             caption={{
               n: meta.effectiveN,
               interval: "no margin of error: these weights describe behaviour, not an estimated rate",
-              method: meta.version,
-              extra: [`${count(meta.validDecisionCount)} valid decisions behind them`],
             }}
           >
             <table role="table" className="matrix">
@@ -406,15 +389,6 @@ export default function PlatformsPage() {
         </Stack>
       </Band>
 
-      {/* --- Provenance ------------------------------------------------------ */}
-      <Band pad="flush" gap={4} style={{ paddingBlock: "var(--space-7)" }}>
-        <ProvenanceStamp variant="block" />
-        <p className="body body--note">
-          {PRODUCT_NAMING_NOTE} The assistant names are the real products we measure. Every number
-          on this page is example data, made up to show how this works. None of it reports how these
-          assistants actually behave.
-        </p>
-      </Band>
     </PageShell>
   );
 }

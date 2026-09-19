@@ -7,7 +7,6 @@ import {
   ChartFrame,
   MetricCell,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
 } from "@/components";
 import {
@@ -27,7 +26,6 @@ import {
 import { Band, Grid, Split, Stack } from "@/components/layout";
 import { HoverLift } from "@/components/motion/HoverLift";
 import { TextReveal } from "@/components/motion/TextReveal";
-import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import type { BrandId } from "@/lib/corpus/types";
 import { count, indexAgainst, pct } from "@/lib/format";
 import { getBenchmark, type Benchmark } from "@/lib/metrics";
@@ -285,7 +283,6 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
               {count(meta.validDecisionCount)} decisions counted · {count(meta.scenarioCount)}{" "}
               questions
             </span>
-            <ProvenanceStamp />
           </Stack>
         </Split>
       </Band>
@@ -356,12 +353,6 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
           caption={{
             n: view.effectiveN,
             interval: "margin of error from the spread across shopping scenarios",
-            method: meta.version,
-            extra: [
-              view.scope,
-              `asked ${meta.repeatCount} times in ${meta.variantCount} wordings`,
-              `run ${meta.runId}`,
-            ],
           }}
         >
           <IndexTable
@@ -433,15 +424,6 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
         </Grid>
       </Band>
 
-      {/* --- Provenance ------------------------------------------------------ */}
-      <Band pad="tight" gap={4}>
-        <ProvenanceStamp variant="block" />
-        <p className="body body--note">
-          {PRODUCT_NAMING_NOTE} The brand names are the real brands we measure. Every number on this
-          page is example data, made up to show how this works. None of it says how these brands
-          actually do.
-        </p>
-      </Band>
     </PageShell>
   );
 }

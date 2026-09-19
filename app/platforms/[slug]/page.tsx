@@ -9,14 +9,12 @@ import {
   MetricCell,
   PageShell,
   PlatformChip,
-  ProvenanceStamp,
   SectionHead,
   ShareBar,
 } from "@/components";
 import { RecordCard } from "@/components/ledger/RecordCard";
 import { Band, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
-import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import {
   REASON_LABEL,
   REASON_OWNER,
@@ -159,7 +157,6 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
               <PlatformChip id={platform.id} name={platform.name} note={platform.surface} />
               <span className="flag">version we saw {platform.modelSnapshot}</span>
             </div>
-            <ProvenanceStamp />
           </Stack>
         </Split>
       </Band>
@@ -263,8 +260,6 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
               n: record.effectiveN,
               interval:
                 "no margin of error: a weight describes behaviour, not an estimated rate",
-              method: meta.version,
-              extra: [`${count(record.decisionCount)} valid decisions by this assistant`],
             }}
           >
             <ShareBar
@@ -296,11 +291,6 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
             caption={{
               n: record.effectiveN,
               interval: "margin of error on every pick rate, in both columns",
-              method: meta.version,
-              extra: [
-                "a difference is only called when the two margins of error do not overlap",
-                "the two samples overlap each other, so read any call here as descriptive",
-              ],
             }}
           >
             <table role="table" className="dt">
@@ -405,10 +395,6 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
             caption={{
               n: meta.effectiveN,
               interval: "margin of error on each rate",
-              method: meta.version,
-              extra: [
-                "three different totals: every test · every pick · every repeated cell",
-              ],
             }}
           >
             <table role="table" className="dt">
@@ -478,8 +464,6 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
             caption={{
               n: record.effectiveN,
               interval: "no margin of error: this is a breakdown of the reasons given, not an estimated rate",
-              method: meta.version,
-              extra: [`${count(record.decisionCount)} valid decisions · a fixed list of reasons`],
             }}
           >
             <ShareBar
@@ -557,15 +541,6 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
         </div>
       </Band>
 
-      {/* --- Provenance ------------------------------------------------------ */}
-      <Band pad="tight" gap={4}>
-        <ProvenanceStamp variant="block" />
-        <p className="body body--note">
-          {PRODUCT_NAMING_NOTE} {platform.name} is the real product we measure. Every number on this
-          page is example data, made up to show how this works. None of it reports how{" "}
-          {platform.name} actually behaves, or how any model behind it behaves.
-        </p>
-      </Band>
     </PageShell>
   );
 }

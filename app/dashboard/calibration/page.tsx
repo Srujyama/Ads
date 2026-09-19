@@ -1,4 +1,5 @@
 import { Callout } from "@/components";
+import { Stack } from "@/components/layout";
 import { PanelHead } from "@/components/dashboard/PanelHead";
 import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
 import { count, pct } from "@/lib/format";
@@ -87,25 +88,26 @@ export default function DashboardCalibration() {
 
       <section className="panel panel--wide">
         <PanelHead title="Three ways to connect" meta="start on the left, not the right" />
-        <div className="ladder" style={{ background: "var(--hairline)", borderColor: "var(--hairline)" } as React.CSSProperties}>
+        {/* Rows, not a three-up card grid. The three options are an ordered ladder — option 1 is
+            where you start — and a row of equal plates says the opposite of ordered. Hairlines
+            also let the paragraph run to a readable measure instead of a third of the column. */}
+        <Stack className="term-rows">
           {modes.map((mode) => (
-            <div className="ladder__step" key={mode.level} style={{ background: "var(--bg-raised)" }}>
-              <span className="ladder__level">{mode.level}</span>
-              <span className="ladder__title">{mode.title}</span>
-              <span className="ladder__body">{mode.body}</span>
-              <span className="ladder__level" style={{ marginBlockStart: "auto" }}>
-                What data moves: {mode.moves}
-              </span>
+            <div className="term-row" key={mode.level}>
+              <span className="term-row__title">{mode.title}</span>
+              <span className="term-row__go">{mode.level}</span>
+              <span className="term-row__body">{mode.body}</span>
+              <span className="term-row__meta">What data moves: {mode.moves}</span>
             </div>
           ))}
-        </div>
+        </Stack>
       </section>
 
       <section className="panel panel--wide">
         <PanelHead title="What we would and would not claim" meta="the line that keeps this credible" />
         <div className="grid" style={{ "--cols": "2" } as React.CSSProperties}>
           <div className="stack">
-            <span className="score__label">We would report</span>
+            <h3 className="panel__title">We would report</h3>
             <ul className="stack" style={{ "--stack-gap": "var(--space-2)" } as React.CSSProperties}>
               <li className="body">
                 How closely pick rate tracks the orders credited to AI, saying what we accounted
@@ -122,7 +124,7 @@ export default function DashboardCalibration() {
             </ul>
           </div>
           <div className="stack">
-            <span className="score__label">We would not report</span>
+            <h3 className="panel__title">We would not report</h3>
             <ul className="stack" style={{ "--stack-gap": "var(--space-2)" } as React.CSSProperties}>
               <li className="body">
                 A single ROI number. There is no honest way to get one out of this design.

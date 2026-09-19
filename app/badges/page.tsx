@@ -4,7 +4,6 @@ import {
   Breadcrumb,
   Callout,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
 } from "@/components";
 import { Band, Grid, Stack } from "@/components/layout";
@@ -72,9 +71,6 @@ export default function BadgesPage() {
               they cover, when they expire, and a link to check them. The thing that goes wrong is
               not a brand lying. It is a true badge from 2026 still sitting on a homepage in 2029.
             </p>
-            <Stack>
-              <ProvenanceStamp variant="block" />
-            </Stack>
           </div>
         </Stack>
       </Band>
@@ -132,14 +128,15 @@ export default function BadgesPage() {
           title={<>What a badge may and may not do</>}
           deck="These are rules, not guidelines. Each one is here because of a specific way rank badges get abused elsewhere."
         />
+        {/* The rules were numbered 01–07 down the left edge. Nothing refers to rule 4, they are
+            not steps, and the order is not an argument — so the count was decoration on a list of
+            commitments. The hairline between rows is what separates them. */}
         <div className="checks">
-          {rules.map(([title, body], index) => (
-            <div className="check" key={title}>
-              <span className="check__mark mono">{String(index + 1).padStart(2, "0")}</span>
+          {rules.map(([title, body]) => (
+            <div className="check" key={title} style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
               <span>
                 <strong>{title}.</strong> <span className="body">{body}</span>
               </span>
-              <span />
             </div>
           ))}
         </div>
@@ -186,9 +183,6 @@ export default function BadgesPage() {
         </p>
       </Band>
 
-      <Band pad="tight">
-        <ProvenanceStamp variant="block" />
-      </Band>
     </PageShell>
   );
 }

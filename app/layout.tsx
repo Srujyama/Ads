@@ -57,7 +57,12 @@ export const viewport: Viewport = {
  */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={fontVariables}>
+    /* `data-scroll-behavior="smooth"` is not decoration: base.css sets `scroll-behavior: smooth`
+       on <html>, and without this attribute Next's router cannot tell an intentional smooth scroll
+       from the scroll-to-top it performs on navigation. It animates instead of jumping, the router
+       measures mid-animation, and you land at an arbitrary offset on the new page. Clicking a brand
+       in the index landed somewhere in the middle of the brand page because of this. */
+    <html lang="en" className={fontVariables} data-scroll-behavior="smooth">
       <body>{children}</body>
     </html>
   );

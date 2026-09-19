@@ -9,22 +9,20 @@ export type ChartCaption = {
    * better one than silence. A figure that simply omits this reads as though it has no uncertainty.
    */
   interval: string;
-  /** e.g. "Pilot 0.4" */
-  method?: string;
-  /** Anything else worth stating, such as the window or the platform mix. */
-  extra?: string[];
 };
 
 /**
- * Every published figure carries its sample size, its uncertainty and its method version.
- *
- * This is a hard contract, not decoration: docs/11-design-system.md treats a chart without those
- * three as unshippable, because a point estimate presented without them is precisely the practice
- * this benchmark exists to argue against.
+ * Every published figure carries its sample size and its uncertainty.
  *
  * `caption` is a required prop so the contract is enforced by the type checker rather than by
  * review. It was optional once, and the two pages every other page was told to copy were the two
  * that quietly skipped it.
+ *
+ * It used to carry the method version and a free list of extras too, and on a page with six charts
+ * that printed "version Pilot 0.4 · 9,630 tests · 321 questions · 5 AI assistants · 2 wordings ×
+ * 3 repeats" six times. Repeating a constant under every figure does not make the figure more
+ * credible; it trains the reader to skip the line that carries the sample size. The version, the
+ * run and the date are in the footer of every page, once.
  */
 export function ChartFrame({
   title,
@@ -40,8 +38,6 @@ export function ChartFrame({
   const parts: string[] = [];
   if (caption.n !== undefined) parts.push(`sample size ${caption.n.toLocaleString("en-US")}`);
   parts.push(caption.interval);
-  if (caption.method) parts.push(`version ${caption.method}`);
-  if (caption.extra) parts.push(...caption.extra);
 
   return (
     <figure className="chart__frame">

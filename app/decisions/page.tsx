@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Callout, MetricCell, PageShell, PlatformChip, ProvenanceStamp } from "@/components";
+import { Callout, MetricCell, PageShell, PlatformChip } from "@/components";
 import {
   OUTCOME_LABEL,
   OUTCOME_NOTE,
@@ -10,7 +10,6 @@ import {
   type LedgerOutcome,
 } from "@/components/ledger/RecordRow";
 import { Band, Split, Stack } from "@/components/layout";
-import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import type { Evaluation } from "@/lib/corpus/types";
 import { CONSTRAINT_LABEL, REASON_LABEL, count, intervalNote, pct } from "@/lib/format";
 import {
@@ -118,7 +117,6 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
               {meta.platformCount} AI assistants × {meta.variantCount} wordings ×{" "}
               {meta.repeatCount} runs. Here is one of them.
             </p>
-            <ProvenanceStamp />
           </Stack>
 
           {rows[0] ? (
@@ -274,15 +272,6 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
         )}
       </Band>
 
-      {/* --- Provenance --------------------------------------------------------- */}
-      <Band pad="flush" gap={4} style={{ paddingBlock: "var(--space-7)" }}>
-        <ProvenanceStamp variant="block" />
-        <p className="body body--note">
-          {PRODUCT_NAMING_NOTE} Every test here came from the same generator that produces the
-          index, so this page and the published numbers cannot disagree. None of it reports what a
-          real AI assistant or a real brand actually did.
-        </p>
-      </Band>
     </PageShell>
   );
 }

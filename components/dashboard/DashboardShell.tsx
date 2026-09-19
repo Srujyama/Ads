@@ -67,7 +67,7 @@ export function DashboardShell({
 
         <RailNav groups={groups} current={current} />
 
-        <div className="rail-group" style={{ marginBlockStart: "auto" }}>
+        <div className="rail-group rail-group--foot">
           <p className="rail-group__label">Public site</p>
           <Link className="rail-link" href={`/brands/${record.brand.slug}`}>
             Public page <em>↗</em>
@@ -85,16 +85,22 @@ export function DashboardShell({
         <div className="term__bar">
           {/* The page title is the page's h1. It was a bold span, which left all nine dashboard
               routes with no h1 and a heading outline that opened at level 3. */}
-          <h1 className="panel__title">{title}</h1>
-          <span>
-            run <b>{meta.runId}</b> · version <b>{meta.version}</b> ·{" "}
-            {count(meta.validDecisionCount)} decisions counted · sample size{" "}
-            {count(meta.effectiveN)} · {shortDate(`${meta.runDate}T00:00:00Z`)}
-          </span>
-          <span className="flag flag--mark">Demo · example data</span>
+          <h1 className="term__title">{title}</h1>
         </div>
 
         <div className="term__body">{children}</div>
+
+        {/* Provenance, once, where a site states it: the foot of the page. It used to be a mono
+            ticker across the top of every one of these nine routes, beside a blue demo badge.
+            These routes render no site footer of their own, so the shell carries one. */}
+        <p className="term__foot">
+          Demo workspace · example data. No figure here reports a real brand.
+          <span>
+            run {meta.runId} · version {meta.version} · {shortDate(`${meta.runDate}T00:00:00Z`)} ·{" "}
+            {count(meta.validDecisionCount)} decisions counted · sample size{" "}
+            {count(meta.effectiveN)}
+          </span>
+        </p>
       </div>
     </div>
   );

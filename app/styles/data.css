@@ -233,6 +233,14 @@
   margin-block-start: var(--space-2);
 }
 
+/* The question in a decision-stream row. The index table's link is display-sized, which is right
+   for six brands and unreadable down sixty records — so the stream sets its own, and each surface
+   can override it because it is a class rather than an inline style. */
+.dt__stream-link {
+  font-size: var(--step-deck);
+  font-weight: 500;
+}
+
 /* -----------------------------------------------------------------------------
    Deltas and flags
    -------------------------------------------------------------------------- */
@@ -1161,6 +1169,31 @@ button.flag:hover {
   font-family: var(--font-mono);
   font-size: var(--step--2);
   color: var(--fg-subtle);
+}
+
+/* The chart's labels live over the svg rather than in it, so they are set in real pixels instead
+   of in user units that the viewBox multiplies. See the note in IntervalSeries. */
+.series__wrap {
+  position: relative;
+}
+
+.series__tick,
+.series__version {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--fg-subtle);
+  pointer-events: none;
+}
+
+.series__tick {
+  inset-inline-start: 0;
+  translate: 0 -100%;
+}
+
+.series__version {
+  inset-block-start: 0;
+  margin-inline-start: 0.35em;
 }
 
 .series__marker {

@@ -142,12 +142,16 @@ export default async function WhyWeLose({
           <PanelHead title="Where the gap is widest" meta="who wins, by shopping scenario" />
           <ShareBar
             labelWidth="11rem"
-            rows={clusterGaps.slice(0, 6).map((entry) => ({
+            /* `mark` was `true` on every row, which painted all six bars the accent and left the
+               mark meaning nothing — the panel beside this one marks exactly the one row its
+               sentence names, and so does this one now: the widest gap, which the note below
+               calls our worst scenario. */
+            rows={clusterGaps.slice(0, 6).map((entry, index) => ({
               key: entry.cluster.id,
               label: entry.cluster.name,
               href: `/intents/${entry.cluster.slug}`,
               value: entry.theirs,
-              mark: true,
+              mark: index === 0,
               note: `we win ${pct(entry.ours, 0)}`,
             }))}
             digits={0}
@@ -225,7 +229,6 @@ export default async function WhyWeLose({
               n: record.ownEffectiveN,
               interval:
                 "no margin of error: this splits up the reasons given, it is not a rate we estimated",
-              method: getBenchmark().meta.version,
             }}
           >
             <ReasonProfile wins={record.winReasons} losses={record.lossReasons} limit={6} />

@@ -50,8 +50,23 @@ export function IntervalSeries({ data, label }: { data: SeriesDatum[]; label: st
   const gridValues = [min, min + span / 2, max];
   const current = data[data.length - 1]!;
 
+  /*
+   * The labels are HTML over the chart, not <text> inside it.
+   *
+   * The svg is `viewBox="0 0 640 240"` stretched to its container, so everything in user units is
+   * multiplied by the container width over 640 — in a 1230px dashboard panel that is 1.92x, and a
+   * `font-size: 10px` axis label painted at 19px. It looked like someone had set the version marker
+   * in display type. data.css already states the rule for the bar figures ("text inside a stretched
+   * <svg> scales with the viewBox and goes soft"); this chart was the one place still breaking it.
+   *
+   * Positions come from the same x()/y() the paths use, converted to percentages, so the labels
+   * stay pinned to the geometry at any width while being set in real CSS pixels.
+   */
+  const pctX = (value: number) => `${(value / W) * 100}%`;
+  const pctY = (value: number) => `${(value / H) * 100}%`;
+
   return (
-    <div>
+    <div className="series__wrap">
       <svg className="series" viewBox={`0 0 ${W} ${H}`} role="img">
         <title>{`${label}: pick rate week by week, with the margin of error around each week`}</title>
         <desc>
@@ -61,12 +76,14 @@ export function IntervalSeries({ data, label }: { data: SeriesDatum[]; label: st
         </desc>
 
         {gridValues.map((value) => (
-          <g key={value}>
-            <line className="c-grid" x1={PAD_X} x2={W - PAD_X} y1={y(value)} y2={y(value)} />
-            <text className="c-axis" x={0} y={y(value) - 4}>
-              {pct(value, 0)}
-            </text>
-          </g>
+          <line
+            key={value}
+            className="c-grid"
+            x1={PAD_X}
+            x2={W - PAD_X}
+            y1={y(value)}
+            y2={y(value)}
+          />
         ))}
 
         <path className="c-band" d={band} />
@@ -82,15 +99,31 @@ export function IntervalSeries({ data, label }: { data: SeriesDatum[]; label: st
                 y1={PAD_Y - 12}
                 y2={H - PAD_Y}
               />
-              <text className="c-axis" x={x(index) + 4} y={PAD_Y - 6}>
-                {point.methodVersion}
-              </text>
             </g>
           ) : null,
         )}
 
         <circle cx={x(data.length - 1)} cy={y(current.value)} r={4} className="c-dot" />
       </svg>
+
+      {gridValues.map((value) => (
+        <span className="series__tick" key={value} style={{ top: pctY(y(value)) }} aria-hidden="true">
+          {pct(value, 0)}
+        </span>
+      ))}
+
+      {data.map((point, index) =>
+        point.methodChange ? (
+          <span
+            className="series__version"
+            key={point.label}
+            style={{ left: pctX(x(index)) }}
+            aria-hidden="true"
+          >
+            {point.methodVersion}
+          </span>
+        ) : null,
+      )}
 
       <div className="series__axis" aria-hidden="true">
         {data.map((point, index) =>

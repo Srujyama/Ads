@@ -1,17 +1,57 @@
 /* =============================================================================
    CHOSEN — terminal layer: the private intelligence surface.
 
-   Same tokens, true-black ground (set by [data-surface="terminal"] in tokens.css). This surface
-   reads as operational rather than published: a rail, lifted panels, quiet labels, and figures
-   that sit close enough together that a whole account fits on one screen.
+   Rebuilt against measurements taken off linear.app and mercor.com in a real browser at
+   1440×900, not from memory. What those two actually ship:
 
-   The structure used to be drawn in hairlines — a box around every panel, a rule under every
-   head, a grid painted on the scorecard. It is now carried by surface and space: the rail is a
-   different surface from the main column, a panel is a lifted rounded plate, and the only rules
-   left are the two sticky edges, which a gap cannot stand in for.
+     Linear   body 16/24 · #F7F8F8 on #08090A · Inter Variable
+              content heading 20/26.6 weight 590, tracking -0.24px (-0.012em)
+              section label   13/19.5 weight 510, tracking -0.13px (-0.010em)
+              nav row / list row / app text  13/19.5–20 weight 400, ink #8A8F98
+              badge 12/14 weight 400, 1px hairline, no fill
+              marketing paragraph 15/24 weight 400
+     Mercor   Inter 16/24 · nav column = hairline-separated rows, not cards
+
+   The two relationships worth copying are not the pixel values, they are the ratios:
+   a heading is ~1.33× the text under it (20:15, 20:13 in-app), and everything that is not
+   the answer sits at one size — 13px — whatever role it plays. Linear's product has three
+   sizes and three weights in it. This surface used to have seven of each.
+
+   So the ladder here, expressed in the scale this system already owns:
+
+     page title / section heading   --step-0   (17px) / 590     ]  17:13 = 1.31,
+     body, table cell, note, label  --step--1  (13px) / 400     ]  which is Linear's 20:15
+     micro                          --step--2  (11px) / 400
+     the one figure per cell        --step-2   (24px) serif
+
+   The other half of the rebuild is structural. This surface used to draw a 20px-radius
+   #1d1d1f plate around every panel, then nest a 14px-radius #1d1d1f callout inside it (a
+   box invisible against the box holding it, with a 32px moat inside that), then nest a
+   third well inside that. Linear's product does none of this: content sits on ONE surface
+   and regions are divided by a hairline. That is what this file now does. The only plates
+   left are the two that mean something — a callout, which is a note set apart from the
+   prose, and a hypothesis, which is a guess set apart from a measurement.
    ============================================================================= */
 
 .term {
+  /*
+   * The surface reads at 13px, and everything inside inherits it.
+   *
+   * This is the one change that does the most work. Linear's product sets its root at 13px and
+   * lets every list row, property and activity line take it; only a content heading opts up. This
+   * surface inherited 17px from the public site's body — a reading size, correct for an article
+   * and wrong for a tool — so every paragraph, callout and cell arrived a size too large and the
+   * page read as a brochure with charts in it. Setting it here rather than on each component is
+   * also what stops the next component added to this surface arriving at 17px by default.
+   */
+  font-size: var(--step--1);
+  line-height: 1.55;
+
+  /* The sticky bar's exact height, named because a sticky table header has to park directly
+     under it. The `.dt` default is `--masthead-h`, which is the public site's chrome — on this
+     surface that offset stranded every column header 68px below a bar it should be touching. */
+  --term-bar-h: 3rem;
+
   display: grid;
   grid-template-columns: 15rem minmax(0, 1fr);
   min-block-size: 100vh;
@@ -23,8 +63,15 @@
    Rail
    -------------------------------------------------------------------------- */
 
-/* The rail is its own surface, which is what separates it from the main column — a full-height
-   sunken plane beside a black one needs no line down its edge. */
+/*
+ * A quiet sidebar, which is the whole brief for one.
+ *
+ * It was on --bg-sunken (#1d1d1f) — the same grey the panels were — so the rail read as one more
+ * plate in a page made of plates. Now that the content is flat black, the rail is the only
+ * separate surface on the screen and it does not need to be that light to be one: --bg-alt is
+ * #161617, four points off the ground, plus the hairline it sits behind. Linear's sidebar
+ * separates from its content by about that much.
+ */
 .term__rail {
   position: sticky;
   top: 0;
@@ -33,26 +80,28 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-5) var(--space-4);
-  background: var(--bg-sunken);
+  padding: var(--space-5) var(--space-3);
+  background: var(--bg-alt);
+  border-inline-end: 1px solid var(--hairline);
   overflow-y: auto;
 }
 
 .term__account {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
+  padding-inline: var(--space-3);
 }
 
+/* 20px at weight 650 was a headline in a sidebar. Linear's workspace switcher — the equivalent
+   object, top-left, naming what you are looking at — is set at the same size as the navigation
+   under it and separated by weight alone. */
 .term__account b {
-  font-size: var(--step-1);
-  font-weight: 650;
-  letter-spacing: var(--tracking-tight);
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
 }
 
-/* Sans. This is the identity block at the head of a sidebar — "Running shoes · United States",
-   "rank 3 · 12.4% pick rate" — which is the dashboard's version of a nav label. The run provenance
-   the terminal actually publishes is in `.term__bar`, and that keeps the mono. */
 .term__account span {
   font-size: var(--step--1);
   font-variant-numeric: tabular-nums;
@@ -61,16 +110,29 @@
 
 .rail-group {
   display: grid;
-  gap: var(--space-1);
+  gap: 1px;
 }
 
+/* Linear sets its sidebar group labels at the same 13px as the rows and separates them by ink and
+   weight, not by size. 590 was a heavier label than the rows it labelled. */
 .rail-group__label {
   font-size: var(--step--1);
-  font-weight: 590;
+  font-weight: 500;
   letter-spacing: 0;
   color: var(--fg-subtle);
-  margin-block-end: var(--space-2);
-  margin-block-start: 0;
+  margin-block: 0 var(--space-2);
+  padding-inline: var(--space-3);
+}
+
+/*
+ * Generous row, small type — measured off Linear, where a 13px label sits in a ~32px row.
+ * The row is what you aim at; the type is not what you read the page for.
+ */
+/* Pinned to the bottom of the rail on desktop; on a phone the rail is a grid and there is no
+   bottom to pin to, so the rule turns off with the layout. It was an inline `marginBlockStart:
+   "auto"` on the element, which a media query cannot reach. */
+.rail-group--foot {
+  margin-block-start: auto;
 }
 
 .rail-link {
@@ -78,45 +140,38 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  min-block-size: 2rem;
+  padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
   font-size: var(--step--1);
+  line-height: 1.35;
   color: var(--fg-muted);
   transition:
     background var(--dur-control) var(--ease-out),
     color var(--dur-control) var(--ease-out);
 }
 
-/* The rail is sunken, so a hover has to lift. It used to drop to --bg-alt, which on this ground
-   is darker than the rail itself and read as the row switching off under the pointer. */
+/* The rail is lifted, so a hover has to lift further. */
 .rail-link:hover {
   background: var(--bg-hover);
   color: var(--fg);
 }
 
-/* Selection is a filled rounded plate with full-contrast type, which is what an Apple sidebar does
-   and what this already did — checked against the convention and left alone. The inset accent bar
-   it carried before that was a rule, and against a rounded row it drew as a crescent.
-
-   The weight is doing real work: the plate is also what a row takes under the pointer, and these
-   are the only two greys the rail has, so the persistent state has to say something the transient
-   one does not. */
+/* Selection is a filled plate with full-contrast type — an Apple sidebar, and Linear's. The
+   weight step is doing real work: the plate is also what a row takes under the pointer, so the
+   persistent state has to say something the transient one does not. */
 .rail-link[aria-current="page"] {
   background: var(--bg-hover);
   color: var(--fg);
   font-weight: 590;
 }
 
-/* --fg-subtle is legal on the rail's own surface (4.65:1) but not on the --bg-hover plate every one
-   of these rows fills with when selected or hovered (4.26:1), so the note sits one step up and
-   reads in all three states. The selected row's note used to turn blue on top of that: a coloured
-   badge inside the navigation, in the one place a reader is already being told where they are by
-   the plate under it. The count is secondary information on every row, selected or not. */
-/* Sans. Half of these are a ↗ glyph and the rest are a short hint on a navigation row; neither is
-   a measurement. Tabular figures for the ones that are counts. */
+/* Half of these are a ↗ glyph and the rest a short hint; neither is a measurement. --fg-subtle is
+   below the contrast floor on the --bg-hover plate these rows fill with, so the note sits one step
+   up and reads in all three states. */
 .rail-link em {
   font-style: normal;
-  font-size: var(--step--1);
+  font-size: var(--step--2);
   font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
 }
@@ -131,57 +186,116 @@
   flex-direction: column;
 }
 
+/*
+ * The bar holds the page's name and nothing else.
+ *
+ * It was the ticker's home, set in mono at 11px, and the mono went with it: the only thing left
+ * in here is an h1, and a page title should not change typeface with its container.
+ */
 .term__bar {
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-3) var(--space-5);
-  /* Kept: the body scrolls underneath this bar and both are the same black, so the edge is the
-     only thing keeping a passing figure from running into the run id. */
+  min-block-size: var(--term-bar-h);
+  padding-inline: var(--space-6);
+  /* The body scrolls underneath this bar and both are the same black, so the edge is the only
+     thing keeping a passing figure from running into the title. */
   border-block-end: 1px solid var(--hairline);
   background: var(--bg);
-  font-family: var(--font-mono);
+}
+
+.term__title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--step-0);
+  font-weight: 590;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+}
+
+/*
+ * Regions divided by a hairline, not plates stacked on a ground.
+ *
+ * The vertical rhythm belongs to this container, which is why every `.panel` below has no padding
+ * of its own: a section that sets its own outer spacing is a section that restates it at every
+ * call site and drifts at every one.
+ */
+.term__body {
+  display: grid;
+  /* `minmax(0, 1fr)`, not the implicit `auto`: an implicit grid column takes `min-width: auto`, so
+     a child that is itself a horizontal scroll container — which every `.dt` becomes below 62rem —
+     was sized by its content instead of scrolling inside it, and pushed the page 16px wider than
+     the phone. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding-inline: var(--space-6);
+  /* The last section's own `--space-6` closes the column; the footer's rule closes the page. */
+  padding-block: 0;
+}
+
+.term__body > * {
+  padding-block: var(--space-6);
+}
+
+.term__body > * + * {
+  border-block-start: 1px solid var(--hairline);
+}
+
+/*
+ * Provenance, once, at the foot of the page.
+ *
+ * This is what is left of the ticker that used to run across the top of the main column on all
+ * nine routes — `run … · version … · N decisions counted · sample size … · date` set in mono, with
+ * a blue `Demo · example data` badge beside it. That is the ticker the public site already
+ * deleted. The facts in it are not optional: every figure on this surface is invented, and every
+ * one of them belongs to a single dated run. What goes is announcing them at the top of the
+ * screen, in a typewriter face, on every page, to someone who came here to read their own numbers.
+ * A footer is where a site states its provenance once, and these nine routes render no site
+ * footer of their own, so the shell grows one.
+ */
+.term__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: var(--space-5) var(--space-6) var(--space-7);
+  border-block-start: 1px solid var(--hairline);
   font-size: var(--step--2);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.term__foot span {
+  font-variant-numeric: tabular-nums;
   color: var(--fg-subtle);
 }
 
-.term__bar b {
-  font-weight: 400;
-  color: var(--fg);
-}
-
-.term__body {
-  display: grid;
-  gap: var(--space-5);
-  padding: var(--space-6) var(--space-5) var(--space-9);
-}
-
 /* -----------------------------------------------------------------------------
-   Panels
+   Panels — a region of the page, not an object on it
    -------------------------------------------------------------------------- */
 
 /*
- * A lifted, rounded plate. The box it used to be drawn in said nothing the lift does not.
+ * What this used to be: a #1d1d1f plate at a 20px radius, eight of them stacked down a black
+ * page, each one holding a callout that was another #1d1d1f plate at a 14px radius with 32px of
+ * padding inside it — a box invisible against the box containing it. Panels inside panel-grids
+ * inside a body, three surfaces deep before any data was drawn.
  *
- * The corner is the card corner — a panel holds a whole idea, same as a card does — but the inset
- * is not the card's. A dashboard panel is read down a column of figures, and 2rem of margin above
- * the first row of a chart is a moat: it costs a row of data on every screen and buys nothing,
- * because nobody is reading a paragraph in here. 1rem top and bottom, 1.5rem at the sides so a
- * chart still has its width. That asymmetry is the difference between a surface that was spaced
- * for what is inside it and one that took the same number everywhere.
+ * What Linear does instead, in the product and in the docs: content sits on one surface, and a
+ * section is marked by a rule and by space. That is all a section needs. The panel keeps its
+ * name, because every page is written in terms of it; it stops being a plate.
+ *
+ * Scoped to `.term` because `.prereg` and friends are shared with /reports, and because a panel
+ * that is flat here should not go flat there without someone deciding that.
  */
-.panel {
+.term .panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--bg-raised);
+  border-radius: 0;
+  background: none;
   min-inline-size: 0;
 }
 
@@ -193,21 +307,21 @@
   gap: var(--space-3);
 }
 
-/* Sized to the 17px body it heads: at 13px it was smaller than the text underneath it, which is
-   an inversion no amount of weight fixes. This is also the dashboard's h1, in the term bar. */
+/*
+ * 17px over 13px body is 1.31 — Linear's heading-to-text ratio (20:15) to two decimal places.
+ * It was 17px over 17px body, separated by weight alone, which is a heading that only looks like
+ * one because it is bold.
+ */
 .panel__title {
-  /* Named explicitly because this class is also the dashboard's h1, and the term bar around it is
-     set in mono — a page title should not change typeface with its container. */
   font-family: var(--font-sans);
   font-size: var(--step-0);
-  font-weight: 600;
+  font-weight: 590;
   letter-spacing: var(--tracking-tight);
   line-height: var(--leading-tight);
+  margin: 0;
 }
 
-/* Sans. Nine of the eleven call sites are a sentence explaining the panel — "the reasons behind
-   the decisions we lose", "start on the left, not the right", "a guess is not a finding". The two
-   that are readings ("sample size 4,180") lose nothing by being set in the page's own face, and
+/* Nine of the eleven call sites are a sentence explaining the panel; the two that are readings
    keep their figures aligned through tabular numerals. */
 .panel__meta {
   font-size: var(--step--1);
@@ -219,10 +333,92 @@
   grid-column: 1 / -1;
 }
 
+/* Two regions side by side, divided the same way two regions stacked are. A gap alone left two
+   columns of figures floating beside each other with nothing saying they were separate readings. */
 .panel-grid {
   display: grid;
   grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
-  gap: var(--space-5);
+  gap: var(--space-6);
+}
+
+.term .panel-grid > * + * {
+  border-inline-start: 1px solid var(--hairline);
+  padding-inline-start: var(--space-6);
+}
+
+/* -----------------------------------------------------------------------------
+   Text inside the terminal
+   -------------------------------------------------------------------------- */
+
+/*
+ * The single biggest reason this surface read as a brochure rather than a tool: its body text was
+ * 17px, the size the public site reads at. Linear's product sets its text at 13px — every list
+ * row, every activity line, every property. A dashboard paragraph is app text, not an article.
+ *
+ * Nothing is cut to get here. The caveats, the intervals, the "too small to call", the bad-pick
+ * rule are all still on the page; they are set at the size a tool sets text at.
+ */
+.term .body {
+  font-size: var(--step--1);
+  line-height: 1.55;
+}
+
+.term .body--note {
+  font-size: var(--step--2);
+  line-height: 1.5;
+}
+
+/* The one-line answer a screen opens with. 20px in a tool is a magazine deck; Linear's equivalent
+   line — the sentence under its h1 — is 15/24. This is the page's largest running text and the
+   only thing on the screen set above the body size. */
+.term .lead {
+  font-size: var(--step-0);
+  line-height: 1.45;
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg);
+}
+
+.term .micro {
+  font-size: var(--step--1);
+}
+
+/* -----------------------------------------------------------------------------
+   Callouts and wells — the only plates left
+   -------------------------------------------------------------------------- */
+
+/*
+ * A callout survives as a plate because it is the one block that means "read this apart from the
+ * prose around it", and on a flat page a plate finally reads as one. What does not survive is the
+ * 32px editorial inset: that was sized for a paragraph on a marketing page, and in a column of
+ * figures it is a moat costing a row of data every time it appears.
+ */
+.term .callout {
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+}
+
+.term .callout__label {
+  margin-block-end: var(--space-1);
+}
+
+/* A hypothesis set apart from a measurement — the same object as a callout, so the same inset and
+   the same corner. It was a third of a rung off both. */
+.term .alert__hypothesis {
+  margin-block-start: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  font-size: var(--step--2);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.term .alert__hypothesis b {
+  display: block;
+  font-size: var(--step--2);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg-subtle);
 }
 
 /* -----------------------------------------------------------------------------
@@ -230,69 +426,331 @@
    -------------------------------------------------------------------------- */
 
 /*
- * Six figures, set as figures: a label, a number and a note, spaced far enough apart that nothing
- * has to be fenced off from its neighbour. There is no surface and no rule here, which is also
- * what makes it safe in both of its homes — on the black body of the overview, where it is the
- * first thing anyone sees, and nested inside a panel on the loss breakdown, where a raised plate
- * would have vanished into the plate it sits on. The old grid painted its rules on the cells
- * because painting them on a gap left the empty tail of an incomplete last row reading as an
- * orphaned block; with nothing painted at all, that failure has nowhere to happen.
+ * A label, a figure and a note, spaced far enough apart that nothing has to be fenced off from its
+ * neighbour. No surface, no rule — which is also what makes it safe in both of its homes: on the
+ * body of the overview, where it is the first thing anyone sees, and nested inside a panel on the
+ * loss breakdown.
+ *
+ * The figure came down from 30px to 24px. Read against the body, that is louder than it was, not
+ * quieter: 24 over 13 is 1.85, where 30 over 17 was 1.76. The number is the one thing on the
+ * screen allowed to be big, and it got bigger by everything around it getting smaller.
  */
 .score {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: var(--space-6) var(--space-5);
-  padding-block: var(--space-2);
+  gap: var(--space-5) var(--space-5);
 }
 
 .score__cell {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-inline-size: 0;
 }
 
-/* Also used on its own as a small heading over a list (the calibration panel), so it carries
-   enough weight to lead one and enough restraint not to compete with the figure below it. */
+/* Also used on its own as a small heading over a list, so it carries enough weight to lead one and
+   enough restraint not to compete with the figure below it. */
 .score__label {
   font-size: var(--step--1);
-  font-weight: 590;
+  font-weight: 500;
   letter-spacing: 0;
   color: var(--fg-muted);
 }
 
 .score__value {
   font-family: var(--font-serif);
-  font-size: var(--step-3);
+  font-size: var(--step-2);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.15;
 }
 
 .score__note {
   font-size: var(--step--2);
+  line-height: 1.45;
   color: var(--fg-subtle);
+}
+
+/* -----------------------------------------------------------------------------
+   Tables
+   -------------------------------------------------------------------------- */
+
+/*
+ * A table is what this product mostly is, so it gets the density Linear's lists have: 13px rows,
+ * hairlines, nothing else. The first cell used to carry a 24px semibold link — a headline inside a
+ * row, four rungs above the figures it was supposed to sit beside.
+ */
+.term .dt tbody td,
+.term .dt thead th {
+  font-size: var(--step--1);
+}
+
+.term .dt:not(.dt--stream) tbody td {
+  padding-block: var(--space-3);
+}
+
+.term .dt thead th {
+  /* Parks against `.term__bar`, which is this surface's sticky chrome. The shared rule offsets by
+     the public masthead, which does not exist inside the dashboard. */
+  top: var(--term-bar-h);
+  font-weight: 500;
+  border-block-end: 1px solid var(--hairline);
+}
+
+/*
+ * The stream's question column gives width back to the fields on its right.
+ *
+ * The shared cap is 40rem, set for the public page, where the table has the whole frame. Inside
+ * the dashboard the rail takes 15rem off the same table and the squeeze lands entirely on the
+ * narrow columns: "Hoka Lumen Walk $138" broke over three lines and "Sep 17, 2026 06:10 UTC" over
+ * two, which put the row at 85px against the public twin's 50px for the same sixty records. The
+ * question is clipped to one line here either way, so it is the column that can afford to give.
+ */
+.term .dt--stream tbody td:first-child {
+  max-inline-size: 26rem;
+}
+
+.term .dt__link {
+  font-size: var(--step--1);
+  font-weight: 590;
+  gap: var(--space-3);
+  letter-spacing: 0;
+}
+
+/* -----------------------------------------------------------------------------
+   Badges
+   -------------------------------------------------------------------------- */
+
+/*
+ * Linear's badge: 12px, weight 400, one hairline, no fill, and it never repeats what the row it
+ * sits in already says. Ours arrived at weight 700 with a saturated border — red for one state,
+ * blue for another — next to a sentence that had already said the same thing in words.
+ *
+ * Every badge on this surface now takes the same hairline. The variants keep their ink, because
+ * the ink is a real signal and costs nothing; they give up the coloured box, because a box around
+ * a phrase that already reads "does worse than usual on Perplexity" is the interface shouting a
+ * fact the reader has just finished reading.
+ */
+.term .flag {
+  border-color: var(--hairline);
+  color: var(--fg-muted);
+  font-size: var(--step--1);
+  font-weight: 400;
+}
+
+/*
+ * Not red here.
+ *
+ * Every one of these says what it is in words — "Bad pick", "does worse than usual on Perplexity
+ * (0.51×)" — and then said it again in red, next to an identically-shaped grey badge saying the
+ * opposite. That is a chip announcing a state the row it sits in has already shown, which is the
+ * thing this surface is not supposed to do. Direction is still carried in red wherever it is the
+ * reading rather than a restatement of one: the delta arrows, the alert severity scale, the
+ * table deltas.
+ */
+.term .flag--invalid {
+  color: var(--fg-muted);
+}
+
+.term .flag--hedged {
+  color: var(--fg-subtle);
+}
+
+.term .flag--mark {
+  color: var(--mark);
+}
+
+/* A selected filter. It reads the way the selected rail row reads — a filled plate — rather than
+   as the one white-outlined chip in a row of grey ones, and it is the same gesture in both places
+   because it is the same idea in both places. */
+.term .flag--sig,
+.term a.flag[aria-current="true"] {
+  background: var(--bg-hover);
+  border-color: var(--hairline);
+  color: var(--fg);
+  font-weight: 590;
+}
+
+.term .flag--watch {
+  border-style: dashed;
+  color: var(--fg-subtle);
+}
+
+/* -----------------------------------------------------------------------------
+   Figures — bars and the funnel
+   -------------------------------------------------------------------------- */
+
+/*
+ * The marked bar was a full-saturation --mark slab about 350px long and 24px tall — the loudest
+ * object on the overview, and it was marking "the biggest of five shares", which the length of the
+ * bar and the number beside it had both already said. The funnel's marked step already solves
+ * this, at 35% of the same token, for exactly the reason stated over there: the mark should say
+ * which quantity is the measured one without becoming the thing you see first.
+ */
+.term .bar-fill[data-mark="true"] {
+  background: color-mix(in oklch, var(--mark) 45%, transparent);
+}
+
+/*
+ * A one-word note must not escape its column.
+ *
+ * The shared narrow-container rule drops the value column to 3.5rem, and the note under a figure is
+ * sometimes a single unbreakable word — "Representation" sets 92px at 11px mono against a 56px
+ * column. It was overflowing by 32px the whole time and nobody saw it, because the panel's 1.5rem
+ * inset and the body's own padding were wide enough to swallow it. Flattening the panels took that
+ * slack away and the overflow reached the page: 16px of horizontal scroll on a 390px phone.
+ *
+ * So the column is sized for the word, and `overflow-wrap` is the backstop for the next word that
+ * is longer than this one.
+ */
+@container bars (max-width: 26rem) {
+  .term .bar-row {
+    --bar-value: 6rem;
+  }
+}
+
+.term .bar-row__value small {
+  overflow-wrap: anywhere;
+}
+
+.term .bar-row__label {
+  font-weight: 500;
+}
+
+.term .bar-row__value {
+  font-size: var(--step-0);
+  letter-spacing: var(--tracking-tight);
+}
+
+.term .bar-track {
+  block-size: var(--bar-height, 1.25rem);
+}
+
+/*
+ * The value column was 4.5rem, which fits "73%" and not "rank 2 · 200 decisions" — so the note
+ * under every figure wrapped to a second line and every bar row grew by a line it did not need:
+ * 106px of row for a 20px bar, twelve rows down the scenarios page.
+ *
+ * Set on the container rather than on the row, deliberately. `.bars` is a container query context
+ * and the narrow-container rule sets `--bar-value` on `.bar-row` itself; declaring it here lets
+ * that rule keep winning by inheritance order, so a bar in a half-width panel still gives the
+ * column back to the track.
+ */
+.term .bars {
+  --bar-value: 10rem;
+  --bars-gap: var(--space-4);
+}
+
+/*
+ * Small multiples, flat.
+ *
+ * Five --bg-raised plates in a row were the last boxes left on this surface, and on a page whose
+ * sections are now divided by rules they read as the one place someone had drawn cards. They are
+ * five readings of one measurement, so they separate the way two readings separate anywhere else
+ * here: a rule between them.
+ */
+.term .smalls {
+  gap: 0;
+}
+
+.term .small {
+  padding: 0 var(--space-5);
+  border-radius: 0;
+  background: none;
+}
+
+.term .smalls > * + * {
+  border-inline-start: 1px solid var(--hairline);
+}
+
+.term .smalls > *:first-child {
+  padding-inline-start: 0;
+}
+
+.term .small__value {
+  font-size: var(--step-1);
+}
+
+/* The funnel ran four steps at a 24px semibold label against a 30px serif figure, which is two
+   display sizes stacked inside a half-width panel. It is a figure, not a hero. */
+.term .funnel__step {
+  padding-block: var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.term .funnel__label {
+  font-size: var(--step--1);
+  font-weight: 590;
+}
+
+.term .funnel__note {
+  font-size: var(--step--2);
+}
+
+.term .funnel__value {
+  font-size: var(--step-0);
+}
+
+/* The marked stage, quieter still than the 35% the shared rule sets: on a flat black page there is
+   no longer a raised plate under it taking the edge off, and the stage name beside it already says
+   which one it is. */
+.term .funnel__step[data-mark="true"] .funnel__bar {
+  background: color-mix(in oklch, var(--mark) 26%, transparent);
+}
+
+.term .funnel__value[data-unmeasured="true"] {
+  font-size: var(--step--2);
 }
 
 /* -----------------------------------------------------------------------------
    Alerts
    -------------------------------------------------------------------------- */
 
-/* Alerts are the panel's flex children, so the panel's own gap already spaces them; the rule
-   between them was a table row separator on a list that is not a table. */
+/*
+ * Every row the same shape.
+ *
+ * The strata chip sat in an `auto` column, so each row's chip set its own width and every message
+ * column underneath came out a different length — seven hypothesis wells, seven widths, none of
+ * them agreeing. An `auto` track also takes its free space before an `fr` track does, which at
+ * 1440px parked the chip against the right edge with 700px of nothing between it and the sentence
+ * it belongs to. A fixed column fixes both: the rows line up and the chip stays beside its row.
+ */
 .alert {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) 11rem;
   gap: var(--space-4);
   align-items: start;
-  padding-block: var(--space-3);
+  max-inline-size: 76rem;
+  padding-block: var(--space-4);
+}
+
+/*
+ * The row's scope, as text.
+ *
+ * "every assistant · every shopping scenario · last 4 weeks" is not a badge — it is the fourth
+ * field of the row, and boxing it drew a three-line rectangle beside every alert. Given a column
+ * of its own it has a position that says what it is, so it gives up the border and the nowrap and
+ * reads as what Linear puts in the same place: quiet metadata, right of the message.
+ */
+.term .alert > .flag {
+  border: 0;
+  padding: 0;
+  white-space: normal;
+  justify-self: start;
+  font-size: var(--step--2);
+  line-height: 1.45;
+  color: var(--fg-subtle);
+}
+
+.alert + .alert {
+  border-block-start: 1px solid var(--hairline);
 }
 
 .alert__sev {
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
   border-radius: 50%;
-  margin-block-start: 0.4rem;
+  margin-block-start: 0.45rem;
   background: var(--fg-subtle);
 }
 
@@ -300,42 +758,23 @@
   background: var(--down);
 }
 
-/* Kept blue. This is the one dot in the two files that is not decoration: it is the middle rung of
-   a severity scale — red, blue, grey — inside a data panel, where --mark still means "a measured
-   quantity worth looking at", not "you can act on this". The dot is aria-hidden and the row states
-   what moved and by how much in its own words, so the colour is a way to scan the list rather than
-   the only thing carrying the severity. */
+/* The one dot on this surface that is not decoration: the middle rung of a severity scale — red,
+   blue, grey — where --mark still means "a measured quantity worth looking at". The dot is
+   aria-hidden and the row states what moved and by how much in words, so the colour is a way to
+   scan the list rather than the only thing carrying the severity. */
 .alert[data-sev="mark"] .alert__sev {
   background: var(--mark);
 }
 
 .alert__title {
-  font-weight: 650;
-  font-size: var(--step-0);
+  font-size: var(--step--1);
+  font-weight: 590;
 }
 
 .alert__detail {
   margin-block-start: var(--space-1);
   font-size: var(--step--1);
-  color: var(--fg-muted);
-}
-
-/* A hypothesis is labelled as a hypothesis. The alert never asserts a cause — it is set apart as
-   a small well inside the panel rather than by a quote bar down its side. */
-.alert__hypothesis {
-  margin-block-start: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--bg-sunken);
-  font-size: var(--step--1);
-  color: var(--fg-subtle);
-}
-
-.alert__hypothesis b {
-  display: block;
-  font-size: var(--step--1);
-  font-weight: 590;
-  letter-spacing: 0;
+  line-height: 1.55;
   color: var(--fg-muted);
 }
 
@@ -343,24 +782,23 @@
    Experiments
    -------------------------------------------------------------------------- */
 
-/* The same object as `.panel`, so the same corner and the same inset. It was a third of a rung
-   away from one on both, which is how a scale stops meaning anything. */
-.experiment {
+/* The same object as a panel, so the same treatment: a region, divided by a rule. */
+.term .experiment {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--bg-raised);
+  padding: 0;
+  border-radius: 0;
+  background: none;
 }
 
-/* Sans. "registered", "running", "complete" — a status word, which is English. The colour and the
-   word carry the state; the typeface was only there to make a label look like a log line. */
+/* "registered", "running", "complete" — a status word, which is English. The colour and the word
+   carry the state; the typeface was only there to make a label look like a log line. */
 .experiment__state {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
   font-size: var(--step--1);
-  font-weight: 590;
+  font-weight: 500;
   letter-spacing: 0;
 }
 
@@ -368,35 +806,116 @@
   color: var(--fg-subtle);
 }
 
-/* Running is blue, the way a system says in progress — a status word in a panel, not a control.
-   The three states read as a scale with green at the end of it, and each one carries its label. */
 .experiment__state[data-state="running"] {
   color: var(--mark);
 }
 
+/* Green was the loudest pixel on a page whose whole point is that a result is provisional. The
+   word says it, the dot says it, and a test that has finished is the least urgent of the three
+   states — "running" keeps its blue because in-progress is the one worth spotting from a distance. */
 .experiment__state[data-state="complete"] {
-  color: var(--up);
+  color: var(--fg-muted);
 }
 
-/* A well nested inside a panel, so its corners are tighter than the plate holding it. */
-.prereg {
+/*
+ * The pre-registration block is a definition list, and on a flat page that is all it needs to be.
+ * As a --bg-sunken well it was invisible: the well and the panel behind it were the same grey.
+ * Flatten it and the terms carry the structure, which is what terms are for.
+ *
+ * Scoped, because /reports renders `.prereg` on the public ground and that is not this file's.
+ */
+.term .prereg {
   display: grid;
-  grid-template-columns: 10rem minmax(0, 1fr);
-  gap: var(--space-2) var(--space-4);
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  padding: 0;
+  background: none;
+  border-radius: 0;
   font-size: var(--step--1);
-  padding: var(--space-4);
-  background: var(--bg-sunken);
-  border-radius: var(--radius-sm);
+  line-height: 1.5;
 }
 
-.prereg dt {
+.term .prereg dt {
   font-size: var(--step--1);
   letter-spacing: 0;
   color: var(--fg-subtle);
 }
 
-.prereg dd {
+.term .prereg dd {
+  margin: 0;
   color: var(--fg-muted);
+}
+
+/* -----------------------------------------------------------------------------
+   Rows — the shape a list of linked things takes here
+   -------------------------------------------------------------------------- */
+
+/*
+ * Mercor's navigation column is hairline-separated rows, not cards, and that is the right shape
+ * for any list of "here is a thing, here is what it says, go there". The card grid this replaces
+ * was three equal plates carrying a heading, a paragraph and an arrow each — the page-structure
+ * card grid, which is banned here and was still being used as page structure.
+ */
+.term-rows {
+  display: grid;
+  /* The rule between rows is the separation, so the Stack's own gap stands down. */
+  gap: 0;
+}
+
+.term-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-3) var(--space-5);
+  padding-block: var(--space-4);
+  border-block-start: 1px solid var(--hairline);
+  transition: background var(--dur-control) var(--ease-out);
+}
+
+.term-row:last-child {
+  border-block-end: 1px solid var(--hairline);
+}
+
+/* The row is the target, so the pointer surface runs past the text to the edge of the column. */
+a.term-row:hover {
+  background: var(--bg-alt);
+  box-shadow: calc(var(--space-3) * -1) 0 0 var(--bg-alt), var(--space-3) 0 0 var(--bg-alt);
+}
+
+.term-row__title {
+  font-size: var(--step--1);
+  font-weight: 590;
+  letter-spacing: 0;
+  color: var(--fg);
+}
+
+.term-row__body {
+  grid-column: 1;
+  font-size: var(--step--1);
+  line-height: 1.55;
+  max-inline-size: var(--measure);
+  color: var(--fg-muted);
+}
+
+.term-row__go {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: var(--step--1);
+  color: var(--fg-subtle);
+  white-space: nowrap;
+}
+
+a.term-row:hover .term-row__go {
+  color: var(--fg-muted);
+}
+
+/* A second field on the row — "What data moves: …" — which is a property of the option, not more
+   of its description, so it is set apart the way a property is: quieter, and on its own line. */
+.term-row__meta {
+  grid-column: 1;
+  font-size: var(--step--2);
+  line-height: 1.5;
+  color: var(--fg-subtle);
 }
 
 /* -----------------------------------------------------------------------------
@@ -411,12 +930,59 @@
   }
 }
 
-/* On a phone the severity chip starves the message.
-   `.alert` is `auto minmax(0, 1fr) auto`, and an `auto` track takes its free space before an `fr`
-   track does — so a 54-character strata sentence in a nowrapped chip pushed the body column to
-   0px and stretched one alert row to 1375px. Measured: body 0 -> 259px, row 1375 -> 345px, with
-   1440px untouched. The chip drops under the message and wraps, because on a narrow row a label
-   belongs above what it labels, not beside it. */
+/* The rail costs the main column 15rem before a single panel is drawn, so a two-up panel grid is
+   already cramped at laptop widths. Panels go full width well before the rail does — and the rule
+   between them turns with them, from a column divider into a row divider. */
+@media (max-width: 78rem) {
+  .panel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .term .panel-grid > * + * {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+    border-block-start: 1px solid var(--hairline);
+    padding-block-start: var(--space-6);
+  }
+}
+
+/*
+ * Below the rail's own width the rail stops being a column and becomes a header.
+ *
+ * Stacked as-is it was 700px of navigation before the first figure — on a 844px phone, a whole
+ * screen of menu standing between someone and the number they opened the page for. Laid out as
+ * columns the same links cost about 320px, and nothing is hidden behind a control this surface
+ * would need client JavaScript to operate.
+ */
+@media (max-width: 62rem) {
+  .term {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .term__rail {
+    position: static;
+    block-size: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--space-5) var(--space-4);
+    align-items: start;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--hairline);
+  }
+
+  .term__account {
+    grid-column: 1 / -1;
+  }
+
+  .rail-group--foot {
+    margin-block-start: 0;
+  }
+}
+
+/* On a phone the severity chip starves the message. `.alert` is `auto minmax(0, 1fr) auto`, and an
+   `auto` track takes its free space before an `fr` track does — so a long strata sentence in a
+   nowrapped chip pushed the body column to 0px. The chip drops under the message and wraps,
+   because on a narrow row a label belongs above what it labels, not beside it. */
 @media (max-width: 40rem) {
   .alert {
     grid-template-columns: auto minmax(0, 1fr);
@@ -427,43 +993,30 @@
     justify-self: start;
     white-space: normal;
   }
-}
 
-@media (max-width: 62rem) {
-  .term {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .term__rail {
-    position: static;
-    block-size: auto;
-  }
-
-  .panel-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* The rail costs the main column 15rem before a single panel is drawn, so a two-up panel grid is
-   already cramped at laptop widths — a chart in a half-panel had about 59px of bar left. Panels go
-   full width well before the rail does. */
-@media (max-width: 78rem) {
-  .panel-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 40rem) {
   .score {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .prereg {
+  .term__body {
+    padding-inline: var(--space-4);
+  }
+
+  .term .prereg {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1) 0;
   }
 
-  .prereg dd {
-    margin-block-end: var(--space-2);
+  .term .prereg dd {
+    margin-block-end: var(--space-3);
+  }
+
+  .term-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .term-row__go {
+    grid-row: auto;
+    grid-column: 1;
   }
 }

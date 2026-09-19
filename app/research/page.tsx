@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageShell, ProvenanceStamp, SectionHead } from "@/components";
+import { PageShell, SectionHead } from "@/components";
 import { Band, Grid, Stack } from "@/components/layout";
 import { HoverLift } from "@/components/motion/HoverLift";
 import { count } from "@/lib/format";
@@ -63,7 +63,6 @@ export default function ResearchIndex() {
         <SectionHead
           title={<>What we have written up</>}
           deck={`From ${count(meta.evaluationCount)} tests across ${meta.scenarioCount} questions and ${meta.platformCount} AI assistants.`}
-          note={`Version ${meta.version} · run ${meta.runId}`}
         />
 
         <Grid as="cards" cols={3}>
@@ -87,9 +86,6 @@ export default function ResearchIndex() {
         </Grid>
       </Band>
 
-      <Band pad="tight">
-        <ProvenanceStamp variant="block" />
-      </Band>
     </PageShell>
   );
 }

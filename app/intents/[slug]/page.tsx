@@ -8,13 +8,11 @@ import {
   DeltaFlag,
   MetricCell,
   PageShell,
-  ProvenanceStamp,
   SectionHead,
   ShareBar,
 } from "@/components";
 import { Band, Grid, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
-import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { BUDGET_LABEL } from "@/lib/corpus/scenarios";
 import type {
   Constraint,
@@ -230,7 +228,6 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
               {intervalNote(leader.interval.halfWidth)} ·{" "}
               {count(leader.count)} decisions won
             </span>
-            <ProvenanceStamp />
           </Stack>
         </Split>
       </Band>
@@ -364,8 +361,6 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
               caption={{
                 n: record.effectiveN,
                 interval: "margin of error drawn on each bar",
-                method: meta.version,
-                extra: [`${record.scenarioCount} questions × ${meta.platformCount} AI assistants`],
               }}
             >
               <ShareBar
@@ -488,16 +483,6 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
         </div>
       </Band>
 
-      {/* --- Provenance ------------------------------------------------------ */}
-      <Band pad="tight" gap={4}>
-        <ProvenanceStamp variant="block" />
-        <p className="body body--note">
-          {PRODUCT_NAMING_NOTE} This page shows what we publish for one shopping scenario. Its{" "}
-          {pct(record.weight / totalWeight, 1)} weight, its {record.scenarioCount} questions and the
-          questions themselves are part of the published method. The numbers are example data, made
-          up to show how this works, not real brand performance.
-        </p>
-      </Band>
     </PageShell>
   );
 }

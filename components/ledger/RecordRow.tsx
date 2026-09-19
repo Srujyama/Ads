@@ -91,13 +91,13 @@ export function RecordRow({ evaluation }: { evaluation: Evaluation }) {
     <tr>
       <td>
         {/* The whole situation is the target, so the row is reachable by keyboard without
-            wrapping a <tr> in an anchor. Set at body scale: the index table's --step-2 link is
-            right for six brands and unreadable for sixty records. */}
-        <Link
-          className="dt__link"
-          href={`/decisions/${evaluation.id}`}
-          style={{ fontSize: "var(--step-0)", fontWeight: 500 }}
-        >
+            wrapping a <tr> in an anchor.
+
+            The size belongs to the table, not to this cell. It was set inline here, and an inline
+            style beats every stylesheet — so on the dashboard, where the whole stream is set at
+            13px, this one cell stayed at 17px and no rule could reach it. `.dt__stream-link`
+            carries it now, which lets each surface decide. */}
+        <Link className="dt__link dt__stream-link" href={`/decisions/${evaluation.id}`}>
           {situationOf(scenario.prompt)}
         </Link>
         <span className="dt__sub">

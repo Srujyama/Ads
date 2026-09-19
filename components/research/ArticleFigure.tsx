@@ -37,13 +37,11 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
   const shareCaption = {
     n: meta.effectiveN,
     interval: "margin of error shown on the pick rate",
-    method: meta.version,
   };
 
   const rateCaption = {
     n: meta.effectiveN,
     interval: "no margin of error published for these rates at this version",
-    method: meta.version,
   };
 
   switch (figure) {
@@ -55,7 +53,6 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
             n: meta.effectiveN,
             interval:
               "margin of error shown on the pick rate; the other two are straight counts over the same set of tests",
-            method: meta.version,
           }}
         >
           <FunnelRail stages={funnel} brandName={funnelBrand.name} />
@@ -70,7 +67,6 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
           caption={{
             n: meta.effectiveN,
             interval: "margin of error shown on the picked column only; named and shortlisted are straight counts over the same set of tests",
-            method: meta.version,
           }}
         >
           <table role="table" className="dt">
@@ -151,7 +147,7 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
       return (
         <ChartFrame
           title="Picks that broke something the shopper asked for"
-          caption={{ ...rateCaption, extra: ["out of every pick that assistant made"] }}
+          caption={rateCaption}
         >
           <ShareBar
             labelWidth="8rem"
@@ -180,7 +176,6 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
           caption={{
             ...shareCaption,
             interval: "margin of error shown on the change itself",
-            extra: [experiment.treatment],
           }}
         >
           <ShareBar
@@ -230,8 +225,6 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
           caption={{
             n: overall.stabilityCells,
             interval: "no margin of error: this is an average across cells, not a rate",
-            method: meta.version,
-            extra: [`${count(overall.stabilityCells)} cells · mean ${pct(overall.stability, 0)}`],
           }}
         >
           <StabilityDist
@@ -254,7 +247,6 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
           caption={{
             n: record.ownEffectiveN,
             interval: "no margin of error: this is a breakdown of the reasons given, not an estimated rate",
-            method: meta.version,
           }}
         >
           <ReasonProfile wins={record.winReasons} losses={record.lossReasons} />
