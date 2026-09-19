@@ -1,33 +1,18 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   BrandSearch,
-  Callout,
-  ChartFrame,
   DeltaFlag,
   PageShell,
-  PlatformSplit,
   ProvenanceStamp,
   SectionHead,
-  ShareBar,
   Sparkline,
 } from "@/components";
 import { DecisionField, type FieldColumn } from "@/components/hero/DecisionField";
-import { Band, Grid, Split, Stack } from "@/components/layout";
-import { FunnelScene } from "@/components/hero/FunnelScene";
-import { RecordCard } from "@/components/ledger/RecordCard";
-import { Magnetic } from "@/components/motion/Magnetic";
+import { Band } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, pct } from "@/lib/format";
-import {
-  featuredLedgerIds,
-  getBenchmark,
-  getExperiments,
-  getLedgerEntry,
-  separabilityFlags,
-} from "@/lib/metrics";
-import { articles } from "@/lib/research";
+import { getBenchmark, separabilityFlags } from "@/lib/metrics";
 
 /**
  * Colours for the hero canvas, resolved here because a canvas cannot read a stylesheet.
@@ -54,15 +39,24 @@ import { articles } from "@/lib/research";
 const FIELD_RAMP = ["#a1a1a6", "#949499", "#86868b", "#78787d", "#6b6b70"];
 const FIELD_MARK = "#2997ff";
 
+/**
+ * The homepage answers one question: **who is AI picking?**
+ *
+ * It used to answer nine more. Ten sections, 10.2 screens, and every section after the table
+ * restated a page that is already one click away in the masthead — the movers panels (`/movers`),
+ * the assistant split (`/platforms`), a sample decision (`/decisions`), the brand-blind experiment
+ * (`/dashboard/lab`), the write-ups (`/research`) and the partner pitch (`/partners`). That is not
+ * a homepage, it is a table of contents that decided to include the contents, and it cost ten
+ * screens to save nobody a click. The funnel that sat under the table is on every brand page and on
+ * `/dashboard`, and the table's own "Shortlisted" and "Then picked" columns carry the same idea.
+ *
+ * So: the hero, the table, and the provenance. Nothing true about the measurement was cut to get
+ * there — the intervals, the sample size, the margin of error, the too-close-to-call rows and the
+ * example-data mark are all still here, because the uncertainty is the product.
+ */
 export default function Home() {
-  const benchmark = getBenchmark();
-  const { meta, brands, platforms, movers, funnel, funnelBrand, overall } = benchmark;
+  const { meta, brands } = getBenchmark();
   const separable = separabilityFlags();
-  const brandBlind = getExperiments().find((experiment) => experiment.id === "brand-blind")!;
-  const featured = getLedgerEntry(featuredLedgerIds()[0]!);
-  const leader = brands[0]!;
-  const called = movers.filter((mover) => mover.significant);
-  const watched = movers.filter((mover) => !mover.significant);
 
   /*
    * Ordered by decisions won, not by the table's rank.
@@ -133,7 +127,10 @@ export default function Home() {
         </figure>
       </section>
 
-      {/* --- The table ------------------------------------------------------- */}
+      {/* --- The table -------------------------------------------------------
+
+        The product. Someone who reads only this has the whole idea.
+      */}
       <Band width="bleed" surface="dark" id="index" gap={6}>
         <SectionHead
           title={<>Who AI picks</>}
@@ -215,301 +212,15 @@ export default function Home() {
         </div>
       </Band>
 
-      {/* --- The argument ---------------------------------------------------- */}
-      <Band gap={7}>
-        <p className="lead measure">
-          Being mentioned is nearly free. Being picked is not. Most tools stop at the first number.
-          The gap between the first and the third is the part that costs a brand money.
-        </p>
-        <FunnelScene
-          brandName={funnelBrand.name}
-          caption={`Sample size ${count(meta.effectiveN)} · margin of error 2 to 3 points · example data`}
-          stages={funnel.map((stage) => ({
-            id: stage.id,
-            label:
-              stage.id === "mentioned"
-                ? "Named in the answer"
-                : stage.id === "considered"
-                  ? "Made the shortlist"
-                  : stage.id === "chosen"
-                    ? "Actually picked"
-                    : "Bought",
-            note:
-              stage.id === "mentioned"
-                ? "Mentioned anywhere in the reply"
-                : stage.id === "considered"
-                  ? "Put forward as a real option"
-                  : stage.id === "chosen"
-                    ? "The one the assistant chose"
-                    : "We would need a brand's own sales data",
-            value: stage.value,
-          }))}
-        />
-      </Band>
+      {/* --- Provenance ------------------------------------------------------
 
-      {/* --- Movers ---------------------------------------------------------- */}
-      <Band surface="sunken" width="bleed" gap={6}>
-        <SectionHead
-          title={<>Changes we&apos;ll stand behind</>}
-          deck="We only call a change real when it is bigger than the wobble we would expect anyway. Everything else is listed as worth watching."
-          note="Guesses about why are labelled as guesses. We never present one as the cause."
-        />
-
-        <Grid cols={2}>
-          <ChartFrame
-            title="Big enough to call"
-            caption={{
-              n: meta.effectiveN,
-              interval: "measured against the same questions each week",
-              method: meta.version,
-            }}
-          >
-            {called.length > 0 ? (
-              <ShareBar
-                rows={called.map((mover) => ({
-                  key: mover.brand.id,
-                  label: mover.brand.name,
-                  href: `/brands/${mover.brand.slug}`,
-                  value: Math.abs(mover.delta),
-                  mark: mover.delta > 0,
-                  note: `${mover.delta > 0 ? "up" : "down"} ${(Math.abs(mover.delta) * 100).toFixed(1)} points`,
-                }))}
-              />
-            ) : (
-              <p className="body">
-                Nothing moved further than the week-to-week wobble. That is a result, and we publish
-                it rather than lowering the bar until something appears.
-              </p>
-            )}
-          </ChartFrame>
-
-          <ChartFrame
-            title="Worth watching"
-            aside={<span className="flag flag--watch">not calling it</span>}
-            caption={{
-              n: meta.effectiveN,
-              interval: "each change sits inside its own margin of error",
-              method: meta.version,
-            }}
-          >
-            <div className="bars">
-              {watched.slice(0, 5).map((mover) => (
-                <div className="bar-row" key={mover.brand.id}>
-                  <div className="bar-row__label">
-                    <Link href={`/brands/${mover.brand.slug}`}>{mover.brand.name}</Link>
-                  </div>
-                  <div className="bar-track">
-                    <div
-                      className="bar-fill"
-                      style={
-                        { "--v": `${Math.min(100, Math.abs(mover.delta) * 900)}%` } as React.CSSProperties
-                      }
-                    />
-                  </div>
-                  <div className="bar-row__value">
-                    <DeltaFlag value={mover.delta} significant={false} window="30d" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </ChartFrame>
-        </Grid>
-
-        <div>
-          <Link className="link" href="/movers">
-            Everything that moved, including what we are not calling →
-          </Link>
-        </div>
-      </Band>
-
-      {/* --- Assistants ------------------------------------------------------ */}
-      <Band width="bleed" surface="dark" gap={6}>
-        <SectionHead
-          title={
-            <>
-              Five assistants. <em>Five answers.</em>
-            </>
-          }
-          deck="Same question, same products, same requirements. Which assistant someone happens to open changes who wins."
-          note="These are the apps as a shopper meets them, not a claim about which model version answered."
-        />
-
-        <ChartFrame
-          title={`Where ${leader.brand.name} does better and worse than usual`}
-          caption={{
-            n: leader.effectiveN,
-            interval: `±${(leader.choice.interval.halfWidth * 100).toFixed(1)} points overall`,
-            method: meta.version,
-          }}
-        >
-          <PlatformSplit splits={leader.platformSplit} baseline={leader.choice.share} />
-        </ChartFrame>
-
-        <table role="table" className="dt">
-          <caption className="visually-hidden">How each assistant behaves</caption>
-          <thead>
-            <tr>
-              <th scope="col">Assistant</th>
-              <th scope="col">Gives no answer</th>
-              <th scope="col">Bad picks</th>
-              <th scope="col">Consistency</th>
-              <th scope="col">Picks most often</th>
-            </tr>
-          </thead>
-          <tbody>
-            {platforms.map((record) => (
-              <tr key={record.platform.id}>
-                <td>
-                  <Link className="dt__link" href={`/platforms/${record.platform.slug}`}>
-                    <strong>{record.platform.name}</strong>
-                  </Link>
-                </td>
-                <td className="tnum">{pct(record.noDecisionRate)}</td>
-                <td className="tnum">{pct(record.invalidRate)}</td>
-                <td className="tnum">{pct(record.stability, 0)}</td>
-                <td className="body" style={{ textAlign: "right" }}>
-                  {record.shares[0]!.brand.name} {pct(record.shares[0]!.share, 0)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <p className="body measure">
-          A <strong>bad pick</strong> is when the assistant recommends something that breaks what the
-          shopper asked for: over budget, wrong width, not actually buyable. Across the run that
-          happens {pct(overall.invalidRate)} of the time, and it counts for nobody.
-        </p>
-      </Band>
-
-      {/* --- One decision ---------------------------------------------------- */}
-      {featured && (
-        <Band gap={6}>
-          <SectionHead
-            title={<>Every number here comes from a real decision</>}
-            deck="This is one of them, unedited: the question we asked, what the shopper needed, what the assistant suggested, and which one it picked."
-            note="We publish the ones where the assistant refused to choose, and the ones where it got it wrong."
-          />
-          <RecordCard evaluation={featured} />
-          <div>
-            <Link className="link" href="/decisions">
-              Browse all the decisions →
-            </Link>
-          </div>
-        </Band>
-      )}
-
-      {/* --- The lab --------------------------------------------------------- */}
-      <Band width="bleed" style={{ background: "var(--bg-alt)" }}>
-        <Split ratio="evidence">
-          <div className="specimen crosshair" style={{ minBlockSize: "32rem", position: "relative" }}>
-            <Image
-              src="/running-shoe-study.png"
-              alt="An unbranded running shoe photographed as a test specimen"
-              fill
-              sizes="(max-width: 62rem) 100vw, 50vw"
-              style={{ objectFit: "cover" }}
-            />
-            <span className="specimen__note">Specimen 01 · brand hidden</span>
-          </div>
-
-          <Stack gap={5}>
-            <h2 className="display-3">
-              Don&apos;t ask the AI why. <em>Change one thing and look.</em>
-            </h2>
-            <p className="body">
-              Ask a model why it chose something and you get a story, not a reason. So we run the
-              whole thing again with one thing changed and nothing else, and measure what moved.
-            </p>
-
-            <ChartFrame
-              title="If brand names meant nothing"
-              aside={<span className="flag flag--sig">same questions, names hidden</span>}
-              caption={{
-                n: meta.effectiveN,
-                interval: "margin of error on the change itself",
-                method: meta.version,
-                extra: ["everything else held exactly the same"],
-              }}
-            >
-              <ShareBar
-                rows={brandBlind.effects.slice(0, 5).map((effect) => ({
-                  key: effect.brand.id,
-                  label: effect.brand.name,
-                  href: `/brands/${effect.brand.slug}`,
-                  value: Math.abs(effect.delta),
-                  mark: effect.delta < 0,
-                  note: `${effect.delta > 0 ? "gains" : "loses"} ${(Math.abs(effect.delta) * 100).toFixed(1)} points`,
-                }))}
-              />
-            </ChartFrame>
-
-            <Callout label="Why this matters">
-              A visibility tool can tell you a brand gets mentioned less. It cannot tell you whether
-              that is the name, the price, the product page, or where it is sold. Four tests can.
-            </Callout>
-
-            <Link className="link" href="/dashboard/lab">
-              See all four tests →
-            </Link>
-          </Stack>
-        </Split>
-      </Band>
-
-      {/* --- Research -------------------------------------------------------- */}
-      <Band>
-        <SectionHead
-          title={<>Write-ups from the run</>}
-          deck="Each one says what we found, how we found it, and what it does not prove."
-        />
-        <Grid as="cards" cols={3}>
-          {articles.slice(0, 3).map((article) => (
-            <Link
-              className="card"
-              href={`/research/${article.slug}`}
-              key={article.slug}
-             
-            >
-              <span className="card__title">{article.title}</span>
-              <span className="card__body">{article.standfirst}</span>
-              <span className="card__foot">
-                {article.author} · {article.date}
-              </span>
-            </Link>
-          ))}
-        </Grid>
-      </Band>
-
-      {/* --- Partners -------------------------------------------------------- */}
-      <Band width="bleed" surface="mark" id="study">
-        <Split ratio="evidence">
-          <h2 className="display-2">
-            <span style={{ display: "block" }}>Find out where</span>
-            <span style={{ display: "block" }}>
-              <em>you actually stand.</em>
-            </span>
-          </h2>
-          <Stack>
-            <p className="lead">
-              Eight weeks of measurement on your category. You can check our numbers against your own
-              sales without sending us anything, and most partners start there.
-            </p>
-            <Magnetic>
-              <Link className="button button--solid" href="/partners">
-                How it works <span aria-hidden="true">→</span>
-              </Link>
-            </Magnetic>
-          </Stack>
-        </Split>
-      </Band>
-
-      {/* --- Provenance ------------------------------------------------------ */}
+        What the data is, that it is example data, the run and the version. The stamp carries the
+        mark and the run; the line beside it carries the two things the stamp does not say — the
+        product designations are invented, the brands are not.
+      */}
       <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
-        <p className="body body--note">
-          {PRODUCT_NAMING_NOTE} The brands are real. Every number on this site is example data, made
-          up to show how the measurement works—none of it reports how a real brand is doing.
-        </p>
+        <p className="body body--note">{PRODUCT_NAMING_NOTE} The brands are real.</p>
       </Band>
     </PageShell>
   );

@@ -1,17 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Callout, MetricCell, PageShell, ProvenanceStamp, SectionHead } from "@/components";
+import { Callout, MetricCell, PageShell, PlatformChip, ProvenanceStamp } from "@/components";
 import {
   OUTCOME_LABEL,
   OUTCOME_NOTE,
+  OutcomeBadge,
   RecordRow,
   ledgerOutcome,
   type LedgerOutcome,
 } from "@/components/ledger/RecordRow";
 import { Band, Split, Stack } from "@/components/layout";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
-import { count, intervalNote, pct } from "@/lib/format";
-import { getBenchmark, getCorpus, getLedger, type LedgerFilter } from "@/lib/metrics";
+import type { Evaluation } from "@/lib/corpus/types";
+import { CONSTRAINT_LABEL, REASON_LABEL, count, intervalNote, pct } from "@/lib/format";
+import {
+  getBenchmark,
+  getCorpus,
+  getLedger,
+  lookupBrand,
+  lookupPlatform,
+  lookupProduct,
+  lookupScenario,
+  type LedgerFilter,
+} from "@/lib/metrics";
 
 /** The outcomes `getLedger` can filter on. Provider failures are never in the stream at all. */
 const FILTERABLE: ReadonlyArray<Exclude<LedgerOutcome, "provider-failure">> = [
@@ -90,30 +101,34 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
 
   return (
     <PageShell current="decisions">
-      {/* --- Head ------------------------------------------------------------ */}
-      <Band pad="tight">
+      {/* --- Head -------------------------------------------------------------
+          A reader arrives wanting to see an actual decision, so the first screen is one —
+          printed in full, next to the headline. The stream below is then sixty more of the same
+          shape and needs no preamble explaining what a record is. */}
+      <Band pad="flush" gap={6} style={{ paddingBlock: "var(--space-8) var(--space-7)" }}>
         <Split ratio="evidence">
-          <h1 className="display-1">
-            Every number here
-            <br />
-            comes from <em>one test.</em>
-          </h1>
-
-          <Stack gap={4}>
+          <Stack gap={5}>
+            <h1 className="display-1">
+              Every number here
+              <br />
+              comes from <em>one test.</em>
+            </h1>
             <p className="lead">
-              This is the log itself: {count(meta.evaluationCount)} tests across{" "}
-              {meta.scenarioCount} questions and {meta.platformCount} AI assistants. We
-              asked each question {meta.variantCount} ways and repeated it {meta.repeatCount} times.
-              Open any row and you get the question we asked, what the shopper needed, the
-              shortlist, the pick, and the run behind it.
-            </p>
-            <p className="body">
-              Nobody else publishes this. Other tools tell you a brand got mentioned. This is the
-              pick itself, including the times nothing was picked and the times the pick broke
-              something the shopper asked for.
+              {count(meta.evaluationCount)} tests: {meta.scenarioCount} questions ×{" "}
+              {meta.platformCount} AI assistants × {meta.variantCount} wordings ×{" "}
+              {meta.repeatCount} runs. Here is one of them.
             </p>
             <ProvenanceStamp />
           </Stack>
+
+          {rows[0] ? (
+            <Specimen evaluation={rows[0]} />
+          ) : (
+            <p className="lead">
+              Nothing matches this combination — a real answer about the data rather than an error.
+              We never ran a test like this.
+            </p>
+          )}
         </Split>
       </Band>
 
@@ -122,6 +137,7 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
           them is the finding. Provider failures are the fourth outcome and are counted here even
           though they are deliberately absent from the stream below. */}
       <section className="frame">
+        <Stack gap={5}>
         <div className="metrics">
           <MetricCell
             label="Picked one"
@@ -148,82 +164,73 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
             interval="across the whole run, never in the list below"
           />
         </div>
-      </section>
 
-      {/* --- The argument for publishing the failures -------------------------- */}
-      <Band pad="tight">
-        <Callout label="Why the misses sit on the same page as the wins" tone="limit">
-          A page of clean wins is marketing, not a record. The two results a benchmark most wants
-          to bury are the ones it cannot make look good, so they get the same space as everything
-          else. Across the whole run the assistants wouldn’t pick one in{" "}
+        {/* The two failure rates, carried as the caption to the counts rather than as a section of
+            their own — they are the same finding at a different denominator. */}
+        <Callout label="The misses sit on the same page as the wins" tone="limit">
+          Across the whole run the assistants wouldn’t pick one in{" "}
           <strong>{pct(overall.noDecisionRate)}</strong> of tests (
           {intervalNote(overall.noDecisionInterval.halfWidth)}) and picked a product that broke
           something the shopper asked for in <strong>{pct(overall.invalidRate)}</strong> (
           {intervalNote(overall.invalidInterval.halfWidth)}). Both margins of error come from
-          resampling whole situations, not single tests. Neither rate is counted into pick rate,
-          and neither is hidden from you. If this page ever shows nothing but wins, stop trusting
-          the index.
+          resampling whole situations, not single tests. Neither rate counts toward pick rate, and
+          neither is kept off this page.
         </Callout>
-      </Band>
-
-      {/* --- Filters ----------------------------------------------------------
-          Plain links, resolved on the server. The filter state is the URL, so a filtered view
-          can be cited in a footnote and will still be the same view a year later. */}
-      <Band pad="tight">
-        <SectionHead
-          title={<>Slice it however you want to check it</>}
-          deck="AI assistant, shopping situation, brand and result. Every combination has its own link, so you can send anyone the exact view you are looking at."
-          note={`Filtering by brand shows every test where it made the shortlist, not only the ones it won. Otherwise you could never watch it lose.`}
-        />
-
-        <Stack gap={6}>
-          <Stack gap={4}>
-            <FilterRow
-              label="Result"
-              param="outcome"
-              active={active}
-              options={FILTERABLE.map((value) => ({
-                value,
-                label: OUTCOME_LABEL[value],
-                note: count(byOutcome[value].length),
-              }))}
-            />
-            <FilterRow
-              label="AI assistant"
-              param="platform"
-              active={active}
-              options={platformOptions.map((item) => ({ value: item.id, label: item.name }))}
-            />
-            <FilterRow
-              label="Situation"
-              param="cluster"
-              active={active}
-              options={clusterOptions.map((item) => ({ value: item.id, label: item.name }))}
-            />
-            <FilterRow
-              label="Brand"
-              param="brand"
-              active={active}
-              options={brandOptions.map((item) => ({ value: item.id, label: item.name }))}
-            />
-          </Stack>
-
-          <div className="row row--between row--wrap">
-            <p className="mono mono--quiet">
-              {count(matches.length)} matching test{matches.length === 1 ? "" : "s"} ·{" "}
-              {count(rows.length)} shown, oldest first
-            </p>
-            {filtered && (
-              <Link className="link" href="/decisions">
-                Clear every filter →
-              </Link>
-            )}
-          </div>
         </Stack>
-      </Band>
+      </section>
 
-      {/* --- The stream -------------------------------------------------------- */}
-      <Band pad="flush" gap={5} style={{ paddingBlockEnd: "var(--space-9)" }}>
+      {/* --- Filters and the stream -------------------------------------------
+          One section: the controls belong to the table they filter, and a band of their own was
+          paying a full section's air to say so. Filter state is the URL, so a filtered view can be
+          cited in a footnote and will still be the same view a year later. `dt--stream` is the
+          density modifier — sixty rows scanned down a column, not six rows read line by line. */}
+      <Band pad="flush" gap={4} style={{ paddingBlock: "var(--space-7)" }}>
+        <h2 className="visually-hidden">Filter the stream</h2>
+
+        <Stack gap={4}>
+          <FilterRow
+            label="Result"
+            param="outcome"
+            active={active}
+            options={FILTERABLE.map((value) => ({
+              value,
+              label: OUTCOME_LABEL[value],
+              note: count(byOutcome[value].length),
+            }))}
+          />
+          <FilterRow
+            label="AI assistant"
+            param="platform"
+            active={active}
+            options={platformOptions.map((item) => ({ value: item.id, label: item.name }))}
+          />
+          <FilterRow
+            label="Situation"
+            param="cluster"
+            active={active}
+            options={clusterOptions.map((item) => ({ value: item.id, label: item.name }))}
+          />
+          <FilterRow
+            label="Brand"
+            param="brand"
+            active={active}
+            options={brandOptions.map((item) => ({ value: item.id, label: item.name }))}
+            hint="Shows every test a brand was shortlisted in, not only the ones it won — otherwise you could never watch it lose."
+          />
+        </Stack>
+
+        <div className="row row--between row--wrap">
+          <p className="mono mono--quiet">
+            {count(matches.length)} matching test{matches.length === 1 ? "" : "s"} ·{" "}
+            {count(rows.length)} shown, oldest first · every view has its own link
+          </p>
+          {filtered && (
+            <Link className="link" href="/decisions">
+              Clear every filter →
+            </Link>
+          )}
+        </div>
+
         {rows.length === 0 ? (
           <p className="lead measure">
             Nothing matches this combination. That is a real answer about the data rather than an
@@ -234,10 +241,11 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
             to see everything.
           </p>
         ) : (
-          <table role="table" className="dt">
+          <table role="table" className="dt dt--stream">
             <caption className="visually-hidden">
               Tests in the order we ran them, with the AI assistant, the result, the product it
-              picked, how many requirements it met, and when we ran it
+              picked, how many requirements it met, and when we ran it. Each question is trimmed to
+              one line here; the record it links to carries it in full.
             </caption>
             <thead>
               <tr>
@@ -259,23 +267,154 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
 
         {matches.length > rows.length && (
           <p className="body micro" style={{ textTransform: "none", letterSpacing: 0 }}>
-            This shows the first {count(rows.length)} of {count(matches.length)} matching tests,
-            oldest first. Narrow the filters to reach the rest. Every number we publish is worked
-            out over all of them, never over this window.
+            The first {count(rows.length)} of {count(matches.length)} matching tests, oldest first.
+            Narrow the filters to reach the rest. Every number we publish is worked out over all of
+            them, never over this window.
           </p>
         )}
       </Band>
 
       {/* --- Provenance --------------------------------------------------------- */}
-      <Band pad="tight" gap={4}>
+      <Band pad="flush" gap={4} style={{ paddingBlock: "var(--space-7)" }}>
         <ProvenanceStamp variant="block" />
         <p className="body body--note">
-          {PRODUCT_NAMING_NOTE} Every test on this page came from the same generator that produces
-          the index, so this page and the published numbers cannot disagree. None of it reports what
-          a real AI assistant or a real brand actually did.
+          {PRODUCT_NAMING_NOTE} Every test here came from the same generator that produces the
+          index, so this page and the published numbers cannot disagree. None of it reports what a
+          real AI assistant or a real brand actually did.
         </p>
       </Band>
     </PageShell>
+  );
+}
+
+/**
+ * One record from the view, printed in full.
+ *
+ * The page answers "show me a real one", and the stream answers it sixty times — but only for a
+ * reader who already knows what a row holds. This is the first row of that stream opened up: the
+ * question we sent, the result, the pick, whether it met what the shopper asked for, and what
+ * carried the decision. It is deliberately the same record as the first row below, so the table
+ * needs no section explaining itself, and it follows the filters, so it is always a record that is
+ * actually in view.
+ */
+function Specimen({ evaluation }: { evaluation: Evaluation }) {
+  const scenario = lookupScenario(evaluation.scenarioId);
+  const platform = lookupPlatform(evaluation.platformId);
+  if (!scenario || !platform) return null;
+
+  const outcome = ledgerOutcome(evaluation);
+  const product = evaluation.chosenProductId ? lookupProduct(evaluation.chosenProductId) : undefined;
+  const brand = evaluation.chosenBrandId ? lookupBrand(evaluation.chosenBrandId) : undefined;
+  const failed = evaluation.constraintChecks.filter((check) => !check.passed);
+  const checked = evaluation.constraintChecks.length;
+
+  return (
+    <Stack gap={4}>
+      <div className="row row--wrap" style={{ "--row-gap": "var(--space-3)" } as React.CSSProperties}>
+        <OutcomeBadge outcome={outcome} />
+        <PlatformChip id={platform.id} name={platform.name} />
+        <span className="flag">
+          wording {evaluation.variant} · run {evaluation.repeat}
+        </span>
+      </div>
+
+      <p className="record__prompt">{scenario.prompt}</p>
+
+      <div className="checks">
+        <SpecimenField
+          label="It picked"
+          note={
+            product
+              ? `$${product.price} · from ${count(evaluation.considered.length)} shortlisted`
+              : "a hedge, a tie or a refusal. We never guess a winner from one"
+          }
+        >
+          {product && brand ? (
+            <>
+              {brand.name} {product.name}
+            </>
+          ) : (
+            "Nothing"
+          )}
+        </SpecimenField>
+
+        <SpecimenField
+          label="Requirements"
+          note={
+            checked === 0
+              ? "recorded as missing, never as a pass"
+              : evaluation.constraintChecks
+                  .map((check) => `${check.passed ? "✓" : "✕"} ${check.label}`)
+                  .join(" · ")
+          }
+        >
+          {checked === 0 ? (
+            "Nothing to check"
+          ) : (
+            <>
+              {checked - failed.length} of {checked} met
+              {failed.length > 0 && (
+                <>
+                  {" — "}
+                  {failed.map((check) => CONSTRAINT_LABEL[check.code]).join(", ")}, so this counts
+                  as a bad pick and never as a win
+                </>
+              )}
+            </>
+          )}
+        </SpecimenField>
+
+        <SpecimenField
+          label="Why this one"
+          note={
+            evaluation.reasons.length > 0
+              ? "reason codes, read from what carried the pick rather than from asking"
+              : "reason codes only exist behind a pick"
+          }
+        >
+          {evaluation.reasons.length > 0
+            ? evaluation.reasons.map((code) => REASON_LABEL[code]).join(" · ")
+            : "No pick to explain"}
+        </SpecimenField>
+      </div>
+
+      <div className="row row--between row--wrap">
+        <Link className="link" href={`/decisions/${evaluation.id}`}>
+          The whole test, field by field →
+        </Link>
+        <span className="mono mono--quiet">every row below is one of these</span>
+      </div>
+    </Stack>
+  );
+}
+
+/**
+ * A field, its value and the note that qualifies it. `.check` supplies the rule and the rhythm;
+ * the note takes a line of its own because run together on one line the value and the note read
+ * as a single garbled string ("Adidas Court Street$95").
+ */
+function SpecimenField({
+  label,
+  note,
+  children,
+}: {
+  label: string;
+  note: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className="check"
+      style={{ gridTemplateColumns: "7rem minmax(0, 1fr)", alignItems: "start" } as React.CSSProperties}
+    >
+      <span className="micro">{label}</span>
+      <span>
+        {children}
+        <span className="check__code" style={{ display: "block", marginBlockStart: "2px" }}>
+          {note}
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -320,11 +459,14 @@ function FilterRow({
   param,
   active,
   options,
+  hint,
 }: {
   label: string;
   param: string;
   active: Record<string, string | undefined>;
   options: Array<{ value: string; label: string; note?: string }>;
+  /** A caveat that only makes sense next to this control, rather than in a deck above all four. */
+  hint?: string;
 }) {
   const current = active[param];
 
@@ -335,17 +477,24 @@ function FilterRow({
       </span>
       {/* Grows into the rest of the row so a long option set wraps within itself, rather than
           wrapping as a block and leaving its label stranded on a line of its own. */}
-      <div className="chip-group" style={{ flex: "1 1 20rem", minInlineSize: 0 }}>
-        <FilterChip href={decisionsHref(active, param)} label="All" selected={!current} />
-        {options.map((option) => (
-          <FilterChip
-            key={option.value}
-            href={decisionsHref(active, param, option.value)}
-            label={option.label}
-            note={option.note}
-            selected={current === option.value}
-          />
-        ))}
+      <div style={{ flex: "1 1 20rem", minInlineSize: 0 }}>
+        <div className="chip-group">
+          <FilterChip href={decisionsHref(active, param)} label="All" selected={!current} />
+          {options.map((option) => (
+            <FilterChip
+              key={option.value}
+              href={decisionsHref(active, param, option.value)}
+              label={option.label}
+              note={option.note}
+              selected={current === option.value}
+            />
+          ))}
+        </div>
+        {hint && (
+          <span className="mono mono--quiet" style={{ display: "block", marginBlockStart: "var(--space-2)" }}>
+            {hint}
+          </span>
+        )}
       </div>
     </div>
   );

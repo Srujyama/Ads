@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   Breadcrumb,
-  Callout,
   ChartFrame,
   DeltaFlag,
   FunnelRail,
@@ -17,8 +16,6 @@ import {
   ShareBar,
 } from "@/components";
 import { Band, Grid, Split, Stack } from "@/components/layout";
-import { RecordCard } from "@/components/ledger/RecordCard";
-import { Magnetic } from "@/components/motion/Magnetic";
 import { TextReveal } from "@/components/motion/TextReveal";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, intervalNote, pct } from "@/lib/format";
@@ -27,7 +24,6 @@ import {
   getBenchmark,
   getBrandRecord,
   getExperiments,
-  getLedger,
   pairSlug,
 } from "@/lib/metrics";
 
@@ -50,6 +46,18 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * A brand page answers one question: **how does this brand do, and why?**
+ *
+ * Which is narrower than it was. It ran 7.8 screens because it also explained what a decision
+ * record is (`/decisions` owns that, and two full records cost 2.3 screens), pitched the private
+ * product under a display heading (`/partners`), and spent its decks re-explaining the measurement
+ * (`/methodology`). What is left is this brand's pick rate with its interval, where it wins and
+ * loses, which assistants favour it, and who takes the decisions it loses.
+ *
+ * Nothing true about the measurement was cut to get there: every interval, sample size, "too small
+ * to call", bad-pick rule and example-data mark is still on the page.
+ */
 export default async function BrandPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const record = getBrandRecord(slug);
@@ -62,15 +70,6 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
   const weakest = [...strongest].reverse();
   const topRival = record.substitution.cells[0];
   const rivalBrand = topRival ? brands.find((item) => item.brand.id === topRival.winnerId) : undefined;
-
-  // A loss is as informative as a win, so the sampled records deliberately include one.
-  const wins = getLedger({ brand: record.brand.id, outcome: "decision" }, 400).filter(
-    (evaluation) => evaluation.chosenBrandId === record.brand.id,
-  );
-  const losses = getLedger({ brand: record.brand.id, outcome: "decision" }, 400).filter(
-    (evaluation) => evaluation.chosenBrandId !== record.brand.id,
-  );
-  const samples = [wins[0], losses[0]].filter(Boolean).slice(0, 2);
 
   const evidenceExperiment = getExperiments().find(
     (experiment) => experiment.id === "evidence-equalised",
@@ -152,7 +151,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
       <Band>
         <SectionHead
           title={<>Named, shortlisted, picked</>}
-          deck={`${record.brand.name} gets named in ${pct(record.mention.share)} of answers and picked in ${pct(record.choice.share)} of decisions. The gap between those two numbers is what a visibility tool cannot see.`}
+          deck={`Named in ${pct(record.mention.share)} of answers, picked in ${pct(record.choice.share)} of decisions.`}
           note={`Sample size ${count(record.effectiveN)} · ${intervalNote(record.choice.interval.halfWidth)} on the pick rate`}
         />
 
@@ -195,7 +194,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
       <Band width="bleed" surface="dark">
         <SectionHead
           title={<>Not one ranking. <em>Five.</em></>}
-          deck={`${record.brand.name} does not do the same everywhere. The tick on each bar is its pick rate across all five assistants, so you can see where it does better or worse than usual without reading a number.`}
+          deck={`The tick on each bar is ${record.brand.name}'s pick rate across all five assistants together. Past the tick is an assistant that favours it.`}
           note="We name the AI assistant, not the model version behind it."
         />
         <PlatformSplit splits={record.platformSplit} baseline={record.choice.share} />
@@ -205,7 +204,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
       <Band>
         <SectionHead
           title={<>Where {record.brand.name} wins, and where it does not</>}
-          deck="The headline number is an average across twelve shopping scenarios. Underneath it, brands win in very different places."
+          deck="The headline is an average across twelve shopping scenarios. Underneath it, brands win in very different places."
         />
 
         <Grid cols={2} gap={7}>
@@ -261,8 +260,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
       <Band surface="sunken" width="bleed">
         <SectionHead
           title={<>The reasons, and whose job they are</>}
-          deck="We read the reasons from what actually carried each decision, not from asking the assistant to explain itself. Each one is tagged with the team that can do something about it."
-          note="If every finding came back as “publish more content”, this would be an SEO tool."
+          deck="Read from what carried each decision, not from asking the assistant to explain itself. Each reason is tagged with the team that can do something about it."
         />
 
         <Grid cols={2} gap={7}>
@@ -277,104 +275,80 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             <ReasonProfile wins={record.winReasons} losses={record.lossReasons} />
           </ChartFrame>
 
-          <Stack gap={5}>
-            <ChartFrame
-              title={`When ${record.brand.name} loses, who wins instead`}
-              caption={{
-                n: record.substitution.lostCount,
-                interval: "no margin of error: this is a breakdown of the decisions this brand lost, not an estimated rate",
-                method: meta.version,
-                extra: ["only decisions where this brand made the shortlist"],
-              }}
-            >
-              <ShareBar
-                labelWidth="8rem"
-                rows={record.substitution.cells.slice(0, 5).map((cell) => {
-                  const rival = brands.find((item) => item.brand.id === cell.winnerId)!;
-                  return {
-                    key: cell.winnerId,
-                    label: rival.brand.name,
-                    href: `/compare/${pairSlug(record.brand.slug, rival.brand.slug)}`,
-                    value: cell.share,
-                    mark: cell.winnerId === topRival?.winnerId,
-                    note: `${count(cell.count)} decisions`,
-                  };
-                })}
-              />
-            </ChartFrame>
-
-            {evidenceEffect && (
-              <Callout label="A test we ran" tone="limit">
-                We asked the same questions again, with every product documented equally well. That
-                moves {record.brand.name} by{" "}
-                <strong>
-                  {evidenceEffect.delta > 0 ? "+" : "−"}
-                  {(Math.abs(evidenceEffect.delta) * 100).toFixed(1)} points
-                </strong>{" "}
-                ({pct(evidenceEffect.base)} → {pct(evidenceEffect.treated)}). The change lands
-                somewhere between {(evidenceEffect.interval.lo * 100).toFixed(1)} and{" "}
-                {(evidenceEffect.interval.hi * 100).toFixed(1)} points.{" "}
-                {evidenceEffect.significant
-                  ? "That is big enough to call."
-                  : "That is too close to call."}{" "}
-                <Link className="link" href="/dashboard/lab">
-                  See every test we ran ↗
-                </Link>
-              </Callout>
-            )}
-          </Stack>
+          <ChartFrame
+            title={`When ${record.brand.name} loses, who wins instead`}
+            caption={{
+              n: record.substitution.lostCount,
+              interval: "no margin of error: this is a breakdown of the decisions this brand lost, not an estimated rate",
+              method: meta.version,
+              extra: ["only decisions where this brand made the shortlist"],
+            }}
+          >
+            <ShareBar
+              labelWidth="8rem"
+              rows={record.substitution.cells.slice(0, 5).map((cell) => {
+                const rival = brands.find((item) => item.brand.id === cell.winnerId)!;
+                return {
+                  key: cell.winnerId,
+                  label: rival.brand.name,
+                  href: `/compare/${pairSlug(record.brand.slug, rival.brand.slug)}`,
+                  value: cell.share,
+                  mark: cell.winnerId === topRival?.winnerId,
+                  note: `${count(cell.count)} decisions`,
+                };
+              })}
+            />
+          </ChartFrame>
         </Grid>
+
+        {evidenceEffect && (
+          <div className="row row--between row--wrap">
+            <p className="body measure">
+              Re-run with every product documented equally well, {record.brand.name} moves{" "}
+              <strong>
+                {evidenceEffect.delta > 0 ? "+" : "−"}
+                {(Math.abs(evidenceEffect.delta) * 100).toFixed(1)} points
+              </strong>{" "}
+              ({pct(evidenceEffect.base)} → {pct(evidenceEffect.treated)}), somewhere between{" "}
+              {(evidenceEffect.interval.lo * 100).toFixed(1)} and{" "}
+              {(evidenceEffect.interval.hi * 100).toFixed(1)}.{" "}
+              {evidenceEffect.significant
+                ? "Big enough to call."
+                : "Too close to call."}
+            </p>
+            <Link className="link" href="/dashboard/lab">
+              Every test we ran ↗
+            </Link>
+          </div>
+        )}
       </Band>
 
-      {/* --- Records --------------------------------------------------------- */}
-      {samples.length > 0 && (
-        <Band gap={6}>
-          <SectionHead
-            title={<>A decision {record.brand.name} won, and one it lost</>}
-            deck="Every number above comes from records like these. We publish the losses too, because a page of wins is not evidence."
-          />
-          <Stack gap={6}>
-            {samples.map((evaluation) => (
-              <RecordCard evaluation={evaluation!} key={evaluation!.id} compact />
-            ))}
-          </Stack>
-          <div>
+      {/* --- Where to go next -------------------------------------------------
+
+        Two sections used to sit here: two full decision records, and a claim pitch with a display
+        heading. `/decisions` owns what a record is and `/partners` owns the pitch, and both are one
+        click away — so they are one line each, and the page gets 2.7 screens back.
+      */}
+      <Band pad="tight" gap={4}>
+        <div className="row row--between row--wrap">
+          <p className="body measure">
+            Every number here opens into the decisions behind it — the ones{" "}
+            {record.brand.name} lost as well as the ones it won.
+          </p>
+          <div className="row row--wrap" style={{ "--row-gap": "var(--space-5)" } as React.CSSProperties}>
             <Link className="link" href={`/decisions?brand=${record.brand.id}`}>
               Every decision involving {record.brand.name} →
             </Link>
-          </div>
-        </Band>
-      )}
-
-      {/* --- Claim ----------------------------------------------------------- */}
-      <Band width="bleed" surface="dark">
-        <Split ratio="evidence">
-          <h2 className="display-2">
-            What would change
-            <br />
-            <em>the decision?</em>
-          </h2>
-          <Stack>
-            <p className="lead">
-              {rivalBrand
-                ? `${rivalBrand.brand.name} wins ${pct(topRival!.share, 0)} of the decisions ${record.brand.name} loses from the shortlist. The private version shows which shopping scenarios, on which AI assistants, and what changed them.`
-                : `The private version shows which shopping scenarios ${record.brand.name} loses, on which AI assistants, and what changed them.`}
-            </p>
-            <Magnetic>
-              <a
-                className="button button--ghost"
-                href={`mailto:research@chosen.ai?subject=Claim%20${encodeURIComponent(record.brand.name)}`}
-              >
-                Claim {record.brand.name} <span aria-hidden="true">↗</span>
-              </a>
-            </Magnetic>
             {rivalBrand && (
               <Link className="link" href={`/compare/${pairSlug(record.brand.slug, rivalBrand.brand.slug)}`}>
-                {record.brand.name} vs {rivalBrand.brand.name}, head to head →
+                vs {rivalBrand.brand.name}, head to head →
               </Link>
             )}
-          </Stack>
-        </Split>
+            <Link className="link" href="/partners">
+              Claim {record.brand.name} →
+            </Link>
+          </div>
+        </div>
       </Band>
 
       <Band pad="tight" gap={4}>

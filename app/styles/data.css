@@ -73,6 +73,47 @@
   padding-block: var(--space-5);
 }
 
+/* The other end of the same dial. A leaderboard is six rows read line by line; the decisions
+   stream is sixty rows read by scanning one column down the page, and at leaderboard density that
+   is seven screens of table. Everything here buys height back without dropping a field: the rows
+   sit closer together, and the question is clipped to a single line instead of wrapping to two —
+   it repeats down the column anyway, the row's own sub-line names the situation and the budget,
+   and the record the row links to carries the question in full. */
+.dt--stream tbody td {
+  padding-block: var(--space-1);
+}
+
+.dt--stream tbody td:first-child {
+  max-inline-size: 40rem;
+}
+
+.dt--stream .dt__link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* The row's two lines set its height, so the leading on the first one is worth 180px over sixty
+     rows. 1.35 is still above the 1.2 a single line of 17px text needs to look set rather than
+     squeezed. */
+  line-height: 1.35;
+}
+
+.dt--stream .dt__sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.35;
+  margin-block-start: 1px;
+}
+
+/* The badge and the assistant chip set the row's floor: at their normal padding a row cannot go
+   below 62px however close the text sits. Inside the stream they keep their border and their ink
+   and give up the vertical padding, which is what the row spacing was doing for them anyway. */
+.dt--stream tbody .chip,
+.dt--stream tbody .flag {
+  padding-block: 0;
+}
+
 /* A row that links through to a record. The anchor fills the first cell so the whole name is the
    target, which keeps the table keyboard-navigable without wrapping rows in anchors. */
 .dt__link {

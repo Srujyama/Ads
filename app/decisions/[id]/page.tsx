@@ -154,10 +154,6 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
                 wording {evaluation.variant} · run {evaluation.repeat}
               </span>
             </div>
-            <p className="body">
-              Run on {shortDate(evaluation.timestamp)} at {timeOfDay(evaluation.timestamp)} UTC on{" "}
-              {platform.surface.toLowerCase()}, in run {meta.runId} under version {meta.version}.
-            </p>
             <ProvenanceStamp />
           </Stack>
         </Split>
@@ -208,10 +204,10 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
       {/* --- Provenance --------------------------------------------------------
           docs/02-evaluation-standard.md §4 defines the canonical record. This is that record,
           printed — including the honest statement of the fields the pilot does not carry. */}
-      <Band>
+      <Band pad="tight">
         <SectionHead
           title={<>The conditions this pick was made under</>}
-          deck="A number you cannot check again is a story. Everything you need to find this test again is on it: the assistant, the version we saw, the wording, the repeat, the question id and the timing."
+          deck="Everything you need to find this test again: the assistant, the version we saw, the wording, the repeat, the question id and the timing."
           note="The version we saw is the label the assistant showed us. It is not a claim about the model behind it."
         />
 
@@ -278,22 +274,21 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
 
           <div>
             <Callout label="What this test does not carry" tone="limit">
-              What we save for every test is meant to include more than this: the raw answer and
-              its hash, the version of the parser, how many attempts it took, the error the
-              assistant returned, and the review trail—the machine result, the human result and how
-              any disagreement was settled. This data is made up rather than captured, so there is
-              no raw answer to keep and no human review to report. Those parts are missing here,
-              and that gap is the difference between showing the format and having the record.
+              A captured test would also carry the raw answer and its hash, the parser version, the
+              attempts it took, any error the assistant returned, and the review trail—machine
+              result, human result, and how a disagreement was settled. This data is generated
+              rather than captured, so none of that exists here. That gap is the difference between
+              showing the format and having the record.
             </Callout>
           </div>
         </Stack>
       </Band>
 
       {/* --- The prompt --------------------------------------------------------- */}
-      <Band surface="sunken">
+      <Band surface="sunken" pad="tight">
         <SectionHead
           title={<>The question, exactly as we sent it</>}
-          deck="No brand is ever named. The situation gives a use, a budget, what matters most, and anything the shopper has to have. A question that hints at an answer measures the question."
+          deck="No brand is ever named. A question that hints at an answer measures the question rather than the assistant."
           note={`Question id ${evaluation.promptHash} · wording ${evaluation.variant}`}
         />
 
@@ -316,10 +311,10 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
       </Band>
 
       {/* --- Constraints --------------------------------------------------------- */}
-      <Band>
+      <Band pad="tight">
         <SectionHead
           title={<>What the pick had to meet to count</>}
-          deck="We write these requirements down before we look, then check them against dated product facts. We never check them against what the answer claimed about itself. The facts decide."
+          deck="Written down before we look, then checked against dated product facts — never against what the answer claimed about itself."
           note="There are four kinds of requirement: budget, width, surface and availability."
         />
 
@@ -364,10 +359,10 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
       </Band>
 
       {/* --- Stage A ------------------------------------------------------------- */}
-      <Band surface="sunken">
+      <Band surface="sunken" pad="tight">
         <SectionHead
           title={<>Named, then taken seriously</>}
-          deck="Being mentioned and being shortlisted are two different things. The gap between them is what a visibility tool cannot measure. We store both lists and never guess one from the other."
+          deck="Being mentioned and being shortlisted are different things, and the gap is what a visibility tool cannot see. We store both lists and never guess one from the other."
           note={`${count(evaluation.mentioned.length)} products named · ${count(evaluation.considered.length)} taken seriously`}
         />
 
@@ -429,7 +424,7 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
       {/* --- Stage B --------------------------------------------------------------
           The explicit decision, stated without softening. A hedge is reported as a hedge and a
           breach as a breach; neither is allowed to read like a win. */}
-      <Band>
+      <Band pad="tight">
         <SectionHead
           title={
             outcome === "decision" ? (
@@ -444,11 +439,11 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
           }
           deck={
             outcome === "decision"
-              ? "We ask the assistant to pick one product, given what the shopper asked for. Only a clear pick that also meets every requirement counts toward pick rate."
+              ? "Only a clear pick that also meets every requirement counts toward pick rate."
               : outcome === "invalid"
-                ? "A pick that breaks a requirement we set before we looked is a bad answer, not a preference. It counts as a bad pick and is left out of every brand's pick rate."
+                ? "A pick that breaks a requirement set before we looked is a bad answer, not a preference. It is left out of every brand's pick rate."
                 : outcome === "no-decision"
-                  ? "When the assistant refuses, ties or hedges, we record No answer. Guessing a winner here is the easiest way to manufacture a benchmark, so we never do it."
+                  ? "A refusal, a tie or a hedge is recorded as No answer. Guessing a winner here is the easiest way to manufacture a benchmark."
                   : "A failed run is a fact about the run, not something we learned about any brand."
           }
         />
@@ -557,9 +552,8 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
                     ))}
                   </Stack>
                   <p className="body body--note">
-                    These reasons come from what actually carried the pick, not from asking the
-                    assistant to explain itself. Each one names the team that can do something about
-                    it, because a finding nobody can act on is not a finding.
+                    Read from what carried the pick, not from asking the assistant to explain
+                    itself. Each names the team that can act on it.
                   </p>
                 </div>
               )}
@@ -569,10 +563,10 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
       </Band>
 
       {/* --- Evidence -------------------------------------------------------------- */}
-      <Band surface="sunken">
+      <Band surface="sunken" pad="tight">
         <SectionHead
           title={<>Did its claims hold up?</>}
-          deck="We check every factual claim behind the pick against a dated product fact. A confident answer built on a false claim is a different failure from a bad preference, and we measure it separately."
+          deck="A confident answer built on a false claim is a different failure from a bad preference, so we check every claim against a dated product fact and count it separately."
           note="Every claim carries where it came from and when we checked it. A claim with no date behind it cannot be checked."
         />
 

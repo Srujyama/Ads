@@ -8,19 +8,16 @@ import {
   DeltaFlag,
   MetricCell,
   PageShell,
-  PlatformChip,
   ProvenanceStamp,
   SectionHead,
   ShareBar,
 } from "@/components";
-import { RecordCard } from "@/components/ledger/RecordCard";
-import { Band, Split, Stack } from "@/components/layout";
+import { Band, Grid, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { BUDGET_LABEL } from "@/lib/corpus/scenarios";
 import type {
   Constraint,
-  Evaluation,
   Experience,
   Priority,
   Scenario,
@@ -30,7 +27,7 @@ import type {
   Width,
 } from "@/lib/corpus/types";
 import { count, intervalNote, pct } from "@/lib/format";
-import { getBenchmark, getClusterRecord, getLedger, overlaps } from "@/lib/metrics";
+import { getBenchmark, getClusterRecord, overlaps } from "@/lib/metrics";
 
 /* Display labels for the scenario facets. The values themselves are corpus data; these are only
    the words the stratum is described with, so the constraint profile reads as a specification
@@ -109,18 +106,6 @@ function representativeScenarios(scenarios: Scenario[], wanted: number): Scenari
     picked.push(scenarios[index]!);
   }
   return picked;
-}
-
-/** First match on a scenario we have not already shown, so three records are three situations. */
-function pickRecord(
-  records: Evaluation[],
-  predicate: (evaluation: Evaluation) => boolean,
-  used: Set<string>,
-): Evaluation | undefined {
-  return (
-    records.find((evaluation) => predicate(evaluation) && !used.has(evaluation.scenarioId)) ??
-    records.find(predicate)
-  );
 }
 
 export function generateStaticParams() {
@@ -210,24 +195,7 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
     },
   ];
 
-  const representative = representativeScenarios(scenarios, 5);
-
-  // A sample that deliberately includes a hedge, and an invalid recommendation where the stratum
-  // produced one. A list of clean decisions would not be evidence of anything.
-  const records = getLedger({ cluster: record.cluster.id }, 400);
-  const used = new Set<string>();
-  const decision = pickRecord(
-    records,
-    (evaluation) => evaluation.outcome === "decision" && !evaluation.invalid,
-    used,
-  );
-  if (decision) used.add(decision.scenarioId);
-  const hedge = pickRecord(records, (evaluation) => evaluation.outcome === "no-decision", used);
-  if (hedge) used.add(hedge.scenarioId);
-  const invalid = pickRecord(records, (evaluation) => evaluation.invalid, used);
-  const samples = [decision, hedge, invalid].filter(
-    (evaluation): evaluation is Evaluation => evaluation !== undefined,
-  );
+  const representative = representativeScenarios(scenarios, 3);
 
   return (
     <PageShell inSection="index">
@@ -297,77 +265,88 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
         </div>
       </section>
 
-      {/* --- Definition ------------------------------------------------------ */}
-      <Band>
+      {/* --- What this situation is -------------------------------------------
+
+        The definition table and the sample prompts used to be two sections, and between them they
+        spent 700 words re-explaining how the corpus is built — which is `/methodology`'s job and is
+        one link away. What is left is the two things only this page has: what the situation asks
+        for, and the questions it actually asked.
+      */}
+      <Band gap={6}>
         <SectionHead
           title={<>The situation, stated in full</>}
-          deck={`A question belongs here because of what it asks for, not because of the words it happens to use. All ${record.scenarioCount} of them are built from the choices in this table, then written out as a question that never names a brand.`}
-          note={`Weight ${record.weight.toFixed(1)} of ${totalWeight.toFixed(1)} across all ${clusters.length} situations · version ${meta.version}`}
+          deck={`A question belongs here because of what it asks for, not the words it uses. All ${record.scenarioCount} are built from the choices in this table, then written out so they never name a brand. A pick that breaks one of these requirements is a bad pick and never counts as a win.`}
+          note={`Weight ${record.weight.toFixed(1)} of ${totalWeight.toFixed(1)} across all ${clusters.length} situations — our own assumption about how common it is, not measured demand, fixed with the version · ${meta.version}`}
         />
 
-        <Split ratio="argument">
-          <Stack gap={5}>
-            <p className="body">
-              We fix every detail before a single test runs. That is what makes this situation
-              comparable across assistants and across weeks: the same{" "}
-              {record.scenarioCount} questions, the same requirements, the same weights, re-run
-              rather than re-written.
-            </p>
-            <p className="body">
-              What the shopper asks for decides how much of the shelf can be picked at all here. A
-              pick that breaks one of those is recorded as a bad pick and never counts as a win:{" "}
-              {pct(record.invalidRate)} of tests in this situation.
-            </p>
-            <Callout label="What the weight does" tone="limit">
-              This situation carries {pct(record.weight / totalWeight, 1)} of the headline number.
-              The weight is our own assumption about how common it is, not measured demand, so it
-              travels with the version and is never tweaked to produce a nicer ranking.
-            </Callout>
-            <Link className="link" href="/methodology">
-              How we pick and weight the questions ↗
-            </Link>
-          </Stack>
-
-          <table role="table" className="dt">
-            <caption className="visually-hidden">
-              What the {record.cluster.name} situation asks for
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">What we vary</th>
-                <th scope="col">Values used · how many questions</th>
+        <table role="table" className="dt">
+          <caption className="visually-hidden">
+            What the {record.cluster.name} situation asks for
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">What we vary</th>
+              <th scope="col">Values used · how many questions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {profile.map((row) => (
+              <tr key={row.field}>
+                <td>
+                  <strong>{row.field}</strong>
+                  <span className="dt__sub">{row.note}</span>
+                </td>
+                <td>
+                  {row.values.length === 0 ? (
+                    <span className="body">
+                      Nothing here rules a product out
+                    </span>
+                  ) : (
+                    <div
+                      className="chip-group"
+                      style={{ justifyContent: "flex-end" } as React.CSSProperties}
+                    >
+                      {row.values.map((value) => (
+                        <span className="chip chip--plain" key={value.label}>
+                          {value.label} · {value.n}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {profile.map((row) => (
-                <tr key={row.field}>
-                  <td>
-                    <strong>{row.field}</strong>
-                    <span className="dt__sub">{row.note}</span>
-                  </td>
-                  <td>
-                    {row.values.length === 0 ? (
-                      <span className="body">
-                        Nothing here rules a product out
-                      </span>
-                    ) : (
-                      <div
-                        className="chip-group"
-                        style={{ justifyContent: "flex-end" } as React.CSSProperties}
-                      >
-                        {row.values.map((value) => (
-                          <span className="chip chip--plain" key={value.label}>
-                            {value.label} · {value.n}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Split>
+            ))}
+          </tbody>
+        </table>
+
+        {/* The prompts themselves, verbatim. Side by side rather than stacked, and without the
+            flag row each one used to carry — that row restated the table directly above it, facet
+            for facet. */}
+        <Grid cols={3} gap={5}>
+          {representative.map((scenario) => (
+            <Stack gap={3} key={scenario.id}>
+              <p className="record__prompt">{scenario.prompt}</p>
+              <span className="mono mono--quiet">
+                {scenario.id} · weight {scenario.weight.toFixed(2)}
+              </span>
+            </Stack>
+          ))}
+        </Grid>
+
+        <div className="row row--between row--wrap">
+          <p className="body measure">
+            {representative.length} of the {record.scenarioCount} questions, taken at even steps
+            through the list rather than chosen for how they read. Each runs in{" "}
+            {meta.variantCount} wordings × {meta.repeatCount} repeats on every assistant, so{" "}
+            {record.scenarioCount} questions produce {count(record.evaluationCount)} tests and a
+            sample size of {count(record.effectiveN)} — because{" "}
+            {meta.variantCount * meta.repeatCount} runs of one question are not{" "}
+            {meta.variantCount * meta.repeatCount} separate observations.
+          </p>
+          <Link className="link" href="/methodology">
+            How we run each test ↗
+          </Link>
+        </div>
       </Band>
 
       {/* --- The ranking here ------------------------------------------------ */}
@@ -403,42 +382,20 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
               />
             </ChartFrame>
 
-            <Stack gap={5}>
-              <p className="body">
-                {over.length > 0 ? (
-                  <>
-                    <strong>{over[0]!.entry.brand.name}</strong> does best here:{" "}
-                    {pct(over[0]!.entry.share)}, against {pct(over[0]!.baseline.choice.share)} across
-                    every situation
-                    {over[0]!.separable
-                      ? ", and the two margins of error do not overlap."
-                      : ", though the two margins of error still overlap."}
-                  </>
-                ) : (
-                  <>No brand does better here than it does overall.</>
-                )}
-              </p>
-              <p className="body">
-                {under.length > 0 ? (
-                  <>
-                    <strong>{under[0]!.entry.brand.name}</strong> does worst here:{" "}
-                    {pct(under[0]!.entry.share)}, against {pct(under[0]!.baseline.choice.share)}{" "}
-                    overall
-                    {under[0]!.entry.share === 0
-                      ? ": it never wins this situation at all."
-                      : "."}
-                  </>
-                ) : (
-                  <>No brand does worse here than it does overall.</>
-                )}
-              </p>
-              <Callout label="How to read the comparison">
-                We compare each brand with its own pick rate across every situation, so the difference
-                is about that brand, not about how two brands compare. Overlap is a deliberately
-                cautious test here. This situation is part of the overall sample rather than separate
-                from it, so a real difference can still show margins of error that overlap.
-              </Callout>
-            </Stack>
+            {/* One callout, not two sections. It carries both things a reader needs to not
+                misread the table: what the difference column is compared against, and that a
+                refusal and a bad pick are results rather than missing data. */}
+            <Callout label="How to read this">
+              The difference column compares each brand with its own pick rate across every
+              situation, so it is about that brand, not about how two brands compare. Overlap is a
+              cautious test here: this situation is part of the overall sample rather than separate
+              from it, so a real difference can still show margins of error that overlap. Across
+              all {meta.platformCount} assistants this situation gets no answer in{" "}
+              <strong>{pct(record.noDecisionRate)}</strong> of tests and a bad pick in{" "}
+              <strong>{pct(record.invalidRate)}</strong>. Neither is missing data: a refusal is
+              recorded as no answer, and a bad pick is recorded against the brand that got picked,
+              never as a win.
+            </Callout>
           </Split>
 
           <table role="table" className="dt">
@@ -494,9 +451,7 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
         <div className="row row--between row--wrap">
           <p className="body measure">
             {over.length} of {comparison.length} brands do better here than they do usually, and{" "}
-            {under.length} do worse. A brand team reads the difference column, not the ranking. It
-            is the only number on the page that says this situation is worth doing something
-            about.
+            {under.length} do worse. A brand team reads the difference column, not the ranking.
           </p>
           <Link className="link" href="/intents">
             All {clusters.length} situations →
@@ -504,133 +459,34 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
         </div>
       </Band>
 
-      {/* --- Decisiveness ---------------------------------------------------- */}
-      <Band surface="sunken" width="bleed">
-        <SectionHead
-          title={<>No answer is a result, not missing data</>}
-          deck={`Assistants commit at different rates, and that depends on the question as much as on the assistant. In this situation ${record.mostDecisive.name} refuses to pick least often.`}
-          note="An assistant's name is the product we asked, not the exact version we saw behind it."
-        />
+      {/* --- Where to go next -------------------------------------------------
 
-        <Split ratio="even">
-          <Stack gap={4}>
-            <div className="row row--wrap" style={{ "--row-gap": "var(--space-3)" } as React.CSSProperties}>
-              <span className="flag">Most likely to pick one</span>
-              <PlatformChip
-                id={record.mostDecisive.id}
-                name={record.mostDecisive.name}
-                note="fewest no answers"
-              />
-            </div>
-            <p className="body">
-              <span className="micro" style={{ display: "block", marginBlockEnd: "var(--space-2)" }}>
-                How it behaves, measured across the whole run
-              </span>
-              {record.mostDecisive.temperament}
-            </p>
-            <p className="body">
-              Across all {meta.platformCount} AI assistants, this situation gets no answer in{" "}
-              <strong>{pct(record.noDecisionRate)}</strong> of tests and a bad pick in{" "}
-              <strong>{pct(record.invalidRate)}</strong>. Neither counts as missing data. A refusal
-              is recorded as no answer, and a bad pick is recorded against the brand that got
-              picked.
-            </p>
-            <Link className="link" href={`/platforms/${record.mostDecisive.slug}`}>
-              How {record.mostDecisive.name} decides ↗
+        Three sections used to sit here: which assistant refuses least often (that is
+        `/platforms`' question), the prompts as full record cards (they are above now, without the
+        flag rows that restated the definition table), and three decision records in full
+        (`/decisions` owns what a record is, and they cost 3.5 screens). The caveats they carried —
+        a refusal is a result, a bad pick never counts as a win — are in the metric strip and in
+        the callout beside the ranking, where they are read with the numbers they qualify.
+      */}
+      <Band pad="tight" gap={4}>
+        <div className="row row--between row--wrap">
+          <p className="body measure">
+            Every number here opens into the {count(record.evaluationCount)} tests behind it, one
+            by one — the no answers and the bad picks as well as the picks.
+          </p>
+          <div className="row row--wrap" style={{ "--row-gap": "var(--space-5)" } as React.CSSProperties}>
+            <Link className="link" href={`/decisions?cluster=${record.cluster.id}`}>
+              Every record in {record.cluster.name} →
             </Link>
-          </Stack>
-
-          <Callout label="Answering is not the same as being right" tone="warn">
-            The assistant that picks most readily here is not therefore the most accurate one.
-            Picking, following what the shopper asked for, and giving the same answer twice all fail
-            separately, so we measure them separately. An assistant can answer every time and still
-            blow the stated budget, and that shows up as a bad pick, not as no answer.{" "}
             <Link className="link" href={`/decisions?cluster=${record.cluster.id}&outcome=no-decision`}>
-              Read the no answers in this situation →
+              The no answers →
             </Link>
-          </Callout>
-        </Split>
-      </Band>
-
-      {/* --- Prompts --------------------------------------------------------- */}
-      <Band>
-        <SectionHead
-          title={<>What we actually asked</>}
-          deck={`${representative.length} of the ${record.scenarioCount} questions in this situation, taken at even steps through the list rather than chosen for how they read. These are the questions we asked, word for word.`}
-          note="No question names a brand, a product or a shop. That is built in."
-        />
-
-        <Stack gap={6}>
-          {representative.map((scenario) => (
-            <div key={scenario.id}>
-              <article className="record">
-                <header className="record__head">
-                  <div
-                    className="row row--wrap"
-                    style={{ "--row-gap": "var(--space-3)" } as React.CSSProperties}
-                  >
-                    <span className="flag">{USE_CASE_LABEL[scenario.useCase]}</span>
-                    <span className="flag">{BUDGET_LABEL[scenario.budget]}</span>
-                    <span className="flag">{PRIORITY_LABEL[scenario.priority]}</span>
-                    <span className="flag">{EXPERIENCE_LABEL[scenario.experience]}</span>
-                    {scenario.constraints.map((constraint) => (
-                      <span className="flag flag--sig" key={`${constraint.kind}-${constraintLabel(constraint)}`}>
-                        {constraintLabel(constraint)}
-                      </span>
-                    ))}
-                  </div>
-                  <span className="record__id">
-                    {scenario.id} · weight {scenario.weight.toFixed(2)}
-                  </span>
-                </header>
-
-                <div className="record__stage">
-                  <h3>What the shopper asked</h3>
-                  <p className="record__prompt">{scenario.prompt}</p>
-                </div>
-              </article>
-            </div>
-          ))}
-
-          <div className="row row--between row--wrap">
-            <p className="body measure">
-              Each question runs in {meta.variantCount} different wordings × {meta.repeatCount}{" "}
-              repeats on every assistant, so {record.scenarioCount} questions produce{" "}
-              {count(record.evaluationCount)} tests and a sample size of{" "}
-              {count(record.effectiveN)}, because {meta.variantCount * meta.repeatCount} runs of
-              one question are not {meta.variantCount * meta.repeatCount} separate observations.
-            </p>
-            <Link className="link" href="/methodology">
-              How we run each test ↗
+            <Link className="link" href="/platforms">
+              How the assistants differ ↗
             </Link>
           </div>
-        </Stack>
+        </div>
       </Band>
-
-      {/* --- Records --------------------------------------------------------- */}
-      {samples.length > 0 && (
-        <Band width="bleed" style={{ background: "var(--bg-alt)" }}>
-          <SectionHead
-            title={<>The records behind the numbers</>}
-            deck="A pick, a no answer and, where this situation produced one, a bad pick. Every number above comes from records that look exactly like these."
-            note={`You can open any of the ${count(record.evaluationCount)} tests in this situation, one by one.`}
-          />
-
-          <Stack gap={6}>
-            {samples.map((evaluation) => (
-              <div key={evaluation.id}>
-                <RecordCard evaluation={evaluation} compact />
-              </div>
-            ))}
-
-            <div>
-              <Link className="link" href={`/decisions?cluster=${record.cluster.id}`}>
-                Every record in {record.cluster.name} →
-              </Link>
-            </div>
-          </Stack>
-        </Band>
-      )}
 
       {/* --- Provenance ------------------------------------------------------ */}
       <Band pad="tight" gap={4}>

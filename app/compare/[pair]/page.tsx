@@ -5,8 +5,6 @@ import {
   Breadcrumb,
   Callout,
   ChartFrame,
-  DeltaFlag,
-  MetricCell,
   PageShell,
   PlatformChip,
   ProvenanceStamp,
@@ -14,8 +12,6 @@ import {
   ShareBar,
 } from "@/components";
 import { Band, Grid, Split, Stack } from "@/components/layout";
-import { RecordCard } from "@/components/ledger/RecordCard";
-import { Magnetic } from "@/components/motion/Magnetic";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import { count, intervalNote, ordinal, pct, pts, signedPts } from "@/lib/format";
 import {
@@ -130,12 +126,6 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
   const clusterRows = orderByMargin(h2h.byCluster);
   const platformRows = orderByMargin(h2h.byPlatform);
 
-  // One decision each way, both drawn from the contested set so the pair is genuinely comparable.
-  const samples = [
-    { evaluation: h2h.aSamples[0], winner: a, loser: b },
-    { evaluation: h2h.bSamples[0], winner: b, loser: a },
-  ].flatMap((entry) => (entry.evaluation ? [{ ...entry, evaluation: entry.evaluation }] : []));
-
   return (
     <PageShell inSection="index">
       {/* --- Headline -------------------------------------------------------- */}
@@ -183,38 +173,19 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
         </Split>
       </Band>
 
-      {/* --- Metric strip ---------------------------------------------------- */}
-      <section className="frame">
-        <div className="metrics">
-          <MetricCell
-            label={`${a.brand.name} pick rate`}
-            value={pct(a.choice.share)}
-            note={`Rank ${a.rank} of ${brands.length}`}
-            interval={`±${pts(a.choice.interval.halfWidth)} points`}
-          />
-          <MetricCell
-            label={`${b.brand.name} pick rate`}
-            value={pct(b.choice.share)}
-            note={`Rank ${b.rank} of ${brands.length}`}
-            interval={`±${pts(b.choice.interval.halfWidth)} points`}
-          />
-          <MetricCell
-            label="Gap"
-            value={`${signedPts(gap)} points`}
-            note={`${a.brand.name} minus ${b.brand.name}`}
-            interval={`against margins of error of ±${pts(a.choice.interval.halfWidth)} and ±${pts(b.choice.interval.halfWidth)} points`}
-          />
-          <MetricCell
-            label="Can we call it?"
-            value={separable ? "Yes" : "No"}
-            note={separable ? "Their margins of error do not overlap" : "Their margins of error overlap"}
-            interval="we only call a gap when the two clear each other"
-          />
-        </div>
-      </section>
+      {/* --- The verdict ------------------------------------------------------
 
-      {/* --- Side by side ---------------------------------------------------- */}
-      <Band gap={6}>
+        Two sections used to answer this: the overall rates with their margins of error, and the
+        subset where both were on the same shortlist. They are one answer — which of these two
+        wins, and is the gap real — so they are one section, with a figure each, and the page's one
+        surface change marks it as the thing you came for.
+
+        A four-cell metric strip used to sit between this and the headline, printing both pick
+        rates, both margins of error and the gap. The headline prints the gap and both margins of
+        error; the left-hand figure below prints both rates, both margins of error and both ranks.
+        It was the same four numbers, three times, inside one screen.
+      */}
+      <Band width="bleed" surface="dark" id="contest" gap={6}>
         <SectionHead
           title={
             separable ? (
@@ -227,195 +198,131 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
               </>
             )
           }
-          deck={`Both numbers come from the same ${meta.scenarioCount} shopping questions, asked on ${meta.platformCount} AI assistants, in ${meta.variantCount} wordings, ${meta.repeatCount} times each. The line through each bar is the margin of error.`}
+          deck={`The line through each bar on the left is the margin of error. On the right, only the ${count(h2h.contestedCount)} decisions where both were on the same shortlist — a third brand still took ${count(h2h.otherWins)} of them.`}
           note={`Sample size ${count(meta.effectiveN)} · margin of error from the spread across shopping scenarios · version ${meta.version}`}
         />
 
-        <ChartFrame
-          title="Pick rate, with the margin of error on each"
-          aside={
-            <span className={separable ? "flag flag--sig" : "flag flag--watch"}>
-              {separable ? "far enough apart to call" : "too close to call"}
-            </span>
-          }
-          caption={{
-            n: meta.effectiveN,
-            interval: `margin of error from the spread across shopping scenarios · ${a.brand.name} ${intervalNote(a.choice.interval.halfWidth)} · ${b.brand.name} ${intervalNote(b.choice.interval.halfWidth)}`,
-            method: meta.version,
-            extra: ["share of every decision counted, not just the ones these two both made"],
-          }}
-        >
-          <ShareBar
-            labelWidth="9rem"
-            height="2.25rem"
-            rows={[a, b].map((record) => ({
-              key: record.brand.id,
-              label: record.brand.name,
-              href: `/brands/${record.brand.slug}`,
-              value: record.choice.share,
-              interval: record.choice.interval,
-              // The mark asserts a measured winner. When the intervals overlap there is no winner
-              // to assert, so nothing on this figure is marked.
-              mark: separable && record.brand.id === leader.brand.id,
-              note: `rank ${record.rank} of ${brands.length}`,
-            }))}
-          />
-        </ChartFrame>
+        <Grid cols={2} gap={7}>
+          <ChartFrame
+            title="Pick rate, with the margin of error on each"
+            aside={
+              <span className={separable ? "flag flag--sig" : "flag flag--watch"}>
+                {separable ? "far enough apart to call" : "too close to call"}
+              </span>
+            }
+            caption={{
+              n: meta.effectiveN,
+              interval: `margin of error from the spread across shopping scenarios · ${a.brand.name} ${intervalNote(a.choice.interval.halfWidth)} · ${b.brand.name} ${intervalNote(b.choice.interval.halfWidth)}`,
+              method: meta.version,
+              extra: ["share of every decision counted, not just the ones these two both made"],
+            }}
+          >
+            <ShareBar
+              labelWidth="9rem"
+              height="2.25rem"
+              rows={[a, b].map((record) => ({
+                key: record.brand.id,
+                label: record.brand.name,
+                href: `/brands/${record.brand.slug}`,
+                value: record.choice.share,
+                interval: record.choice.interval,
+                // The mark asserts a measured winner. When the intervals overlap there is no winner
+                // to assert, so nothing on this figure is marked.
+                mark: separable && record.brand.id === leader.brand.id,
+                note: `rank ${record.rank} of ${brands.length}`,
+              }))}
+            />
+          </ChartFrame>
 
-        <div className="row row--between row--wrap">
-          {[a, b].map((record) => (
-            <div
-              className="row row--baseline"
-              key={record.brand.id}
-              style={{ "--row-gap": "var(--space-3)" } as React.CSSProperties}
-            >
-              <span className="micro">{record.brand.name} · last 30 days</span>
-              <DeltaFlag
-                value={record.delta}
-                significant={record.significant}
-                halfWidth={record.choice.interval.halfWidth}
-              />
-            </div>
-          ))}
-        </div>
+          <ChartFrame
+            title="Who took the decisions where they met"
+            caption={{
+              n: h2h.contestedCount,
+              interval:
+                "no margin of error: this is a straight count of the decisions where they met, not an estimate",
+              method: meta.version,
+              extra: [
+                "the shares add up to 100%; the counts beside them are the plain number of decisions",
+                "counting only these separates losing the choice from never being in it",
+              ],
+            }}
+          >
+            <ShareBar
+              labelWidth="9rem"
+              height="2.25rem"
+              max={1}
+              rows={[
+                {
+                  key: a.brand.id,
+                  label: a.brand.name,
+                  href: `/brands/${a.brand.slug}`,
+                  value: h2h.aShare,
+                  note: `${count(h2h.aWins)} decisions`,
+                },
+                {
+                  key: b.brand.id,
+                  label: b.brand.name,
+                  href: `/brands/${b.brand.slug}`,
+                  value: h2h.bShare,
+                  note: `${count(h2h.bWins)} decisions`,
+                },
+                {
+                  key: "other",
+                  label: "Another brand entirely",
+                  value: otherShare,
+                  note: `${count(h2h.otherWins)} decisions`,
+                },
+              ]}
+            />
+          </ChartFrame>
+        </Grid>
 
-        <Stack gap={4}>
-          {separable ? (
-            <Callout label="Can we call it?">
-              <strong>Yes—far enough apart to call.</strong> {leader.brand.name} is picked in{" "}
-              {pct(leader.choice.share)} of decisions, give or take{" "}
-              {pts(leader.choice.interval.halfWidth)} points, and {trailer.brand.name} in{" "}
-              {pct(trailer.choice.share)}, give or take {pts(trailer.choice.interval.halfWidth)}{" "}
-              points. Those two ranges do not meet, so the {pts(Math.abs(gap))}-point gap is
-              bigger than the noise in this run. It holds for this version and this category, and
-              for nothing else.
-            </Callout>
-          ) : (
-            <Callout label="Can we call it?" tone="limit">
-              <strong>No—too close to call.</strong> {a.brand.name} is picked in{" "}
-              {pct(a.choice.share)} of decisions, give or take {pts(a.choice.interval.halfWidth)}{" "}
-              points, and {b.brand.name} in {pct(b.choice.share)}, give or take{" "}
-              {pts(b.choice.interval.halfWidth)} points. Those two ranges overlap, so the{" "}
-              {pts(Math.abs(gap))}-point gap is inside the noise of this run. We are not calling a
-              winner. Treat them as tied, and read on for where they really differ.
-            </Callout>
-          )}
-          <p className="body measure">
-            This is the strict test. It leaves some real differences uncalled, and that is the bar
-            we publish against. A ranking that can never say “too close to call” is not a
-            measurement.
-          </p>
-        </Stack>
+        {separable ? (
+          <Callout label="Can we call it?">
+            <strong>Yes—far enough apart to call.</strong> {leader.brand.name} is picked in{" "}
+            {pct(leader.choice.share)} of decisions, give or take{" "}
+            {pts(leader.choice.interval.halfWidth)} points, and {trailer.brand.name} in{" "}
+            {pct(trailer.choice.share)}, give or take {pts(trailer.choice.interval.halfWidth)}{" "}
+            points. Those two ranges do not meet, so the {pts(Math.abs(gap))}-point gap is bigger
+            than the noise in this run. It holds for this version and this category, and for
+            nothing else. This is the strict test: it leaves some real differences uncalled, and
+            that is the bar we publish against. Showing a pair as a two-horse race is the easiest
+            way to manufacture a win; the third bar on the right is the honest one.
+          </Callout>
+        ) : (
+          <Callout label="Can we call it?" tone="limit">
+            <strong>No—too close to call.</strong> {a.brand.name} is picked in{" "}
+            {pct(a.choice.share)} of decisions, give or take {pts(a.choice.interval.halfWidth)}{" "}
+            points, and {b.brand.name} in {pct(b.choice.share)}, give or take{" "}
+            {pts(b.choice.interval.halfWidth)} points. Those two ranges overlap, so the{" "}
+            {pts(Math.abs(gap))}-point gap is inside the noise of this run. We are not calling a
+            winner. Treat them as tied. This is the strict test: it leaves some real differences
+            uncalled, and a ranking that can never say “too close to call” is not a measurement.
+            Showing a pair as a two-horse race is the easiest way to manufacture a win; the third
+            bar on the right is the honest one.
+          </Callout>
+        )}
       </Band>
 
-      {/* --- The contest ----------------------------------------------------- */}
-      <Band width="bleed" surface="dark" id="contest" gap={6}>
+      {/* --- Where the gap comes from ----------------------------------------
+
+        Two sections, one head. The scenario table and the assistant table have the same five
+        columns and answer the same follow-up — where does the headline gap come from — so they
+        were paying for two section heads and two decks to say it twice.
+      */}
+      <Band gap={7}>
         <SectionHead
           title={
             <>
-              Not every decision is a <em>two-horse race.</em>
+              Where the gap <em>comes from</em>
             </>
           }
-          deck={`${count(h2h.contestedCount)} decisions had ${a.brand.name} and ${b.brand.name} on the same shortlist. Both were in front of the shopper, so all that is left is the choice. A third brand still took ${count(h2h.otherWins)} of them.`}
-          note="These are the decisions where both brands made the shortlist. Counting only those separates losing the choice from never being in it."
-        />
-
-        <div className="metrics">
-          <MetricCell
-            label="Times they met"
-            value={count(h2h.contestedCount)}
-            note="Both on the same shortlist"
-            interval={`of ${count(meta.validDecisionCount)} decisions counted`}
-          />
-          {/* The published quantity is the stratum-weighted share, so it leads; the record count
-              sits underneath it. The two can point different ways — a brand can win more records
-              while winning less weight — and conflating them would be the error. */}
-          <MetricCell
-            label={`${a.brand.name} took`}
-            value={pct(h2h.aShare)}
-            note={`${count(h2h.aWins)} of those decisions`}
-            interval="share of the times they met"
-          />
-          <MetricCell
-            label={`${b.brand.name} took`}
-            value={pct(h2h.bShare)}
-            note={`${count(h2h.bWins)} of those decisions`}
-            interval="share of the times they met"
-          />
-          <MetricCell
-            label="A third brand took"
-            value={pct(otherShare)}
-            note={`${count(h2h.otherWins)} of those decisions`}
-            interval="not counted for either of these two"
-          />
-        </div>
-
-        <ChartFrame
-          title="Who took the decisions where they met"
-          caption={{
-            n: h2h.contestedCount,
-            interval:
-              "no margin of error: this is a straight count of the decisions where they met, not an estimate",
-            method: meta.version,
-            extra: [
-              "the shares add up to 100%; the counts beside them are the plain number of decisions",
-            ],
-          }}
-        >
-          <ShareBar
-            labelWidth="11rem"
-            max={1}
-            rows={[
-              {
-                key: a.brand.id,
-                label: a.brand.name,
-                href: `/brands/${a.brand.slug}`,
-                value: h2h.aShare,
-                note: `${count(h2h.aWins)} decisions`,
-              },
-              {
-                key: b.brand.id,
-                label: b.brand.name,
-                href: `/brands/${b.brand.slug}`,
-                value: h2h.bShare,
-                note: `${count(h2h.bWins)} decisions`,
-              },
-              {
-                key: "other",
-                label: "Another brand entirely",
-                value: otherShare,
-                note: `${count(h2h.otherWins)} decisions`,
-              },
-            ]}
-          />
-        </ChartFrame>
-
-        <div className="row row--between row--wrap">
-          <p className="body measure">
-            Showing a pair as a two-horse race is the easiest way to manufacture a win. The third
-            bar is the honest one: shoppers with both of these on the shortlist often left with
-            neither.
-          </p>
-          <Link className="link" href="/decisions">
-            See every decision where they met →
-          </Link>
-        </div>
-      </Band>
-
-      {/* --- Buyer situations ------------------------------------------------ */}
-      <Band>
-        <SectionHead
-          title={
-            <>
-              Who owns <em>which situation</em>
-            </>
-          }
-          deck={`The headline gap is an average over ${meta.scenarioCount} shopping questions. Underneath it the two trade places, and they met in ${h2h.byCluster.length} of the ${benchmark.clusters.length} situations. ${a.brand.name}'s best situations sit at the top of the table and ${b.brand.name}'s at the bottom.`}
+          deck={`The headline is an average over ${meta.scenarioCount} shopping questions and ${meta.platformCount} assistants. Underneath it the two trade places: ${a.brand.name}'s ground at the top of each table, ${b.brand.name}'s at the bottom.`}
           note={`These shares split only the decisions one of these two took. The ${count(h2h.otherWins)} a third brand took are counted in the times-they-met column and left out of the split.`}
         />
 
         <ChartFrame
-          title="Head to head by shopping scenario"
+          title="By shopping scenario"
           caption={{
             n: h2h.contestedCount,
             interval:
@@ -456,33 +363,18 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
             </tbody>
           </table>
         </ChartFrame>
-      </Band>
-
-      {/* --- Platforms ------------------------------------------------------- */}
-      {/* The alternation ground is re-pointed as well as painted, so the table's sticky header
-          (which paints itself with --bg) travels on the same tone as the band it sits in. */}
-      <Band
-        width="bleed"
-        style={{ background: "var(--bg-alt)", "--bg": "var(--bg-alt)" } as React.CSSProperties}
-      >
-        <SectionHead
-          title={
-            <>
-              The same shortlist, <em>judged differently</em>
-            </>
-          }
-          deck="Assistants differ in what they care about and in how readily they commit to a pick. Where a pair flips from one assistant to another, the headline gap is an average over disagreement, not agreement. A brand can win on paper and still lose where it matters."
-          note="The name here is the assistant we asked. It is not a claim about which model version we saw behind it."
-        />
 
         <ChartFrame
-          title="Head to head by AI assistant"
+          title="By AI assistant"
           caption={{
             n: h2h.contestedCount,
             interval:
               "no margin of error: one assistant holds too few decisions to put one on",
             method: meta.version,
-            extra: ["sorted by the gap, not by how often they met"],
+            extra: [
+              "sorted by the gap, not by how often they met",
+              "the name is the assistant we asked, not a claim about the model version behind it",
+            ],
           }}
         >
           <table role="table" className="dt">
@@ -520,132 +412,31 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
         </ChartFrame>
       </Band>
 
-      {/* --- Substitution ---------------------------------------------------- */}
-      <Band>
-        <SectionHead
-          title={
-            <>
-              When each of them loses, <em>who takes it</em>
-            </>
-          }
-          deck="Only decisions where the brand made the shortlist and lost anyway. The other half of this pair is marked on each chart. Everything else on it is a rival this page does not cover."
-          note="Losing a decision you were never in is a different problem. Mixing the two turns a measure of what gets picked back into a measure of what gets mentioned."
-        />
+      {/* --- Where to go next -------------------------------------------------
 
-        <Grid cols={2} gap={7}>
-          {[
-            { record: a, rival: b },
-            { record: b, rival: a },
-          ].map(({ record, rival }) => (
-            <ChartFrame
-              key={record.brand.id}
-              title={`When ${record.brand.name} loses, who gets picked instead`}
-              caption={{
-                n: record.substitution.lostCount,
-                interval: "no margin of error: these are shares of the decisions this brand lost",
-                method: meta.version,
-                extra: [`the marked bar is ${rival.brand.name}`],
-              }}
-            >
-              <ShareBar
-                labelWidth="8rem"
-                rows={record.substitution.cells.slice(0, 5).map((cell) => {
-                  const winner = brands.find((item) => item.brand.id === cell.winnerId)!;
-                  const isRival = cell.winnerId === rival.brand.id;
-                  return {
-                    key: cell.winnerId,
-                    label: winner.brand.name,
-                    // The other half of this pair is the page you are already on, so it is marked
-                    // rather than linked.
-                    href: isRival
-                      ? undefined
-                      : `/compare/${pairSlug(record.brand.slug, winner.brand.slug)}`,
-                    value: cell.share,
-                    mark: isRival,
-                    note: `${count(cell.count)} decisions`,
-                  };
-                })}
-              />
-            </ChartFrame>
-          ))}
-        </Grid>
-      </Band>
-
-      {/* --- Records --------------------------------------------------------- */}
-      {samples.length > 0 && (
-        <Band width="bleed" gap={6} style={{ background: "var(--bg-alt)" }}>
-          <SectionHead
-            title={
-              samples.length > 1 ? (
-                <>Two of those decisions, in full</>
-              ) : (
-                <>One of those decisions, in full</>
-              )
-            }
-            deck="Both brands were on the shortlist in each of these, so the choice was genuinely between them. The reasons listed beside each product are what separated them. Every number above comes from records like these."
-            note="Every number on this page opens into the decisions behind it. A number you cannot open is a claim, not a measurement."
-          />
-
-          <Stack gap={7}>
-            {samples.map((entry) => (
-              <Stack gap={4} key={entry.evaluation.id}>
-                <div
-                  className="row row--between row--wrap"
-                  style={{ "--row-gap": "var(--space-3)" } as React.CSSProperties}
-                >
-                  <span className="mono mono--quiet">
-                    they met here · {entry.loser.brand.name} was on the same shortlist
-                  </span>
-                </div>
-                <RecordCard evaluation={entry.evaluation} compact />
-              </Stack>
-            ))}
-          </Stack>
-
-          <div>
+        Three sections used to sit here: who takes each brand's losses (that is the brand page's
+        job, and it is on both of them), two decision records in full (`/decisions` owns what a
+        record is, and they cost 2.5 screens), and a private-product pitch under a display heading
+        (`/partners`). All three are one click away, so they are one line each.
+      */}
+      <Band pad="tight" gap={4}>
+        <div className="row row--between row--wrap">
+          <p className="body measure">
+            Every number on this page opens into the decisions behind it. A number you cannot open
+            is a claim, not a measurement.
+          </p>
+          <div className="row row--wrap" style={{ "--row-gap": "var(--space-5)" } as React.CSSProperties}>
+            <Link className="link" href={`/brands/${a.brand.slug}`}>
+              {a.brand.name} record →
+            </Link>
+            <Link className="link" href={`/brands/${b.brand.slug}`}>
+              {b.brand.name} record →
+            </Link>
             <Link className="link" href={`/decisions?brand=${a.brand.id}`}>
               Every decision involving {a.brand.name} →
             </Link>
           </div>
-        </Band>
-      )}
-
-      {/* --- Private intelligence -------------------------------------------- */}
-      <Band width="bleed" surface="dark">
-        <Split ratio="evidence">
-          <h2 className="display-2">
-            Which situations
-            <br />
-            <em>would flip?</em>
-          </h2>
-          <Stack>
-            <p className="lead">
-              This page shows where {a.brand.name} and {b.brand.name} separate in public. The
-              private version shows the evidence behind every decision the two both made, and the
-              assistants where the gap is widest. It also re-runs the test with one thing changed:
-              price, documentation or width coverage. We decide what to change before we look.
-            </p>
-            <Magnetic>
-              <a
-                className="button button--ghost"
-                href={`mailto:research@chosen.ai?subject=${encodeURIComponent(`${a.brand.name} vs ${b.brand.name} pair briefing`)}`}
-              >
-                Request the pair briefing <span aria-hidden="true">↗</span>
-              </a>
-            </Magnetic>
-            <div className="row row--wrap" style={{ "--row-gap": "var(--space-5)" } as React.CSSProperties}>
-              <Link className="link" href={`/brands/${a.brand.slug}`}>
-                {a.brand.name} record →
-              </Link>
-              <Link className="link" href={`/brands/${b.brand.slug}`}>
-                {b.brand.name} record →
-              </Link>
-              <Link className="link" href="/dashboard/competitors">
-                Head to head in the dashboard ↗
-              </Link>
-            </div>
-          </Stack>
-        </Split>
+        </div>
       </Band>
 
       {/* --- Provenance ------------------------------------------------------ */}

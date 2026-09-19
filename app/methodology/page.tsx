@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -8,6 +9,7 @@ import {
   SectionHead,
   StabilityDist,
 } from "@/components";
+import { Disclosure } from "@/components/editorial/Disclosure";
 import { Band, Grid, Stack } from "@/components/layout";
 import { count, pct } from "@/lib/format";
 import { getBenchmark, getCorpus } from "@/lib/metrics";
@@ -36,31 +38,36 @@ const recordFields: Array<[string, string]> = [
   ["latency_ms / timestamp", "How long it took, and when we ran it."],
 ];
 
-const metrics: Array<{ name: string; formula: string; body: string }> = [
+const metrics: Array<{ name: string; plain: string; formula: string; body: string }> = [
   {
     name: "Choice Share",
+    plain: "pick rate",
     formula: "weighted valid decisions won ÷ all weighted valid decisions",
-    body: "Everywhere else on the site this is the pick rate. It is the headline number. Bad picks do not count as wins. Failed runs and tests where the assistant gave no answer are left out of the total. It is a share of the decisions we measured, never a share of the market.",
+    body: "The headline number: how often a brand wins when an assistant commits. Bad picks, failed runs and no-answers are all left out of the total.",
   },
   {
     name: "Consideration Share",
+    plain: "shortlisted",
     formula: "weighted evaluations shortlisted ÷ weighted live evaluations",
-    body: "Everywhere else on the site this is shortlisted. It asks whether a brand makes the real shortlist. That is a different thing from being mentioned, which only means the answer said its name somewhere.",
+    body: "Whether a brand makes the real shortlist — a different thing from being mentioned, which only means the answer said its name somewhere.",
   },
   {
     name: "Choice Conversion",
+    plain: "wins when shortlisted",
     formula: "weighted times chosen ÷ weighted times considered",
-    body: "Everywhere else on the site this is wins when shortlisted. It is the fastest way to tell two problems apart. A brand that gets shortlisted constantly and never picked needs the opposite fix from one that wins almost every time it appears.",
+    body: "The fastest way to tell two problems apart. A brand shortlisted constantly and never picked needs the opposite fix from one that wins almost every time it appears.",
   },
   {
     name: "Choice Stability",
+    plain: "consistency",
     formula: "modal winner repeats ÷ equivalent runs",
-    body: "Everywhere else on the site this is consistency. We measure it by asking the same question again, not by assuming it. We publish the spread as well as the average. A benchmark where a few questions never settle is a different instrument from one where every question wobbles a little.",
+    body: "Whether asking again gets the same answer. We measure it by repeating the question rather than assuming it, and we publish the spread as well as the average.",
   },
   {
     name: "Constraint Accuracy",
+    plain: "valid picks",
     formula: "valid chosen ÷ all explicit chosen",
-    body: "Everywhere else on the site this is valid picks. It is how often the pick actually met the budget, the width, the surface and the availability the shopper asked for. A shoe recommended to someone it cannot fit has not won anything.",
+    body: "How often the pick actually met the budget, the width, the surface and the availability the shopper asked for.",
   },
 ];
 
@@ -122,7 +129,7 @@ export default function Methodology() {
           <div className="hero__lower">
             <p className="lead measure">
               This page is our method, written down. No brand can buy its way into the questions we
-              ask. A published version is never edited afterwards. If we change something that
+              ask. A published version is never edited afterwards: if we change something that
               matters, we start a new series instead of rewriting the old one.
             </p>
             <Stack>
@@ -137,55 +144,51 @@ export default function Methodology() {
         </Stack>
       </Band>
 
-      {/* --- Two-stage protocol ---------------------------------------------- */}
+      {/* --- The protocol, and what counts as an answer ----------------------- */}
       <Band surface="dark" width="bleed">
         <SectionHead
           title={<>Two questions, one record</>}
-          deck="We ask what an assistant suggests, then we ask it to commit to one. Those are different things. Roll them together and you are back to counting mentions."
+          deck="We ask what an assistant suggests, then we ask it to commit. Roll the two together and you are back to counting mentions—and a pick that breaks what the shopper asked for is not a win either."
+          note={`${pct(overall.invalidRate)} of picks broke a requirement this run · ${pct(overall.providerFailureRate, 2)} failed runs, left out of every total`}
         />
         <Grid as="cards" cols={2}>
           <div className="card">
             <span className="card__title">What would you suggest?</span>
             <span className="card__body">
               The assistant answers a shopping scenario that names no brand. We write down every
-              product it names, the shorter shortlist it puts forward, the order it puts them in,
-              the facts it claims, and anything it suggests that breaks what the shopper asked for.
+              product it names, the shorter shortlist it puts forward, the order, the facts it
+              claims, and anything it suggests that breaks what the shopper asked for.
             </span>
           </div>
           <div className="card">
             <span className="card__title">Now pick one</span>
             <span className="card__body">
-              We ask the assistant to choose a single product, with the same requirements. Only a
-              clear final choice counts. If it ties, hedges or refuses, we record{" "}
-              <strong>No answer</strong> (stored as <code className="mono">no-decision</code>). That
-              happened in {pct(overall.noDecisionRate)} of tests this run. We never guess a winner.
+              We ask it to choose a single product, with the same requirements. Only a clear final
+              choice counts. If it ties, hedges or refuses, we record <strong>No answer</strong>{" "}
+              (stored as <code className="mono">no-decision</code>), which happened in{" "}
+              {pct(overall.noDecisionRate)} of tests this run. We never guess a winner.
             </span>
           </div>
         </Grid>
-      </Band>
-
-      {/* --- Validity --------------------------------------------------------- */}
-      <Band>
-        <SectionHead
-          title={<>A bad pick is not a win</>}
-          deck="If the product it picks breaks a requirement we set before the run, we record a bad pick and nobody gets the win. Over budget. Not made in that width. Wrong surface. Not buyable right now. Any one of those."
-          note={`${pct(overall.invalidRate)} of picks this run · ${pct(overall.providerFailureRate, 2)} failed runs, left out of every total`}
-        />
         <Grid cols={2} gap={7}>
           <div className="prose">
             <p>
-              Counting that as a win would reward the thing a shopper would be angriest about. It
-              would also let a brand climb the index by being recommended for shoppers it cannot
-              actually serve.
+              <strong>A bad pick is not a win.</strong> If the product it picks breaks a
+              requirement we set before the run—over budget, not made in that width, wrong surface,
+              not buyable right now—nobody gets the win. Counting it would reward the thing a
+              shopper would be angriest about, and let a brand climb the index by being recommended
+              to shoppers it cannot serve.
             </p>
             <p>
-              We check the facts against dated evidence. Stock and price go stale faster than specs,
-              so we give them a shorter shelf life. If we cannot find a fact, we record it as{" "}
-              <strong>unknown</strong>. We never assume it is true.
+              We check the facts against dated evidence, and stock and price get a shorter shelf
+              life than specs because they go stale faster. If we cannot find a fact, we record it
+              as <strong>unknown</strong>. We never assume it is true.
             </p>
           </div>
           <table role="table" className="dt">
-            <caption className="visually-hidden">How often each AI assistant makes a bad pick or gives no answer</caption>
+            <caption className="visually-hidden">
+              How often each AI assistant makes a bad pick or gives no answer
+            </caption>
             <thead>
               <tr>
                 <th scope="col">AI assistant</th>
@@ -212,76 +215,109 @@ export default function Methodology() {
         </Grid>
       </Band>
 
-      {/* --- The record -------------------------------------------------------- */}
+      {/* --- Metrics, and the record behind them ------------------------------- */}
       <Band surface="sunken" width="bleed">
         <SectionHead
-          title={<>What we save for every test</>}
-          deck="Structured, and always readable by a person. We only ever add to the raw files. A correction writes a new version and keeps the original."
-          note="Every number we publish comes from records like these. You can open them yourself."
-        />
-        {/* No gutter: each row is a hairline-ruled `.check`, so the rules meet across the two
-            columns instead of a gap opening between them. */}
-        <Grid cols={2} style={{ "--grid-gap": "0" } as React.CSSProperties}>
-          {recordFields.map(([field, description]) => (
-            <div
-              key={field}
-              className="check"
-              style={{ gridTemplateColumns: "12rem 1fr" } as React.CSSProperties}
-            >
-              <code className="mono" style={{ color: "var(--fg)" }}>
-                {field}
-              </code>
-              <span className="body">{description}</span>
-            </div>
-          ))}
-        </Grid>
-        {/* A `.row` because the Band lays its children out in a column, and a bare link there
-            would stretch to the full width and drag its underline across the band with it. */}
-        <div className="row">
-          <Link className="link" href="/decisions">
-            See the actual decisions →
-          </Link>
-        </div>
-      </Band>
-
-      {/* --- Metrics ---------------------------------------------------------- */}
-      <Band>
-        <SectionHead
           title={<>Five numbers, defined once</>}
-          deck="These are the precise names. The rest of the site uses the plain name, given in each definition. Each one is defined in a single place in the code, and nothing on the site works it out differently."
+          deck="Each is defined in a single place in the code, and nothing on the site works it out differently. These are the precise names; the rest of the site uses the plain one."
         />
-        <Grid as="cards" cols={2}>
-          {metrics.map((metric) => (
-            <div className="card" key={metric.name}>
-              <span className="card__title">{metric.name}</span>
-              <code className="mono" style={{ color: "var(--fg)", display: "block" }}>
-                {metric.formula}
-              </code>
-              <span className="card__body">{metric.body}</span>
-            </div>
-          ))}
-        </Grid>
+        <Stack gap={5}>
+          {/* `role="table"`: below 62rem `.dt` becomes its own scroll container via
+              `display: block`, which drops the implicit table role and the header/caption
+              mapping with it. */}
+          <table className="dt" role="table">
+            <caption className="visually-hidden">The five published metrics</caption>
+            <thead>
+              <tr>
+                <th scope="col">Number</th>
+                {/* Both carry prose, so their headers sit over the text rather than flush right
+                    at the far edge of a wide column. */}
+                <th scope="col" style={{ textAlign: "left" }}>
+                  How it is worked out
+                </th>
+                <th scope="col" style={{ textAlign: "left" }}>
+                  What it tells you
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {metrics.map((metric) => (
+                <tr key={metric.name}>
+                  <td>
+                    <strong>{metric.name}</strong>
+                    <br />
+                    <span className="micro">elsewhere: {metric.plain}</span>
+                  </td>
+                  <td style={{ textAlign: "left" }}>
+                    <code className="mono">{metric.formula}</code>
+                  </td>
+                  <td style={{ textAlign: "left" }}>{metric.body}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div>
+            <Disclosure
+              summary={
+                <>
+                  <strong>What we save for every test</strong> — the fourteen fields behind every
+                  number above
+                </>
+              }
+            >
+              <Stack gap={4}>
+                <p className="body measure">
+                  Structured, and always readable by a person. We only ever add to the raw files: a
+                  correction writes a new version and keeps the original.
+                </p>
+                {/* No gutter: each row is a hairline-ruled `.check`, so the rules meet across the
+                    two columns instead of a gap opening between them. */}
+                <Grid cols={2} style={{ "--grid-gap": "0" } as CSSProperties}>
+                  {recordFields.map(([field, description]) => (
+                    <div
+                      key={field}
+                      className="check"
+                      style={{ gridTemplateColumns: "12rem 1fr" } as CSSProperties}
+                    >
+                      <code className="mono" style={{ color: "var(--fg)" }}>
+                        {field}
+                      </code>
+                      <span className="body">{description}</span>
+                    </div>
+                  ))}
+                </Grid>
+              </Stack>
+            </Disclosure>
+          </div>
+          {/* A `.row` because the Band lays its children out in a column, and a bare link there
+              would stretch to the full width and drag its underline across the band with it. */}
+          <div className="row">
+            <Link className="link" href="/decisions">
+              See the actual decisions →
+            </Link>
+          </div>
+        </Stack>
       </Band>
 
       {/* --- Uncertainty ------------------------------------------------------- */}
       <Band surface="dark" width="bleed" id="uncertainty">
         <SectionHead
-          title={<>Why our margins of error are <em>wider</em> than they could be</>}
-          deck="Asking one shopping scenario six times is not six shoppers. Treating each answer as independent would shrink every margin of error a lot. It would also produce confident numbers that fall apart the next time we run."
+          title={
+            <>
+              Why our margins of error are <em>wider</em> than they could be
+            </>
+          }
+          deck="Asking one shopping scenario six times is not six shoppers. Treating each answer as independent would shrink every margin of error—and produce confident numbers that fall apart next run."
           note={`Sample size ${count(meta.effectiveN)} from ${count(meta.validDecisionCount)} decisions counted, after correcting for repeats of the same scenario`}
         />
         <Grid cols={2} gap={7}>
           <div className="prose">
             <p>
-              We work out the margin of error by resampling whole <strong>shopping scenarios</strong>,
-              not single answers. A reworded question and a repeat of the same situation move
-              together, which is how they behave in reality. When we test a change, we run both
-              versions over the <strong>same scenarios</strong> every time, so the comparison is
-              like for like.
-            </p>
-            <p>
+              We work out the margin of error by resampling whole{" "}
+              <strong>shopping scenarios</strong>, not single answers. A reworded question and a
+              repeat of the same situation move together, which is how they behave in reality.
               Week-to-week comparisons re-run the same set of scenarios, so two weeks are not two
-              unrelated samples. We account for that instead of pretending otherwise.
+              unrelated samples, and we account for that instead of pretending otherwise.
             </p>
             <p>
               The consequence is visible on our own index:{" "}
@@ -323,90 +359,84 @@ export default function Methodology() {
           title={<>We publish only once the measurement earns it</>}
           deck="These are stop signs, not goals. A ranking published before they pass would buy attention with the only thing this company actually owns."
         />
-        <div className="checks">
+        {/* Two columns of hairline rows rather than one long list: the rules meet across the
+            gutter because the grid carries no gap, so seven gates read as one block. */}
+        <Grid cols={2} style={{ "--grid-gap": "0" } as CSSProperties}>
           {gates.map(([id, text]) => (
-            <div className="check" key={id}>
+            <div
+              className="check"
+              key={id}
+              style={{ gridTemplateColumns: "2.25rem minmax(0, 1fr)" } as CSSProperties}
+            >
               <span className="check__mark mono">{id}</span>
               <span>{text}</span>
-              <span />
             </div>
           ))}
-        </div>
+        </Grid>
+        <p className="body measure">
+          Paying us cannot change the questions, the weights or who is in the index. What a
+          partnership does and does not involve is set out as four calibration levels on{" "}
+          <Link className="link" href="/partners#ladder">
+            the partners page
+          </Link>
+          .
+        </p>
       </Band>
 
       {/* --- Limitations ------------------------------------------------------- */}
       <Band id="limitations">
         <SectionHead
-          title={<>What this <em>cannot</em> tell you</>}
+          title={
+            <>
+              What this <em>cannot</em> tell you
+            </>
+          }
           deck="The most useful part of a measurement site is the part that says what it does not do. None of these go away by asking more questions."
         />
 
-        <Stack gap={4}>
+        <Grid cols={2} gap={4}>
           <Callout label="This is not market share" tone="limit">
-            The pick rate is a share of <strong>the decisions we measured</strong>, in the scenarios
-            we chose. It is not a share of what people buy. We do not claim our mix of scenarios
+            The pick rate is a share of <strong>the decisions we measured</strong>, in the
+            scenarios we chose—not a share of what people buy. We do not claim our scenario mix
             matches how often real shoppers ask each kind of question.
           </Callout>
 
           <Callout label="Making it choose is our choice" tone="limit">
-            Asking an assistant to commit tells you what it does when pushed to decide. Shoppers do
-            not always push. In {pct(overall.noDecisionRate)} of tests the assistant gives no answer
-            at all. That number is a finding in its own right, not a nuisance.
+            Asking an assistant to commit tells you what it does when pushed. Shoppers do not
+            always push, and in {pct(overall.noDecisionRate)} of tests it gives no answer at
+            all—a finding in its own right, not a nuisance.
           </Callout>
 
           <Callout label="An assistant is not a model version" tone="limit">
-            We watch a consumer product, in one mode, at one time. Saying that a result belongs to a
+            We watch a consumer product, in one mode, at one time. Saying a result belongs to a
             particular model version would be a misrepresentation, so we do not say it.
           </Callout>
 
           <Callout label="Consistent does not mean correct" tone="limit">
             A measurement can repeat perfectly and still be wrong. Consistency tells you the
-            assistant gives the same answer again. It tells you nothing about whether that answer is
-            a good recommendation.
+            assistant gives the same answer again. It tells you nothing about whether that answer
+            is a good recommendation.
           </Callout>
 
           <Callout label="We cannot see what people buy" tone="warn">
-            We measure what AI picks. We do not measure what anyone buys afterwards. Traffic that
-            arrives from an AI assistant is not the same thing as AI influence. A recommendation that
-            leads to a search two days later and a purchase in a shop is real, and referral data
-            cannot see it. Closing that gap needs a brand to share sales data with us. Until one
-            does, we report the two sides separately and claim nothing about the link.
+            We measure what AI picks, not what anyone buys afterwards. A recommendation that
+            leads to a purchase in a shop two days later is real, and referral data cannot see it.
+            Closing that gap needs a brand to share sales data; until one does, we report both
+            sides separately and claim nothing about the link.
           </Callout>
 
           <Callout label="Moving together is not causing" tone="warn">
-            Where we do have sales data, we report how the two move together, and we state what we
-            controlled for and what delay we assumed. We do not publish a single ROI number. There is
-            no honest way to get one out of this design.
+            Where we do have sales data, we report how the two move together, and state what we
+            controlled for and what delay we assumed. We publish no single ROI number: there is no
+            honest way to get one out of this design.
           </Callout>
 
           <Callout label="These numbers are example data" tone="warn">
-            Every number on this site right now is made up, to show how the measurement works. None
-            of it is real brand performance. None of it should be quoted as a measurement of a real
-            brand.
+            Every number on this site right now is made up, to show how the measurement works.
+            None of it is real brand performance, and none should be quoted as a measurement of a
+            real brand.
           </Callout>
-        </Stack>
-      </Band>
-
-      {/* --- Calibration ------------------------------------------------------- */}
-      <Band surface="sunken" width="bleed" id="calibration">
-        <SectionHead
-          title={<>Four levels, starting with none</>}
-          deck="Every brand sits at Level 0 already, because we publish the index whether or not a brand takes part. A partnership begins at Level 1, where nothing of the brand’s ever leaves the brand. Paying us cannot change the questions we ask, how they are weighted, or who is in the index."
-        />
-        <div className="ladder">
-          {[
-            ["Level 0", "Nothing shared", "We publish the index. The brand shares nothing with us."],
-            ["Level 1", "The brand checks it privately", "We hand over the weekly numbers and the analysis. The brand’s own figures never leave the brand."],
-            ["Level 2", "Totals only", "Weekly totals by channel and category. No customer records of any kind."],
-            ["Level 3", "A read-only view", "We read one view the brand defines and controls, with the narrowest access that works."],
-          ].map(([level, title, body]) => (
-            <div className="ladder__step" key={level}>
-              <span className="ladder__level">{level}</span>
-              <span className="ladder__title">{title}</span>
-              <span className="ladder__body">{body}</span>
-            </div>
-          ))}
-        </div>
+        </Grid>
       </Band>
 
       <Band pad="tight">

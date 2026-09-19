@@ -12,7 +12,7 @@ import {
 import { Band, Grid, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
-import { PLATFORM_VAR, count, indexLabel, pct, signedPts } from "@/lib/format";
+import { count, indexLabel, intervalNote, pct, signedPts } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
 
 /**
@@ -49,8 +49,23 @@ export default function PlatformsPage() {
     (record) => record.shares[0]!.brand.id !== leader.brand.id,
   );
 
+  // The headline is a reading of the table directly beneath it, not a slogan. "Five different
+  // answers" would be a claim the first column disproves the moment a reader counts the names in
+  // it, and a page whose argument is "publish the number, not the story" cannot open with a story.
+  const distinctAnswers = new Set(platforms.map((record) => record.shares[0]!.brand.id)).size;
+  const NUMBER_WORD = ["no", "One", "Two", "Three", "Four", "Five", "Six", "Seven"] as const;
+  const word = (value: number) => NUMBER_WORD[value] ?? String(value);
+
+  // Grouped by the brand each assistant puts first, so how many agree — and how many do not — is
+  // the shape of the column rather than something the reader has to count.
+  const byAnswer = [...platforms].sort(
+    (a, b) =>
+      a.shares[0]!.brand.name.localeCompare(b.shares[0]!.brand.name) ||
+      b.shares[0]!.share - a.shares[0]!.share,
+  );
+
   // Ordered by how readily each surface commits, which is the most legible single axis of
-  // difference and puts the table in an order a reader can hold in their head.
+  // difference and puts the bars in an order a reader can hold in their head.
   const byDecisiveness = [...platforms].sort((a, b) => a.noDecisionRate - b.noDecisionRate);
   const byInvalid = [...platforms].sort((a, b) => a.invalidRate - b.invalidRate);
   const byStability = [...platforms].sort((a, b) => b.stability - a.stability);
@@ -81,31 +96,118 @@ export default function PlatformsPage() {
   return (
     <PageShell current="platforms">
       {/* --- Headline -------------------------------------------------------- */}
-      <Band pad="tight">
+      <Band pad="flush" gap={6} style={{ paddingBlock: "var(--space-8) var(--space-7)" }}>
         <Split ratio="evidence">
           <TextReveal
             className="display-1"
-            lines={[{ text: "The same question." }, { text: "Five different answers.", em: true }]}
-            delay={0.08}
+            lines={[
+              { text: `${word(meta.platformCount)} assistants.` },
+              {
+                text:
+                  distinctAnswers === 1
+                    ? "One answer, every time."
+                    : `${word(distinctAnswers)} different answers.`,
+                em: true,
+              },
+            ]}
           />
 
           <Stack gap={5}>
             <p className="lead">
               Every assistant gets the same shopping scenario, the same product facts and the same
-              requirements, with no brand names in the question. {dissenting.length} of the{" "}
-              {meta.platformCount} still do not put {leader.brand.name} first.
-            </p>
-            <p className="body">
-              {spread.record.brand.name} is picked in {pct(spread.top.entry.share)} of decisions on{" "}
-              {spread.top.platform.name} and {pct(spread.bottom.entry.share)} on{" "}
-              {spread.bottom.platform.name}: {spread.top.entry.index.toFixed(2)}× its usual pick
-              rate on one assistant, {spread.bottom.entry.index.toFixed(2)}× on another. Which
-              assistant a shopper happens to open matters more than most of the differences between
-              the brands underneath.
+              requirements, with no brand names in the question. {word(dissenting.length)} of the{" "}
+              {word(meta.platformCount).toLowerCase()} still do not put {leader.brand.name} first.
             </p>
             <ProvenanceStamp />
           </Stack>
         </Split>
+      </Band>
+
+      {/* --- The disagreement, first ------------------------------------------
+          This is the page's one question, so it is the first thing under the headline. Everything
+          below it — the three failure rates, the weights — explains why the column of names is not
+          all the same name. */}
+      <Band surface="dark" width="bleed" pad="tight" gap={6}>
+        <ChartFrame
+          title="Who each assistant picks first"
+          caption={{
+            n: meta.effectiveN,
+            interval: "margin of error on each share, printed beside it",
+            method: meta.version,
+            extra: [
+              `${count(meta.evaluationCount)} tests · ${count(meta.scenarioCount)} questions`,
+              `${meta.repeatCount} runs × ${meta.variantCount} wordings of every question`,
+              "grouped by the brand each assistant puts first",
+            ],
+          }}
+        >
+          <table role="table" className="dt">
+            <caption className="visually-hidden">
+              The brand each AI assistant picks most often, how often it picks it, how that compares
+              with the brand’s rate across all five assistants, and which brand came second
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">AI assistant</th>
+                <th scope="col">Picks first</th>
+                <th scope="col">Share of its decisions</th>
+                <th scope="col">Runner-up</th>
+              </tr>
+            </thead>
+            <tbody>
+              {byAnswer.map((record) => {
+                const top = record.shares[0]!;
+                const second = record.shares[1];
+                return (
+                  <tr key={record.platform.id}>
+                    <td>
+                      <Link className="dt__link" href={`/platforms/${record.platform.slug}`}>
+                        <strong>{record.platform.name}</strong>
+                      </Link>
+                      {/* The version label we saw lives on the assistant's own page. Carried here
+                          too it doubled the width of the column that stays put when this table
+                          scrolls sideways on a phone, which pushed the one column the page exists
+                          for — the name each assistant picks — off the screen. */}
+                      <span className="dt__sub">{record.platform.surface}</span>
+                    </td>
+                    <td>
+                      <Link className="dt__link" href={`/brands/${top.brand.slug}`}>
+                        {top.brand.name}
+                      </Link>
+                      <span className="dt__sub">{indexLabel(top.index)}</span>
+                    </td>
+                    <td className="tnum">
+                      <span className="dt__share">{pct(top.share)}</span>
+                      <span className="dt__sub">{intervalNote(top.interval.halfWidth)}</span>
+                    </td>
+                    <td>
+                      {second ? (
+                        <>
+                          <Link className="link-quiet" href={`/brands/${second.brand.slug}`}>
+                            {second.brand.name}
+                          </Link>
+                          <span className="dt__sub">
+                            {pct(second.share)} · {signedPts(second.share - top.share)} behind
+                          </span>
+                        </>
+                      ) : (
+                        <span aria-hidden="true">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </ChartFrame>
+
+        <p className="body measure">
+          {spread.record.brand.name} is picked in {pct(spread.top.entry.share)} of decisions on{" "}
+          {spread.top.platform.name} and {pct(spread.bottom.entry.share)} on{" "}
+          {spread.bottom.platform.name}. Which assistant a shopper happens to open matters more than
+          most of the differences between the brands underneath — which is why the overall index,
+          the average of these five, tells a brand how it is doing on an assistant nobody uses.
+        </p>
       </Band>
 
       {/* --- Instrument readings --------------------------------------------- */}
@@ -138,109 +240,15 @@ export default function PlatformsPage() {
         </div>
       </section>
 
-      {/* --- Side by side ---------------------------------------------------- */}
-      <Band surface="dark" width="bleed">
+      {/* --- Three failure modes --------------------------------------------- */}
+      <Band surface="sunken" width="bleed" pad="tight">
         <SectionHead
-          title={<>Every assistant, side by side</>}
-          deck="Sorted by how readily each one picks. An assistant that often gives no answer, one that often breaks a requirement, and one that changes its mind on a re-run are three different problems for a shopper. They do not travel together."
-          note="We name the AI assistant, not the model version behind it. These are the products as a shopper meets them."
+          title={<>Not one score. <em>Three different questions.</em></>}
+          deck="Giving no answer, breaking a requirement and changing its mind on a re-run are counted out of three different totals and go wrong for different reasons. Averaging them into one score would hide the only findings worth publishing."
+          note="Lower is better in the first two; higher is better in the third. Each one says so rather than leaving it to colour."
         />
 
         <Stack gap={6}>
-          <ChartFrame
-            title="How each assistant behaves"
-            caption={{
-              n: meta.effectiveN,
-              interval: "margin of error on the pick rates; no answer, bad picks and consistency have none published yet",
-              method: meta.version,
-              extra: [
-                `${count(meta.evaluationCount)} tests · ${count(meta.scenarioCount)} questions`,
-                `${meta.repeatCount} runs × ${meta.variantCount} wordings of every question`,
-              ],
-            }}
-          >
-            <table role="table" className="dt">
-              <caption className="visually-hidden">
-                How often each AI assistant gives no answer, makes a bad pick and repeats itself, plus
-                the brand it picks most and what it weighs most
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">AI assistant</th>
-                  <th scope="col">No answer</th>
-                  <th scope="col">Bad picks</th>
-                  <th scope="col">Consistency</th>
-                  <th scope="col">Picks most</th>
-                  <th scope="col">Weighs most</th>
-                </tr>
-              </thead>
-              <tbody>
-                {byDecisiveness.map((record) => {
-                  const top = record.shares[0]!;
-                  const weight = heaviest(record);
-                  return (
-                    <tr key={record.platform.id}>
-                      <td>
-                        <Link className="dt__link" href={`/platforms/${record.platform.slug}`}>
-                          <strong>{record.platform.name}</strong>
-                        </Link>
-                        <span className="dt__sub">{record.platform.surface}</span>
-                      </td>
-                      <td className="tnum">
-                        <span className="dt__share">{pct(record.noDecisionRate)}</span>
-                        <span className="dt__sub">
-                          {signedPts(record.noDecisionRate - overall.noDecisionRate)} vs average
-                        </span>
-                      </td>
-                      <td className="tnum">
-                        <span className="dt__share">{pct(record.invalidRate)}</span>
-                        <span className="dt__sub">
-                          {signedPts(record.invalidRate - overall.invalidRate)} vs average
-                        </span>
-                      </td>
-                      <td className="tnum">
-                        <span className="dt__share">{pct(record.stability, 0)}</span>
-                        <span className="dt__sub">
-                          {signedPts(record.stability - overall.stability)} vs average
-                        </span>
-                      </td>
-                      <td>
-                        <Link className="link-quiet" href={`/brands/${top.brand.slug}`}>
-                          {top.brand.name}
-                        </Link>
-                        <span className="dt__sub">
-                          {pct(top.share)} · {indexLabel(top.index)}
-                        </span>
-                      </td>
-                      <td>
-                        {weight[1]}
-                        <span className="dt__sub">
-                          {pct(record.platform.weights[weight[0]], 0)} of the decision
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </ChartFrame>
-
-          <p className="body measure">
-            The overall index is the average of these five assistants. On its own, it tells a brand
-            how it is doing on an assistant nobody actually uses.
-          </p>
-        </Stack>
-      </Band>
-
-      {/* --- Three failure modes --------------------------------------------- */}
-      <Band surface="sunken" width="bleed">
-        <SectionHead
-          title={<>Not one score. <em>Three different questions.</em></>}
-          deck="Giving no answer, breaking a requirement and changing its mind on a re-run are counted out of three different totals. They go wrong for different reasons. Averaging them into one score would hide the only findings worth publishing."
-          note="Lower is better in the first two numbers; higher is better in the third. Each one says so rather than leaving it to colour."
-        />
-
-        <Stack gap={7}>
           <Grid cols={3} gap={7}>
             <ChartFrame
               title="Answers without picking one"
@@ -315,11 +323,10 @@ export default function PlatformsPage() {
 
           <div style={{ maxWidth: "48rem" }}>
             <Callout label="Why there is no single score">
-              {byStability[0]!.platform.name} repeats its own answer most reliably, and{" "}
-              {byInvalid[0]!.platform.name} respects what the shopper asked for most reliably. They
-              are not the same assistant, and neither is the quickest to pick. A single score would
-              have to decide which of those three you should care about, and that is your call, not
-              ours. These three rates also carry no margin of error at this version: we have not
+              {byStability[0]!.platform.name} repeats its own answer most reliably,{" "}
+              {byInvalid[0]!.platform.name} respects what the shopper asked for most reliably, and
+              neither is the quickest to pick. Which of the three matters is your call, not ours.
+              None of these three rates carries a margin of error at this version: we have not
               settled how to work one out for a rate counted out of a different total, and a made-up
               margin of error is worse than none.
             </Callout>
@@ -328,14 +335,14 @@ export default function PlatformsPage() {
       </Band>
 
       {/* --- What each one weighs -------------------------------------------- */}
-      <Band>
+      <Band pad="tight">
         <SectionHead
-          title={<>What each assistant actually weighs</>}
-          deck="Read from what carried each decision, not from asking an assistant to explain itself. Read down a column to see how much one lever changes depending on where the shopper asked."
+          title={<>Why they <em>don’t</em> agree</>}
+          deck="Read from what carried each decision, not from asking an assistant to explain itself. Read down a column to see how much one lever moves depending on where the shopper asked."
           note="Each row adds up to 100%. Every cell prints its number, so the shading is a second cue and never the only one."
         />
 
-        <Stack gap={7}>
+        <Stack gap={6}>
           <ChartFrame
             title="What each assistant weighs"
             caption={{
@@ -386,45 +393,21 @@ export default function PlatformsPage() {
             </table>
           </ChartFrame>
 
-          <Grid as="cards" cols={5}>
-            {byDecisiveness.map((record) => (
-              <div key={record.platform.id}>
-                <Link
-                  className="card"
-                  href={`/platforms/${record.platform.slug}`}
-                 
-                >
-                  <span
-                    className="small__name"
-                    style={{ "--chip-color": PLATFORM_VAR[record.platform.id] } as React.CSSProperties}
-                  >
-                    {record.platform.name}
-                  </span>
-                  <span className="card__body">{record.platform.temperament}</span>
-                  <span className="card__foot">
-                    {record.platform.surface}
-                    <br />
-                    version we saw {record.platform.modelSnapshot}
-                  </span>
-                </Link>
-              </div>
-            ))}
-          </Grid>
+          <div style={{ maxWidth: "48rem" }}>
+            <Callout label="We name the assistant, not the model" tone="limit">
+              A version label records which assistant we asked and when. It does not say which model
+              answered, which of several the question went to, or what changed behind the scenes
+              between runs. We cannot see any of that, so we do not publish it. Each
+              assistant&rsquo;s page carries the label we saw. Read every number here as a
+              statement about{" "}
+              <strong>the assistant as a shopper meets it</strong>, never as a score for a model.
+            </Callout>
+          </div>
         </Stack>
-
-        <div style={{ maxWidth: "48rem" }}>
-          <Callout label="We name the assistant, not the model" tone="limit">
-            A version label records which assistant we asked and when. It does not say which
-            model answered, which of several models the question went to, or what changed behind
-            the scenes between runs. We cannot see any of that, so we do not publish it. Read
-            every number here as a statement about{" "}
-            <strong>the assistant as a shopper meets it</strong>, never as a score for a model.
-          </Callout>
-        </div>
       </Band>
 
       {/* --- Provenance ------------------------------------------------------ */}
-      <Band pad="tight" gap={4}>
+      <Band pad="flush" gap={4} style={{ paddingBlock: "var(--space-7)" }}>
         <ProvenanceStamp variant="block" />
         <p className="body body--note">
           {PRODUCT_NAMING_NOTE} The assistant names are the real products we measure. Every number

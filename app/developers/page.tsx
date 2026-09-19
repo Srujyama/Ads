@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Callout, PageShell, ProvenanceStamp, SectionHead } from "@/components";
+import { Disclosure } from "@/components/editorial/Disclosure";
 import { Band, Grid, Stack } from "@/components/layout";
 import {
   API_BASE,
@@ -24,7 +25,7 @@ import { getBenchmark } from "@/lib/metrics";
 export const metadata: Metadata = {
   title: "Developers—the CHOSEN Data API",
   description:
-    "The CHOSEN benchmark as data: the response envelope, every endpoint with a real example, the determinism property behind the ETag, the versioning policy, what the API deliberately does not expose, and its licensing status.",
+    "The CHOSEN benchmark as data: five GET endpoints, one worked example, the envelope that carries provenance in the body, the determinism behind the ETag, and the versioning freeze.",
 };
 
 /** Pretty JSON, so an example can be read rather than decoded. */
@@ -37,11 +38,26 @@ function json(value: unknown): string {
  * collapse into whatever sat above it; inside a Band it would instead *add* to the gap. The
  * container owns the rhythm, so the snippet states none of its own.
  */
-function Snippet({ label, children }: { label: string; children: string }) {
+function Snippet({
+  label,
+  wrap = false,
+  children,
+}: {
+  label: string;
+  /** For a body whose long string is the point: `disclaimer` clipped at the column edge is the
+      exact failure this page argues against. Everything else keeps its columns and scrolls. */
+  wrap?: boolean;
+  children: string;
+}) {
   return (
     <pre
       className="record__prompt"
-      style={{ whiteSpace: "pre", overflowX: "auto", margin: 0 }}
+      style={{
+        whiteSpace: wrap ? "pre-wrap" : "pre",
+        overflowX: "auto",
+        overflowWrap: wrap ? "anywhere" : undefined,
+        margin: 0,
+      }}
       aria-label={label}
     >
       {children}
@@ -50,7 +66,7 @@ function Snippet({ label, children }: { label: string; children: string }) {
 }
 
 const envelopeFields: Array<[string, string]> = [
-  ["api_version", "The wire contract this body follows. Frozen: see the versioning policy below."],
+  ["api_version", "The wire contract this body follows. Frozen: see the versioning promise below."],
   ["resource", "Which resource the body is, so a stored response is identifiable without its URL."],
   ["method_version", "The measurement standard that produced the figures. Changes the numbers, never the shape."],
   ["run_id", "The immutable benchmark run. Together with the method version it fixes the bytes."],
@@ -63,25 +79,30 @@ const envelopeFields: Array<[string, string]> = [
   ["data", "The payload. Null on an error, which also carries an `error` object."],
 ];
 
-const notExposed: Array<[string, string]> = [
+const notExposed: Array<[string, string, string]> = [
   [
     "Evaluation records in bulk",
-    "There is no /evaluations endpoint. The Decisions pages at /decisions are a browsable audit surface: they exist so any published figure can be traced to the records underneath it, one at a time, by a person checking our work. A bulk export of the same records is a dataset, and a dataset is the licensed product. Shipping it before licensing terms exist would give away the asset and lose control of how it gets republished, in one step.",
+    "There is no /evaluations endpoint. A dataset is the licensed product.",
+    "The Decisions pages are a browsable audit surface: they exist so any published figure can be traced to the records underneath it, one at a time, by a person checking our work. A bulk export of the same records is a dataset, and shipping it before licensing terms exist would give away the asset and lose control of how it gets republished, in one step.",
   ],
   [
     "Rendered prompts and the scenario matrix",
-    "Endpoints report scenario counts and stratum weights, never the prompt text. The matrix is the instrument, and part of it is a rotating holdout set used to detect overfitting. An API that hands out every prompt lets anyone optimise directly against the benchmark, which is the fastest available way to make it stop measuring anything.",
+    "Scenario counts and stratum weights, never the prompt text.",
+    "The matrix is the instrument, and part of it is a rotating holdout set used to detect overfitting. An API that hands out every prompt lets anyone optimise directly against the benchmark, which is the fastest available way to make it stop measuring anything.",
   ],
   [
     "Generator parameters",
+    "The decision weights, brand priors and volatility terms behind the pilot corpus.",
     "Each surface has decision weights, brand priors, a decisiveness term and a volatility term. Those are how the pilot corpus was produced. They are not observations about a provider, and publishing them beside real measurements would dress simulation inputs up as findings.",
   ],
   [
     "Anything about purchases",
-    "No conversion, no revenue, no attribution, no referral traffic. The funnel's `purchased` stage is present and permanently null, because closing it needs a calibration partner and inferring it would be the exact overreach the failure gates forbid.",
+    "No conversion, no revenue, no attribution, no referral traffic.",
+    "The funnel's `purchased` stage is present and permanently null, because closing it needs a calibration partner and inferring it would be the exact overreach the failure gates forbid.",
   ],
   [
     "Counterfactual experiment results",
+    "Choice Lab effects are reported where their design can be read beside them.",
     "The Choice Lab reports effects from preregistered interventions. Those belong to CHOSEN Intelligence, where the design, the exclusions and the multiple-comparison handling can be read alongside the estimate. An effect size served as a bare number over HTTP is an invitation to quote it without any of that.",
   ],
 ];
@@ -108,7 +129,7 @@ export default function Developers() {
   // The envelope, with the payload elided so the provenance fields are readable on their own.
   const envelopeExample = json({
     ...envelope("index", "/index", null, panelEffectiveN()),
-    data: "<the resource payload—every endpoint below shows its own>",
+    data: "<the resource payload—/index returns the ranked brands and panel quality>",
   });
 
   // Real fragments, built by the same serialisation layer the endpoints use, so nothing on this
@@ -142,7 +163,7 @@ export default function Developers() {
   );
 
   const headers = [
-    `$ curl -sSI ${API_BASE}/index`,
+    `$ curl -sS ${API_BASE}/index`,
     "",
     "HTTP/2 200",
     "content-type: application/json; charset=utf-8",
@@ -151,60 +172,69 @@ export default function Developers() {
     `link: <${OPENAPI_URL}>; rel="service-desc", <${DOCS_URL}>; rel="describedby"`,
   ].join("\n");
 
+  /**
+   * One row per endpoint, driving both the list and the disclosure under it.
+   *
+   * `returns` is deliberately short: below 62rem a `.dt` cell is `white-space: nowrap` inside a
+   * horizontally scrolling table, so a paragraph in a cell becomes a paragraph you scroll sideways
+   * through. The sentence that needs room is `detail`, which sits in the open disclosure instead.
+   */
   const endpoints: Array<{
     path: string;
-    dark: boolean;
-    title: string;
-    deck: string;
+    returns: string;
+    records: number;
     note: string;
-    example: string;
-    caption: string;
-    extra?: { example: string; caption: string };
+    detail: string;
+    examples: Array<{ example: string; caption: string }>;
   }> = [
     {
       path: "/index",
-      dark: false,
-      title: "The ranked benchmark",
-      deck:
-        "One entry per measured brand: Choice Share with its interval, the four supporting metrics, the trailing change with the smallest change this panel could have called, and whether the brand is separable at 95% from the one below it.",
-      note: `${brands.length} entries · panel effective n ${count(meta.effectiveN)}`,
-      example: indexExample,
-      caption: "data.brands[0], verbatim.",
-      extra: {
-        example: qualityExample,
-        caption:
-          "data.quality. Reported separately and never folded into a headline share.",
-      },
+      returns: "The ranking, with panel quality beside it",
+      records: brands.length,
+      note: `${brands.length} brands · panel effective n ${count(meta.effectiveN)}`,
+      detail:
+        "One entry per measured brand: Choice Share with its interval, the four supporting metrics, the trailing change beside the smallest change this panel could have called, and whether the brand is separable at 95% from the one below it. Refusals, constraint breaches and repeatability ride alongside in data.quality, never folded into a headline share.",
+      examples: [
+        { example: indexExample, caption: "data.brands[0], verbatim." },
+        { example: qualityExample, caption: "data.quality, verbatim." },
+      ],
     },
     {
       path: "/brands/{slug}",
-      dark: true,
-      title: "One brand's full record",
-      deck:
-        "Headline figures, the mention to choice funnel, splits by surface and by buyer situation, controlled reason codes on both sides of the decision, who takes the decisions this brand loses, twelve weeks of history, and the synthetic product specimens behind the scores.",
+      returns: "One brand end to end",
+      records: 1,
       note: `Slugs: ${brandSlugs().join(", ")}`,
-      example: brandExample,
-      caption: `A fragment of /brands/${leadSlug}: the splits, reasons, history and products are omitted here for length.`,
+      detail:
+        "Headline figures, the mention-to-choice funnel, splits by surface and by buyer situation, controlled reason codes on both sides of the decision, who takes the decisions this brand loses, twelve weeks of history, and the synthetic product specimens behind the scores.",
+      examples: [
+        {
+          example: brandExample,
+          caption: `A fragment of /brands/${leadSlug}: the splits, reason codes, history and product specimens are omitted here for length.`,
+        },
+      ],
     },
     {
       path: "/platforms",
-      dark: false,
-      title: "How each surface decides",
-      deck:
-        "Per surface: how often it refuses to commit, how often the product it committed to breached a stated hard constraint, how repeatable its winner is, and the brand shares it produces with an index against the cross-surface baseline.",
+      returns: "How each surface decides",
+      records: platforms.platforms.length,
       note: `${platforms.platforms.length} surfaces · a surface is not a model version`,
-      example: platformExample,
-      caption: "data.platforms[0], trimmed to one share and two reason codes.",
+      detail:
+        "Per surface: how often it refuses to commit, how often the product it committed to breached a stated hard constraint, how repeatable its winner is, and the brand shares it produces with an index against the cross-surface baseline.",
+      examples: [
+        {
+          example: platformExample,
+          caption: "data.platforms[0], trimmed to one share and two reason codes.",
+        },
+      ],
     },
     {
       path: "/intents",
-      dark: true,
-      title: "The benchmark by buyer situation",
-      deck:
-        "One record per intent cluster with its scenario count, stratum weight, quality rates and brand shares. This is the endpoint that turns a single headline number into something a brand can act on, because third overall and first in wide-fit is a different problem from third everywhere.",
+      returns: "The benchmark by buyer situation",
+      records: intents.intents.length,
       note: `${intents.intents.length} clusters · ${meta.scenarioCount} scenarios · prompt text is not exposed`,
-      example: intentExample,
-      caption: "data.intents[0], trimmed to two shares.",
+      detail:
+        "One record per intent cluster with its scenario count, stratum weight, quality rates and brand shares. This is the endpoint that turns a single headline number into something a brand can act on, because third overall and first in wide-fit is a different problem from third everywhere.",
+      examples: [{ example: intentExample, caption: "data.intents[0], trimmed to two shares." }],
     },
   ];
 
@@ -224,10 +254,9 @@ export default function Developers() {
           </div>
           <div className="hero__lower">
             <p className="lead measure">
-              The benchmark as data, in the same shapes the public index renders and from the same
-              computation. Read-only, unauthenticated, and deliberately opinionated about the one
-              thing an API makes easiest to lose: a consumer puts a number straight into a chart,
-              so every number here arrives as an object that carries its own uncertainty.
+              The benchmark as data: five GET endpoints, no key, no quota. Every number arrives as
+              an object carrying its own interval and sample size, because an API makes nothing
+              easier to lose than the uncertainty around a figure.
             </p>
             <Stack>
               <ProvenanceStamp variant="block" />
@@ -237,27 +266,102 @@ export default function Developers() {
             </Stack>
           </div>
         </Stack>
-      </Band>
-
-      {/* --- Licensing gate ---------------------------------------------------- */}
-      <Band pad="tight">
+        {/* The warning belongs in the same band as the provenance stamp: a stranger reading only
+            the first screen has to leave with it. */}
         <Callout label="Not licensed. This is a demonstration of the interface." tone="warn">
-          Every figure this API serves is generated pilot data built to exercise the instrument.
-          It is not observed brand performance, there is no licence to use it, and there is no
-          contract behind the uptime of these endpoints. Do not publish these numbers, do not
-          quote them, and do not build a product on this URL. The{" "}
+          Every figure this API serves is generated pilot data built to exercise the instrument,
+          not observed brand performance. Do not publish it, quote it, or build on this URL: there
+          is no licence and no uptime commitment, and the{" "}
           <Link className="link" href="/methodology#gates">
             publication gates
           </Link>{" "}
-          have not passed. Full status in{" "}
-          <Link className="link" href="#licensing">
-            licensing
-          </Link>
-          .
+          have not passed.
         </Callout>
       </Band>
 
-      {/* --- Envelope ---------------------------------------------------------- */}
+      {/* --- Endpoints --------------------------------------------------------- */}
+      <Band surface="sunken" width="bleed" id="endpoints">
+        <SectionHead
+          title={<>Five endpoints, GET only</>}
+          deck="No authentication, no keys, no quota, no write surface. Any method other than GET returns 405 with an Allow header, because only GET is defined on these routes."
+          note={`Base ${API_BASE}`}
+        />
+        <Stack gap={5}>
+          {/* `role="table"` because below 62rem `.dt` switches to `display: block` to become its
+              own scroll container, which drops the implicit table role in Chrome and WebKit and
+              would take `scope` and the caption down with it. */}
+          <table className="dt" role="table">
+            <caption className="visually-hidden">Endpoints</caption>
+            <thead>
+              <tr>
+                <th scope="col">Endpoint</th>
+                <th scope="col" style={{ textAlign: "left" }}>
+                  Returns
+                </th>
+                <th scope="col">Records</th>
+              </tr>
+            </thead>
+            <tbody>
+              {endpoints.map((endpoint) => (
+                <tr key={endpoint.path}>
+                  <td>
+                    <code className="mono">GET {endpoint.path}</code>
+                  </td>
+                  <td style={{ textAlign: "left" }}>{endpoint.returns}</td>
+                  <td className="tnum">{endpoint.records}</td>
+                </tr>
+              ))}
+              <tr>
+                <td>
+                  <code className="mono">GET /openapi.json</code>
+                </td>
+                <td style={{ textAlign: "left" }}>
+                  The contract, generated from the running code
+                </td>
+                <td className="tnum">1</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="body measure">
+            There are no <code className="mono">Access-Control-Allow-Origin</code> headers, and
+            that is deliberate: making illustrative, unlicensed figures fetchable straight into a
+            third-party page from a browser is precisely how they escape into a public claim. The
+            machine-readable contract is the{" "}
+            <a className="link" href={OPENAPI_URL}>
+              OpenAPI 3.1 document
+            </a>
+            .
+          </p>
+          <div>
+            {endpoints.map((endpoint) => (
+              <Disclosure
+                key={endpoint.path}
+                summary={
+                  <>
+                    <code className="mono">GET {endpoint.path}</code> — what it returns, with an
+                    example
+                  </>
+                }
+                note={endpoint.note}
+              >
+                <Stack gap={4}>
+                  <p className="body measure">{endpoint.detail}</p>
+                  {endpoint.examples.map((sample) => (
+                    <Stack gap={3} key={sample.caption}>
+                      <Snippet label={`Example response for ${endpoint.path}`}>
+                        {sample.example}
+                      </Snippet>
+                      <p className="micro">{sample.caption}</p>
+                    </Stack>
+                  ))}
+                </Stack>
+              </Disclosure>
+            ))}
+          </div>
+        </Stack>
+      </Band>
+
+      {/* --- The worked example ------------------------------------------------ */}
       <Band surface="dark" width="bleed" id="envelope">
         <SectionHead
           title={
@@ -265,265 +369,178 @@ export default function Developers() {
               The caveat is a <em>field</em>, not a footnote
             </>
           }
-          deck="Every response, success or error, arrives in the same envelope. Provenance travels in the body rather than in a header, because a header does not survive a proxy, a log line or a copy-paste, and the numbers here are exactly the kind that get pasted."
+          deck="Every response arrives in the same envelope, and every number inside it is an object. Provenance travels in the body rather than in a header, because a header does not survive a proxy, a log line or a copy-paste, and these are exactly the kind of numbers that get pasted."
           note="Identical shape on 200 and on 404, so a consumer never parses two formats"
         />
         <Grid cols={2} gap={7}>
-          <Snippet label="Response envelope">{envelopeExample}</Snippet>
-          <div>
-            <table className="dt">
-              <caption className="visually-hidden">Envelope fields</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Field</th>
-                  <th scope="col">Meaning</th>
-                </tr>
-              </thead>
-              <tbody>
-                {envelopeFields.map(([field, description]) => (
-                  <tr key={field}>
-                    <td>
-                      <code className="mono">{field}</code>
-                    </td>
-                    <td style={{ textAlign: "left" }}>{description}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Grid>
-      </Band>
-
-      {/* --- Figures ----------------------------------------------------------- */}
-      <Band id="figures">
-        <SectionHead
-          title={<>Every number is an object</>}
-          deck="There is no code path in this API that emits a bare float. A figure carries its interval, the effective sample size behind it and the method version that produced it, so a value cannot be separated from the thing that qualifies it by a consumer reading one field."
-          note={`95% intervals from a bootstrap that resamples scenario clusters, not individual evaluations`}
-        />
-        <Grid cols={2} gap={7}>
-          <Snippet label="Figure shape">{json(index.brands[0]!.choice_share)}</Snippet>
-          <div className="prose">
-            <p>
-              <code className="mono">value</code> is a fraction, never a percentage:{" "}
-              {json(index.brands[0]!.choice_share.value)} is{" "}
-              {pct(index.brands[0]!.choice_share.value, 2)}.
-            </p>
-            <p>
-              <code className="mono">interval</code> is <strong>null on some figures</strong>, and
-              that is a statement rather than an omission. Consideration share, mention share,
-              choice conversion, choice stability, constraint accuracy and the cluster-level quality
-              rates are not bootstrapped by the measurement layer, so this API does not invent an
-              interval for them. Manufacturing one here would mean two implementations of the same
-              named metric publishing two different numbers, which is the failure this codebase has
-              already had once and pinned a cross-implementation test against.
-            </p>
-            <p>
-              Read a null interval as <strong>unknown uncertainty, never zero uncertainty</strong>.
-              Do not draw error bars from it and do not treat the point estimate as exact.
-            </p>
-            <p>
-              <code className="mono">effective_n</code> is scoped to the figure: the whole panel for
-              a cross-surface share, that surface&apos;s panel for a platform split, that cluster&apos;s panel
-              for an intent split. It is always the clustered figure, which is smaller than the raw
-              evaluation count and is the honest one.
-            </p>
-          </div>
-        </Grid>
-      </Band>
-
-      {/* --- Endpoints --------------------------------------------------------- */}
-      <Band surface="sunken" width="bleed">
-        <SectionHead
-          title={<>Five endpoints, GET only</>}
-          deck="No authentication, no keys, no quota, no write surface. Any method other than GET returns 405 with an Allow header, because only GET is defined on these routes."
-          note={`Base ${API_BASE}`}
-        />
-        <Stack gap={5}>
-        <table className="dt">
-          <caption className="visually-hidden">Endpoints</caption>
-          <thead>
-            <tr>
-              <th scope="col">Endpoint</th>
-              <th scope="col">Returns</th>
-              <th scope="col">Records</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <code className="mono">GET /index</code>
-              </td>
-              <td style={{ textAlign: "left" }}>The ranked benchmark and panel quality</td>
-              <td className="tnum">{brands.length}</td>
-            </tr>
-            <tr>
-              <td>
-                <code className="mono">GET /brands/{"{slug}"}</code>
-              </td>
-              <td style={{ textAlign: "left" }}>One brand&apos;s full record</td>
-              <td className="tnum">1</td>
-            </tr>
-            <tr>
-              <td>
-                <code className="mono">GET /platforms</code>
-              </td>
-              <td style={{ textAlign: "left" }}>How each surface decides</td>
-              <td className="tnum">{platforms.platforms.length}</td>
-            </tr>
-            <tr>
-              <td>
-                <code className="mono">GET /intents</code>
-              </td>
-              <td style={{ textAlign: "left" }}>The benchmark by buyer situation</td>
-              <td className="tnum">{intents.intents.length}</td>
-            </tr>
-            <tr>
-              <td>
-                <code className="mono">GET /openapi.json</code>
-              </td>
-              <td style={{ textAlign: "left" }}>
-                The OpenAPI 3.1 document, generated from the running code
-              </td>
-              <td className="tnum">1</td>
-            </tr>
-          </tbody>
-        </table>
-        <p className="body measure">
-          There are no <code className="mono">Access-Control-Allow-Origin</code> headers, and that
-          is deliberate. These figures are illustrative and unlicensed; making them fetchable
-          straight into a third-party page from a browser is precisely how illustrative data
-          escapes into a public claim. Read the{" "}
-          <a className="link" href={OPENAPI_URL}>
-            OpenAPI document
-          </a>{" "}
-          if you want the contract in machine-readable form.
-        </p>
-        </Stack>
-      </Band>
-
-      {/* --- Endpoint detail --------------------------------------------------- */}
-      {endpoints.map((endpoint) => (
-        <Band
-          surface={endpoint.dark ? "dark" : undefined}
-          width={endpoint.dark ? "bleed" : "frame"}
-          key={endpoint.path}
-        >
-          <SectionHead
-            title={<>{endpoint.title}</>}
-            deck={endpoint.deck}
-            note={endpoint.note}
-          />
-          {/* A caption belongs to the snippet above it, so the pair is tighter than the section. */}
           <Stack gap={3}>
-            <Snippet label={`Example response for ${endpoint.path}`}>{endpoint.example}</Snippet>
-            <p className="micro">{endpoint.caption}</p>
-            {endpoint.extra && (
-              <>
-                <Snippet label={`Second example for ${endpoint.path}`}>
-                  {endpoint.extra.example}
-                </Snippet>
-                <p className="micro">{endpoint.extra.caption}</p>
-              </>
-            )}
+            <Snippet label="Response envelope" wrap>
+              {envelopeExample}
+            </Snippet>
+            <p className="micro">
+              A real <code className="mono">GET /index</code> response with the payload elided. The
+              disclaimer is a string in the body, not a line on this page.
+            </p>
           </Stack>
-        </Band>
-      ))}
-
-      {/* --- Errors ------------------------------------------------------------ */}
-      <Band id="errors">
-        <SectionHead
-          title={<>A missing brand is a 404 with a body</>}
-          deck="An unknown slug does not return an empty 200 and it does not return an empty array. Both of those read as a measured zero, and a brand we have not measured has not scored zero. The status line says it, a code you can branch on says it, and the message says it in words."
-          note="405 on any method other than GET, with an Allow header · no 5xx path: the corpus is computed, not fetched"
-        />
-        <Snippet label="404 response">{errorExample}</Snippet>
+          <Stack gap={5}>
+            <Stack gap={3}>
+              <Snippet label="Figure shape">{json(index.brands[0]!.choice_share)}</Snippet>
+              <p className="micro">
+                <code className="mono">data.brands[0].choice_share</code>. No code path in this API
+                emits a bare float; every metric it serves has this shape.
+              </p>
+            </Stack>
+            <div className="prose">
+              <p>
+                <code className="mono">value</code> is a fraction, never a percentage:{" "}
+                {json(index.brands[0]!.choice_share.value)} is{" "}
+                {pct(index.brands[0]!.choice_share.value, 2)}.{" "}
+                <code className="mono">effective_n</code> is scoped to the figure — the whole panel
+                for a cross-surface share, one surface&apos;s panel for a platform split — and is
+                always the clustered count, which is smaller than the raw number of evaluations and
+                is the honest one.
+              </p>
+              <p>
+                <code className="mono">interval</code> is <strong>null on some figures</strong>,
+                and that is a statement rather than an omission. Read it as{" "}
+                <strong>unknown uncertainty, never zero uncertainty</strong>: do not draw error
+                bars from it, and do not treat the point estimate as exact.
+              </p>
+            </div>
+            <div>
+              <Disclosure summary="All eleven envelope fields">
+                <table className="dt" role="table">
+                  <caption className="visually-hidden">Envelope fields</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Field</th>
+                      <th scope="col">Meaning</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {envelopeFields.map(([field, description]) => (
+                      <tr key={field}>
+                        <td>
+                          <code className="mono">{field}</code>
+                        </td>
+                        <td style={{ textAlign: "left" }}>{description}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Disclosure>
+              <Disclosure
+                summary="Which figures carry no interval"
+                note="and why we do not invent one"
+              >
+                <p className="body">
+                  Consideration share, mention share, choice conversion, choice stability,
+                  constraint accuracy and the cluster-level quality rates are not bootstrapped by
+                  the measurement layer, so this API does not manufacture an interval for them.
+                  Doing so would mean two implementations of the same named metric publishing two
+                  different numbers — the failure this codebase has already had once and now pins a
+                  cross-implementation test against.
+                </p>
+              </Disclosure>
+              <Disclosure
+                summary="A missing brand: 404, same envelope"
+                note="405 on any method other than GET"
+              >
+                <Stack gap={3}>
+                  <Snippet label="404 response">{errorExample}</Snippet>
+                  <p className="micro">
+                    An unknown slug does not return an empty 200 or an empty array. Both read as a
+                    measured zero, and a brand we have not measured has not scored zero. The status
+                    line says it, a code you can branch on says it, and the message says it in
+                    words. There is no 5xx path: the corpus is computed, not fetched.
+                  </p>
+                </Stack>
+              </Disclosure>
+            </div>
+          </Stack>
+        </Grid>
       </Band>
 
-      {/* --- Determinism ------------------------------------------------------- */}
+      {/* --- Determinism and versioning ---------------------------------------- */}
       <Band surface="sunken" width="bleed" id="determinism">
         <SectionHead
           title={
             <>
-              The ETag is a real promise, <em>not a hash of the bytes</em>
+              The ETag is a real promise, and <em>/{API_VERSION} is frozen</em>
             </>
           }
-          deck="A benchmark run is immutable: the same run id under the same method version always produces the same figures. That makes the ETag derivable from provenance rather than from content, and it makes a conditional request a genuine way to ask whether the measurement has moved."
-          note={`Strong validator over (api version, method version, run id, resource)`}
+          deck="A benchmark run is immutable: the same run id under the same method version always produces the same figures. That makes the ETag derivable from provenance rather than from content, which makes a conditional request a genuine way to ask whether the measurement has moved."
+          note="api_version changes the shape · method_version changes the numbers · run_id changes the values"
         />
         <Grid cols={2} gap={7}>
-          <Snippet label="Response headers">{headers}</Snippet>
-          <div className="prose">
-            <p>
-              Each resource gets its own validator, so an unchanged{" "}
-              <code className="mono">ETag</code> on <code className="mono">/index</code> means the
-              ranked benchmark is byte-identical to the copy you hold. Polling on a schedule and
-              comparing ETags is the intended way to watch for a new run.
+          <Stack gap={3}>
+            <Snippet label="Response headers">{headers}</Snippet>
+            <p className="micro">
+              Polling on a schedule and comparing ETags is the intended way to watch for a new run.
             </p>
-            <p>
-              The property holds only because the wire format is frozen. If{" "}
-              <code className="mono">{API_VERSION}</code> could change shape underneath you, a
-              validator built from provenance would be a lie, since the same run could serialise two
-              ways. A changed serialisation is a new version, which is why the freeze below is a
-              precondition for this section rather than a separate policy.
-            </p>
-            <p>
-              <code className="mono">Cache-Control</code> follows from the same fact. A published run
-              does not change, and the figures are revised on a weekly cycle, so shared caches are
-              told to hold for a day and to serve stale for a week while they revalidate.
-            </p>
-          </div>
+          </Stack>
+          <Stack gap={4}>
+            <div className="prose">
+              <p>
+                Each resource gets its own strong validator over{" "}
+                <em>(api version, method version, run id, resource)</em>, so an unchanged{" "}
+                <code className="mono">ETag</code> on <code className="mono">/index</code> means
+                the ranked benchmark is byte-identical to the copy you hold.{" "}
+                <code className="mono">Cache-Control</code> follows from the same fact: a published
+                run does not change, so shared caches hold for a day and serve stale for a week
+                while they revalidate.
+              </p>
+              <p>
+                The property holds only because the wire format is frozen. A version is never
+                edited in place — anything that could break a consumer becomes{" "}
+                <code className="mono">/v2</code>, served alongside — and the OpenAPI schemas are
+                closed with <code className="mono">additionalProperties: false</code>, which makes
+                even adding a field breaking. That is the cost of a strict contract, and we would
+                rather pay it than surprise someone.
+              </p>
+            </div>
+            <Disclosure summary="What counts as a breaking change">
+              <Stack gap={4}>
+                <div className="checks">
+                  {breaking.map(([change, verdict]) => (
+                    <div
+                      className={verdict === "breaking" ? "check" : "check check--pass"}
+                      key={change}
+                    >
+                      <span className="check__mark mono" aria-hidden="true">
+                        {verdict === "breaking" ? "v2" : verdict === "additive" ? "v1" : "—"}
+                      </span>
+                      <span>
+                        <strong>{change}.</strong>{" "}
+                        <span className="body">
+                          {verdict === "breaking"
+                            ? "Breaking. Becomes a new version path."
+                            : verdict === "additive"
+                              ? "Additive. Allowed inside this version."
+                              : "Not a version change at all."}
+                        </span>
+                      </span>
+                      <span />
+                    </div>
+                  ))}
+                </div>
+                <p className="body">
+                  A new <code className="mono">method_version</code> starts a new series rather
+                  than rewriting the old one, and that is visible in the data: each point in a
+                  brand&apos;s history carries the method version it ran under and flags the week
+                  the standard changed, so a consumer can see that a comparison crosses a boundary
+                  instead of silently making it. No deprecation clock is running, because nothing
+                  depends on this yet and promising a retirement window we are not contractually
+                  bound to would be theatre. Retirement terms arrive with licensing.
+                </p>
+              </Stack>
+            </Disclosure>
+          </Stack>
         </Grid>
       </Band>
 
-      {/* --- Versioning -------------------------------------------------------- */}
-      <Band id="versioning">
-        <SectionHead
-          title={
-            <>
-              <code className="mono">/{API_VERSION}</code> is frozen
-            </>
-          }
-          deck="A version is never edited in place. Anything that could break a consumer becomes /v2, served alongside, and the schemas in the OpenAPI document are closed with additionalProperties: false, which means even adding a field is a breaking change here. That is the cost of a strict contract and we would rather pay it than surprise someone."
-          note="api_version changes the shape · method_version changes the numbers · run_id changes the values"
-        />
-        <div className="checks">
-          {breaking.map(([change, verdict]) => (
-            <div className={verdict === "breaking" ? "check" : "check check--pass"} key={change}>
-              <span className="check__mark mono" aria-hidden="true">
-                {verdict === "breaking" ? "v2" : verdict === "additive" ? "v1" : "—"}
-              </span>
-              <span>
-                <strong>{change}.</strong>{" "}
-                <span className="body">
-                  {verdict === "breaking"
-                    ? "Breaking. Becomes a new version path."
-                    : verdict === "additive"
-                      ? "Additive. Allowed inside this version."
-                      : "Not a version change at all."}
-                </span>
-              </span>
-              <span />
-            </div>
-          ))}
-        </div>
-        <Stack gap={4}>
-        <p className="body measure">
-          A new <code className="mono">method_version</code> starts a new series rather than
-          rewriting the old one. That is visible in the data: each point in a brand&apos;s history
-          carries the method version it ran under and flags the week the standard changed, so a
-          consumer can see that a comparison crosses a boundary instead of silently making it.
-        </p>
-        <p className="body measure">
-          There is no deprecation clock running, because nothing depends on this yet and promising
-          a retirement window we are not contractually bound to would be theatre. Retirement terms
-          arrive with licensing.
-        </p>
-        </Stack>
-      </Band>
-
-      {/* --- Not exposed ------------------------------------------------------- */}
-      <Band surface="sunken" width="bleed" id="not-exposed">
+      {/* --- What is not served ------------------------------------------------- */}
+      <Band id="not-exposed">
         <SectionHead
           title={
             <>
@@ -532,21 +549,21 @@ export default function Developers() {
           }
           deck="Each of these is a decision with a reason, not a gap in the roadmap. An API page that lists only what it serves is a brochure."
         />
-        <Stack gap={4}>
-          {notExposed.map(([label, body]) => (
-            <Callout label={label} tone="limit" key={label}>
-              {body}
-            </Callout>
+        <div>
+          {notExposed.map(([label, summary, reason]) => (
+            <Disclosure key={label} summary={<strong>{label}</strong>} note={summary}>
+              <p className="body measure">{reason}</p>
+            </Disclosure>
           ))}
-        </Stack>
+        </div>
         <p className="body measure">
           The decisions stay open at{" "}
           <Link className="link" href="/decisions">
             /decisions
           </Link>
           , including the tests where an assistant gave no answer and the ones where it made a bad
-          pick. Anyone can check any published figure against the records under it. That is an
-          audit trail, and an audit trail is a different artefact from a dataset dump.
+          pick. Anyone can check any published figure against the records under it. An audit trail
+          is a different artefact from a dataset dump.
         </p>
       </Band>
 
@@ -561,37 +578,35 @@ export default function Developers() {
           <div className="card">
             <span className="card__title">Demonstration only</span>
             <span className="card__body">
-              Generated pilot data, no licence, no key, no quota, no availability commitment. The
-              numbers must not be published, cited, resold or acted on as a measurement of any real
-              brand.
+              No licence, no key, no quota, no availability commitment. These numbers must not be
+              published, cited, resold or acted on.
             </span>
           </div>
           <div className="card">
             <span className="card__title">Licensing waits on publication</span>
             <span className="card__body">
-              Nothing here is licensed until the publication gates pass and observed runs replace
-              the pilot corpus. Selling access to illustrative figures would sell the one asset this
-              company has.
+              Nothing is licensed until the gates pass and observed runs replace the pilot corpus.
+              Selling illustrative figures would sell the only asset here.
             </span>
           </div>
           <div className="card">
             <span className="card__title">A licence buys access, never a score</span>
             <span className="card__body">
               Paying customers cannot change public benchmark prompts, weights or inclusion, and
-              cannot suppress a competitor. That rule predates this API and does not bend for it.
+              cannot suppress a competitor. That rule does not bend for this API.
             </span>
           </div>
         </Grid>
         <p className="body measure">
-          If you want to be told when this becomes real, write to{" "}
+          To be told when this becomes real, write to{" "}
           <a className="link" href="mailto:research@chosen.ai?subject=CHOSEN%20Data%20API">
             research@chosen.ai
           </a>
-          . If you want to check the instrument in the meantime, the{" "}
+          . To check the instrument in the meantime, read the{" "}
           <Link className="link" href="/methodology">
             methodology
-          </Link>{" "}
-          is the honest version of this page.
+          </Link>
+          .
         </p>
       </Band>
 

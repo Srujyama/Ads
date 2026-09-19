@@ -14,11 +14,10 @@ import {
   ShareBar,
 } from "@/components";
 import { RecordCard } from "@/components/ledger/RecordCard";
-import { Band, Grid, Split, Stack } from "@/components/layout";
+import { Band, Split, Stack } from "@/components/layout";
 import { TextReveal } from "@/components/motion/TextReveal";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
 import {
-  PLATFORM_VAR,
   REASON_LABEL,
   REASON_OWNER,
   count,
@@ -198,20 +197,17 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
       {/* --- The caveat that governs every figure above ---------------------- */}
       <Band pad="tight">
         <Callout label="We name the assistant, not the model" tone="limit">
-          Everything on this page describes <strong>{platform.name} as a shopper meets it</strong>:
-          the {platform.surface.toLowerCase()}, over the window recorded in the strip at the top of
-          the page. The label <span className="mono">{platform.modelSnapshot}</span> is our name for
-          the version we saw. It is <strong>not</strong> a model version, and nothing here is a
-          score for a model. We cannot see which model answered, whether different questions went to
-          different models, what instructions or search layer sat in front of it, or what changed
-          behind the scenes between runs. Passing any of that off as a model result is exactly what
-          this benchmark is built to refuse. We name the assistant, and the assistant is all we
-          claim.
+          Every number here describes <strong>{platform.name} as a shopper meets it</strong>: the{" "}
+          {platform.surface.toLowerCase()}, over the window in the strip above.{" "}
+          <span className="mono">{platform.modelSnapshot}</span> is our name for the version we saw,
+          not a model version. We cannot see which model answered, whether different questions went
+          to different models, what instructions or search layer sat in front of it, or what changed
+          between runs — so nothing here is a score for a model.
         </Callout>
       </Band>
 
       {/* --- Temperament ----------------------------------------------------- */}
-      <Band>
+      <Band pad="tight">
         <SectionHead
           title={<>What {platform.name} <em>weighs</em></>}
           deck={`Read from what carried each decision, not from asking the assistant to explain itself. ${platform.name} puts ${pct(platform.weights[heaviest[0]], 0)} of the decision on ${heaviest[1].toLowerCase()} and ${pct(platform.weights[lightest[0]], 0)} on ${lightest[1].toLowerCase()}.`}
@@ -222,13 +218,8 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
           <Stack gap={5}>
             <p className="body">
               A weight is how much one thing counted across {count(record.decisionCount)} valid
-              picks by this assistant. It answers &ldquo;what would have had to change for a
-              different product to win here&rdquo;, which is something a brand team can act on,
-              unlike an assistant&rsquo;s own account of itself.
-            </p>
-
-            <p className="body">
-              Against the average of all five assistants, {platform.name} leans hardest on{" "}
+              picks here. It answers what would have had to change for a different product to win.
+              Against the average of all five, {platform.name} leans hardest on{" "}
               {leansOn.label.toLowerCase()} ({signedPts(leansOn.diff)} points of the decision) and
               least on {leansOff.label.toLowerCase()} ({signedPts(leansOff.diff)} points). That
               difference is the assistant, not the category.
@@ -259,9 +250,9 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
             </div>
 
             <p className="body micro" style={{ textTransform: "none", letterSpacing: 0 }}>
-              These three are descriptions on a 0–1 scale. We publish them because they line up with
-              the measured rates, not because they replace them. The four numbers at the top of the
-              page are the measured ones, and those are what to quote.
+              These three are descriptions on a 0–1 scale, published because they line up with the
+              measured rates, not because they replace them. The four numbers at the top of the page
+              are the measured ones, and those are what to quote.
             </p>
           </Stack>
 
@@ -292,7 +283,7 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
       </Band>
 
       {/* --- Ranking vs the cross-platform ranking --------------------------- */}
-      <Band surface="dark" width="bleed">
+      <Band surface="dark" width="bleed" pad="tight">
         <SectionHead
           title={<>The ranking {platform.name} produces</>}
           deck={`${rankChanges} of ${rows.length} brands sit in a different place here than in the overall index. ${mostOver.entry.brand.name} is picked ${mostOver.entry.index.toFixed(2)}× as often here as it is overall; ${mostUnder.entry.brand.name} ${mostUnder.entry.index.toFixed(2)}×.`}
@@ -380,7 +371,7 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
       </Band>
 
       {/* --- The three failure modes, framed --------------------------------- */}
-      <Band surface="sunken" width="bleed">
+      <Band surface="sunken" width="bleed" pad="tight">
         <SectionHead
           title={<>Three ways it goes wrong. <em>No single score.</em></>}
           deck="Giving no answer, breaking a requirement and answering differently on a re-run are counted out of three different totals, and they go wrong for three different reasons. Rolling them into one score would hide the only findings worth publishing."
@@ -390,28 +381,22 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
         <Split ratio="even">
           <Stack gap={5}>
             <p className="body">
-              <strong>No answer: {pct(record.noDecisionRate)}.</strong> That share of the tests that
-              ran ends without a pick, which is {ordinal(hedgeRank)} of {meta.platformCount}{" "}
-              assistants on that measure, where lower is better, and{" "}
-              {signedPts(record.noDecisionRate - overall.noDecisionRate)} points against the figure
-              for all five. Refusing to pick is not an error. We record it as its own outcome
-              instead of turning it into a winner. Guessing one would invent picks the shopper never
-              saw.
+              <strong>No answer, {pct(record.noDecisionRate)}, {ordinal(hedgeRank)} of{" "}
+              {meta.platformCount}.</strong> Refusing to pick is not an error, so it is recorded as
+              its own outcome. Guessing a winner from it would invent picks the shopper never saw.
             </p>
             <p className="body">
-              <strong>Bad picks: {pct(record.invalidRate)}.</strong> That share of this
-              assistant&rsquo;s picks breaks a budget, width, surface or availability requirement
-              the shopper stated. That is {ordinal(invalidRank)} of {meta.platformCount}, and lower
-              is better. We count these against the assistant and never credit them to the brand
-              named. A product picked against something the shopper asked for is not a win.
+              <strong>Bad picks, {pct(record.invalidRate)}, {ordinal(invalidRank)} of{" "}
+              {meta.platformCount}.</strong> Picks that break a budget, width, surface or
+              availability requirement the shopper stated. Counted against the assistant, never
+              credited to the brand named.
             </p>
             <p className="body">
-              <strong>Consistency: {pct(record.stability, 0)}.</strong> Ask the same question again
-              and the same winner comes back that often, {ordinal(stabilityRank)} of{" "}
-              {meta.platformCount} and higher being better. Changing its mind is a fact about the
-              assistant, not noise to average away, which is why every question runs{" "}
-              {meta.repeatCount} times across {meta.variantCount} wordings before we publish
-              anything.
+              <strong>Consistency, {pct(record.stability, 0)}, {ordinal(stabilityRank)} of{" "}
+              {meta.platformCount}.</strong> How often the same question brings the same winner
+              back. Changing its mind is a fact about the assistant, not noise to average away,
+              which is why every question runs {meta.repeatCount} times across {meta.variantCount}{" "}
+              wordings.
             </p>
           </Stack>
 
@@ -476,7 +461,7 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
       </Band>
 
       {/* --- Reason codes ---------------------------------------------------- */}
-      <Band>
+      <Band pad="tight">
         <SectionHead
           title={<>The reasons {platform.name} gives</>}
           deck={
@@ -512,15 +497,14 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
 
           <Stack gap={5}>
             <p className="body">
-              Reasons come from a fixed list, applied to what actually moved each decision. Anything
-              the assistant wrote in its own words is saved with the decision but never added up. An
-              assistant&rsquo;s explanation of its own answer is evidence about the explanation, not
-              about the decision.
+              Reasons come from a fixed list, applied to what moved each decision. Anything the
+              assistant wrote in its own words is saved with the decision and never added up: its
+              explanation is evidence about the explanation, not about the decision.
             </p>
             <p className="body">
-              Read this against the weights above. The weights say what this assistant leans on
-              across every scenario; the reasons say what it cited in the picks it actually made.
-              Where the two disagree, the shopping scenarios are doing the work.
+              The weights above say what this assistant leans on across every scenario; the reasons
+              say what it cited in the picks it made. Where the two disagree, the shopping scenarios
+              are doing the work.
             </p>
             <Link className="link" href="/methodology">
               How we assign reasons ↗
@@ -531,10 +515,10 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
 
       {/* --- Records --------------------------------------------------------- */}
       {samples.length > 0 && (
-        <Band>
+        <Band pad="tight">
           <SectionHead
             title={<>One pick, one no answer, one bad pick</>}
-            deck={`Every number on this page comes from records like these. We publish the no answer and the bad pick beside the clean one, because a page of clean picks would be a brochure for ${platform.name} rather than a record of how it behaves.`}
+            deck={`Every number on this page comes from records like these. The no answer and the bad pick sit beside the clean one: a page of clean picks would be a brochure for ${platform.name}, not a record of it.`}
             note="Every record carries the question we asked, what the shopper needed, the shortlist and where the run came from."
           />
           <Stack gap={6}>
@@ -552,45 +536,25 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
         </Band>
       )}
 
-      {/* --- The other surfaces ---------------------------------------------- */}
-      <Band surface="dark" width="bleed">
-        <SectionHead
-          title={<>The other four assistants</>}
-          deck="The same shopping scenarios, the same product facts, the same requirements, put to a different decision maker."
-        />
-        <Stack gap={6}>
-          <Grid as="cards" cols={4}>
-            {others.map((entry) => (
-              <div key={entry.platform.id}>
-                <Link
-                  className="card"
-                  href={`/platforms/${entry.platform.slug}`}
-                 
-                >
-                  <span
-                    className="small__name"
-                    style={{ "--chip-color": PLATFORM_VAR[entry.platform.id] } as React.CSSProperties}
-                  >
-                    {entry.platform.name}
-                  </span>
-                  <span className="card__body">{entry.platform.temperament}</span>
-                  <span className="card__foot">
-                    {pct(entry.noDecisionRate)} no answer · {pct(entry.invalidRate)} bad picks ·{" "}
-                    {pct(entry.stability, 0)} consistent
-                    <br />
-                    picks {entry.shares[0]!.brand.name} most, {pct(entry.shares[0]!.share, 0)}
-                  </span>
-                </Link>
-              </div>
-            ))}
-          </Grid>
-
-          <div>
-            <Link className="link" href="/platforms">
-              All five side by side →
+      {/* --- The other surfaces ----------------------------------------------
+          This was a grid of four cards repeating each assistant's three rates and its top pick —
+          numbers the table two sections up already prints for all five, beside this one. What is
+          left is the only thing the cards were adding: a way out. */}
+      <Band surface="dark" width="bleed" pad="tight" gap={4}>
+        <p className="lead measure">
+          The same shopping scenarios, the same product facts, the same requirements, put to a
+          different decision maker.
+        </p>
+        <div className="row row--wrap" style={{ "--row-gap": "var(--space-5)" } as React.CSSProperties}>
+          {others.map((entry) => (
+            <Link className="link" key={entry.platform.id} href={`/platforms/${entry.platform.slug}`}>
+              {entry.platform.name} →
             </Link>
-          </div>
-        </Stack>
+          ))}
+          <Link className="link" href="/platforms">
+            All {meta.platformCount} side by side →
+          </Link>
+        </div>
       </Band>
 
       {/* --- Provenance ------------------------------------------------------ */}

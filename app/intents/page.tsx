@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Breadcrumb,
-  Callout,
   ChartFrame,
   DeltaFlag,
   IntentGrid,
@@ -140,7 +139,7 @@ export default function IntentsPage() {
           note={`${count(meta.validDecisionCount)} decisions counted · sample size ${count(meta.effectiveN)} after grouping repeats of the same question · every cell carries its own margin of error`}
         />
 
-        <Stack gap={6}>
+        <Stack gap={5}>
           <ChartFrame
             title="Pick rate by shopping scenario and brand"
             aside={<span className="flag">darker cell = picked more often</span>}
@@ -160,9 +159,10 @@ export default function IntentsPage() {
 
           <div className="row row--between row--wrap">
             <p className="body measure">
-              {shutOut} of the {cells} cells are zero: a brand that never wins that situation once.
-              Usually something the shopper asked for rules it out before the pick is even made. An
-              average across the row hides that completely.
+              {shutOut} of the {cells} cells are zero: a brand that never wins that situation once,
+              usually because something the shopper asked for ruled it out before the pick was
+              made. {distinctLeaders} of the {brands.length} brands come first somewhere. An
+              average across the row hides both.
             </p>
             <Link className="link" href="/methodology">
               How we sort a question into a situation ↗
@@ -175,8 +175,8 @@ export default function IntentsPage() {
       <Band surface="sunken" width="bleed">
         <SectionHead
           title={<>Who leads each contest</>}
-          deck="Weight is how much of the headline number a situation carries, so a small situation cannot quietly move it. Every leader is shown with its lead over the runner-up in the same situation."
-          note={`A lead only counts where the two margins of error do not overlap. Where they do, we mark it too close to call instead of reporting a lead. Version ${meta.version}.`}
+          deck={`Weight is how much of the headline number a situation carries, so a small situation cannot quietly move it. It is our own model of how common each situation is — not a count of what shoppers ask — and it is fixed with the version rather than tuned to produce a nicer ranking. A situation weighted low here can still be your whole business.`}
+          note={`A lead only counts where the two margins of error do not overlap; in ${notSeparable} of the ${clusters.length} we mark it too close to call instead of reporting a lead. Version ${meta.version}.`}
         />
 
         <Stack gap={6}>
@@ -254,55 +254,14 @@ export default function IntentsPage() {
         </Stack>
       </Band>
 
-      {/* --- What the average hides ------------------------------------------ */}
-      <Band surface="dark" width="bleed">
-        <SectionHead
-          title={<>One number is not <em>something you can act on.</em></>}
-          deck={`Nobody can act on an average of ${clusters.length} situations. A situation is something you can work on: a requirement you fail, a size you do not stock, a price band, a spec you never published. That is the level this measures down to.`}
-          note="Weights are assumptions we decided before we looked, not measured demand."
-        />
+      {/* --- Provenance ------------------------------------------------------
 
-        <Stack gap={7}>
-          <div className="metrics">
-            <MetricCell
-              label={`Situations ${leader.brand.name} leads`}
-              value={`${ledByLeader} of ${clusters.length}`}
-              note="Another brand wins the rest"
-              interval={`${pct(leader.choice.share)} pick rate overall`}
-            />
-            <MetricCell
-              label="Brands that lead somewhere"
-              value={`${distinctLeaders} of ${brands.length}`}
-              note="They come first in at least one situation"
-              interval={`${clusters.length} situations measured`}
-            />
-            <MetricCell
-              label="Never wins there at all"
-              value={`${shutOut} of ${cells}`}
-              note="Brand-and-situation pairs with a pick rate of zero"
-              interval="usually ruled out by what the shopper asked for"
-            />
-            <MetricCell
-              label="Leads too close to call"
-              value={`${notSeparable} of ${clusters.length}`}
-              note="The top two margins of error overlap, so we call no order"
-              interval="margin of error on each one"
-            />
-          </div>
-
-          <div style={{ maxWidth: "48rem" }}>
-            <Callout label="What a weight is, and is not" tone="limit">
-            Weights come from our own model of how common each situation is. They are not counts of
-            what shoppers actually ask. They set how much each situation moves the headline number,
-            so we publish them with the version and change them only when the version changes. A
-            situation can be weighted low here and still be your whole business. That is the reason
-              to read the situation, not the index.
-            </Callout>
-          </div>
-        </Stack>
-      </Band>
-
-      {/* --- Provenance ------------------------------------------------------ */}
+        A section called "One number is not something you can act on" used to sit here: a second
+        metric strip restating four counts the two figures above already print, and a callout on
+        what a weight is. The counts moved into the paragraph under the grid and into the table's
+        own note; the weight caveat moved into the table's deck, where it is read beside the weight
+        column it qualifies rather than two screens below it.
+      */}
       <Band pad="tight" gap={4}>
         <ProvenanceStamp variant="block" />
         <p className="body body--note">

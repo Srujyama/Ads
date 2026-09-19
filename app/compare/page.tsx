@@ -88,20 +88,18 @@ export default function ComparePairsPage() {
         </Split>
       </Band>
 
-      {/* --- Metric strip ---------------------------------------------------- */}
+      {/* --- Metric strip ----------------------------------------------------
+
+        Three cells, not four. The fourth was "Too close to call", which is the hero figure two
+        hundred pixels above it — the same number, twice, on one screen.
+      */}
       <section className="frame">
-        <div className="metrics">
+        <div className="metrics" style={{ "--cols": 3 } as React.CSSProperties}>
           <MetricCell
             label="Comparisons published"
             value={String(pairs.length)}
             note="Every pair, one page each"
             interval={`${brands.length} brands in the index`}
-          />
-          <MetricCell
-            label="Too close to call"
-            value={String(unsettled.length)}
-            note="We do not say which one is ahead"
-            interval="their margins of error overlap"
           />
           <MetricCell
             label="Widest gap"
@@ -126,7 +124,7 @@ export default function ComparePairsPage() {
               Ordered by <em>how often they met</em>
             </>
           }
-          deck="A pair only tells you something when the shopper had both in front of them. That is what the “times they met” column counts. The gap is the overall difference, measured across every shopping scenario, not only the shared ones."
+          deck={`A pair only tells you something when the shopper had both in front of them, which is what the “times they met” column counts. The gap is the overall difference, across every shopping scenario, not only the shared ones. In ${unsettled.length} of the ${pairs.length} pairs the two margins of error overlap: we still show the gap, but we do not say which one is ahead.`}
           note={`Sample size ${count(meta.effectiveN)} · margin of error from the spread across shopping scenarios · version ${meta.version}`}
         />
 
@@ -160,49 +158,41 @@ export default function ComparePairsPage() {
                 const leader = entry.gap >= 0 ? entry.a : entry.b;
                 const otherShare = Math.max(0, 1 - entry.h2h.aShare - entry.h2h.bShare);
                 return (
-                  <Row key={entry.slug}>
-                    <tr className={entry.separable ? undefined : "dt__tie"}>
-                      <td>
-                        <Link className="dt__link" href={`/compare/${entry.slug}`}>
-                          <strong>
-                            {entry.a.brand.name} vs {entry.b.brand.name}
-                          </strong>
-                        </Link>
-                        <span className="dt__sub">
-                          {pct(entry.a.choice.share)} · {pct(entry.b.choice.share)}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="dt__share">{signedPts(entry.gap)} points</span>
-                        {/* The gap is always reported. Which way round it points is only claimed
-                            when the intervals allow it. */}
-                        <span className="dt__sub">
-                          {entry.separable ? `${leader.brand.name} ahead` : "too close to call"}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={entry.separable ? "flag flag--sig" : "flag flag--watch"}>
-                          {entry.separable ? "yes" : "no"}
-                        </span>
-                      </td>
-                      <td className="tnum">{count(entry.h2h.contestedCount)}</td>
-                      <td>
-                        <span className="tnum">{count(entry.h2h.otherWins)}</span>
-                        <span className="dt__sub">{pct(otherShare)} of the times they met</span>
-                      </td>
-                    </tr>
-                    {!entry.separable && (
-                      <tr className="dt__tienote">
-                        <td colSpan={5}>
-                          <span>
-                            {entry.a.brand.name} and {entry.b.brand.name} are too close to call:
-                            their margins of error overlap. We still show the gap, but we do not
-                            say which one is ahead.
-                          </span>
-                        </td>
-                      </tr>
-                    )}
-                  </Row>
+                  /* The too-close-to-call rule used to be spelled out in a note row under every
+                     unsettled pair — the same 34 words, once per tie. It is stated once in the
+                     deck now; the row still carries the tie tint, the "too close to call" line
+                     under its gap and a "no" in the call column, so nothing a reader needs at the
+                     row is missing. */
+                  <tr key={entry.slug} className={entry.separable ? undefined : "dt__tie"}>
+                    <td>
+                      <Link className="dt__link" href={`/compare/${entry.slug}`}>
+                        <strong>
+                          {entry.a.brand.name} vs {entry.b.brand.name}
+                        </strong>
+                      </Link>
+                      <span className="dt__sub">
+                        {pct(entry.a.choice.share)} · {pct(entry.b.choice.share)}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="dt__share">{signedPts(entry.gap)} points</span>
+                      {/* The gap is always reported. Which way round it points is only claimed
+                          when the intervals allow it. */}
+                      <span className="dt__sub">
+                        {entry.separable ? `${leader.brand.name} ahead` : "too close to call"}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={entry.separable ? "flag flag--sig" : "flag flag--watch"}>
+                        {entry.separable ? "yes" : "no"}
+                      </span>
+                    </td>
+                    <td className="tnum">{count(entry.h2h.contestedCount)}</td>
+                    <td>
+                      <span className="tnum">{count(entry.h2h.otherWins)}</span>
+                      <span className="dt__sub">{pct(otherShare)} of the times they met</span>
+                    </td>
+                  </tr>
                 );
               })}
             </tbody>
@@ -218,8 +208,8 @@ export default function ComparePairsPage() {
               Who gets picked <em>when each one loses</em>
             </>
           }
-          deck="Read a row like this: this brand made the shortlist and lost anyway, and the cells show who got picked instead. Every cell opens that pair. The diagonal is hatched because a brand cannot lose to itself."
-          note="Only decisions where the brand made the shortlist. Losing a decision you were never in is a different problem, and we measure it elsewhere."
+          deck="Read a row like this: this brand made the shortlist and lost anyway, and the cells show who got picked instead. Every cell opens that pair."
+          note="Only decisions where the brand made the shortlist. Losing a decision you were never in is a different problem, and we measure it elsewhere. The diagonal is hatched because a brand cannot lose to itself."
         />
 
         <ChartFrame
@@ -249,9 +239,4 @@ export default function ComparePairsPage() {
       </Band>
     </PageShell>
   );
-}
-
-/** Fragment helper so a row and its tie-note stay a single list item. */
-function Row({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
 }
