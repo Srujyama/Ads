@@ -48,20 +48,23 @@ export function ChartFrame({
   parts.push(caption.interval);
 
   return (
-    <figure className="chart__frame" aria-label={!title && label ? label : undefined}>
+    <figure className="flex flex-col gap-3" aria-label={!title && label ? label : undefined}>
       {/*
         `figcaption` has to be a direct child of `figure` — wrapped in a div it is invalid markup
         and the figure gets no accessible name, which silently un-labelled every chart on the site.
         The flex row is the caption element itself rather than a wrapper inside it.
       */}
       {(title || aside) && (
-        <figcaption className="chart__head">
-          {title ? <span className="chart__title">{title}</span> : <span />}
+        <figcaption className="flex flex-wrap items-baseline justify-between gap-4">
+          {title ? <span className="text-md font-[590] tracking-normal text-fg">{title}</span> : <span />}
           {aside}
         </figcaption>
       )}
       {children}
-      <p className="chart__caption">
+      {/* Sans with tabular figures, not mono: this caption is a sentence, and monospace worn by
+          prose is one of the tells docs/18-anti-slop.md names. What it needs from a face is that
+          the figures in it line up, which is `tabular-nums`. */}
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-fg-caption [&>b]:font-normal [&>b]:text-fg-secondary">
         {parts.map((part) => (
           <b key={part}>{part}</b>
         ))}

@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { count } from "@/lib/format";
+import { TAP_SELF } from "@/components/ui/tapTarget";
 
 /**
  * The figure register (DESIGN-SYSTEM.md §7.3): a compact list of this page's figures with their
@@ -49,9 +50,16 @@ export function FigureRegister({
                the inherited 600 — Inter at 600 does not exist in this system (§3.1). */
             className="readout flex items-baseline gap-2 border-b border-rule-faint py-2 text-rd-xs last:border-b-0"
           >
+            {/* `TAP_SELF` — the register's rows are 20px of baseline-aligned text and the anchor
+                is the row, so at 390px it measured 281×20 against WCAG 2.2's 24px floor. The
+                padding is given back by an equal negative margin on a flex item, so the `<li>`'s
+                own `py-2` and its rule are untouched; only the hit box grows. */}
             <a
               href={`#fig-${figure.id}`}
-              className="interactive group flex flex-1 items-baseline justify-between gap-4"
+              className={clsx(
+                "interactive group flex flex-1 items-baseline justify-between gap-4",
+                TAP_SELF,
+              )}
             >
               <span className="font-sans text-sm font-normal normal-case text-fg-secondary group-hover:text-fg">
                 {figure.title}

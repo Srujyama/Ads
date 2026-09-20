@@ -9,9 +9,10 @@ import type { ReactNode } from "react";
  * of them. The rebuilt routes set a bare `<h2 className="text-d4 font-medium text-fg">` and let the
  * figures underneath make the claim.
  *
- * It is kept rather than deleted because `components/index.ts` (outside T19's scope) re-exports it
- * and other routes are being rebuilt concurrently. It is still built on `.section-head` from
- * `app/styles/editorial.css`, which T22 deletes — so T22 deletes this file with it.
+ * It is kept rather than deleted because §6.5 lists it under REWRITE, not DELETE, and
+ * `components/index.ts` re-exports it. T22 took its `.section-head` rules out of
+ * the legacy editorial sheet and wrote them here as utilities instead; nothing about the head
+ * moved by a pixel in the process.
  */
 /**
  * A section's heading.
@@ -32,10 +33,9 @@ import type { ReactNode } from "react";
  * smaller again. Mercor's row descriptions are 14px in `rgb(107,114,128)` under a 24px title in
  * near-black. In both, the large thing is the loud thing and the small thing is quiet.
  *
- * `.body` is the class this system already has for exactly that: secondary prose at `--fg-muted`.
- * It is added here rather than at the 88 call sites, and it does not fight the size the aside
- * already sets — `.section-head__aside p` wins on specificity for `font-size`, and only declares
- * size and leading, so the colour is the one thing `.body` contributes.
+ * So the deck sets at body size in `--fg-secondary`, one step quieter than the heading, and the
+ * note under it is smaller again in `--fg-caption`. Sans, not mono: "updated weekly" is a sentence
+ * about the section, and a prose caption in monospace is costume rather than measurement.
  */
 export function SectionHead({
   title,
@@ -53,13 +53,13 @@ export function SectionHead({
   const Heading = (level === 1 ? "h1" : level === 3 ? "h3" : "h2") as "h1" | "h2" | "h3";
 
   return (
-    <div className="section-head">
-      <Heading className={`${level === 1 ? "display-2" : "display-3"} section-head__title`}>
+    <div className="mb-12 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-end gap-8 max-[48rem]:grid-cols-1 max-[48rem]:gap-4">
+      <Heading className={level === 1 ? "text-d3 font-medium text-fg" : "text-d4 font-medium text-fg"}>
         {title}
       </Heading>
-      <div className="section-head__aside">
-        {deck && <p className="body">{deck}</p>}
-        {note && <span className="micro">{note}</span>}
+      <div className="max-w-[34rem] justify-self-end max-[48rem]:justify-self-start">
+        {deck && <p className="text-md text-fg-secondary">{deck}</p>}
+        {note && <span className="mt-3 block text-sm text-fg-caption">{note}</span>}
         {aside}
       </div>
     </div>

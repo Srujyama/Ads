@@ -1,5 +1,5 @@
 import NextLink from "next/link";
-import { Panel } from "@/components/ui/Panel";
+import { Panel } from "@/components/dashboard/Panel";
 import { RankedBars } from "@/components/charts/RankedBars";
 import { ReasonProfile } from "@/components/charts/ReasonProfile";
 import { StackedPair } from "@/components/charts/StackedPair";
@@ -139,7 +139,15 @@ export default async function WhyWeLose({
         />
       </Panel>
 
-      <div className="grid gap-3 min-[60rem]:grid-cols-2">
+      {/* ONE COLUMN, FULL WIDTH — and it is a measured fix, not a preference.
+          These two panels sat in `min-[60rem]:grid-cols-2`, which gives each one 400px at 1440.
+          `RankedBars` asks for a 10rem label track but the track is `minmax(0, …)`, so the note
+          column ("DISTRIBUTION", "us 34%") wins the contest for the remaining space and the label
+          collapses: measured at **88px against the 106-145px the labels need**, so five of six
+          rows on this panel rendered as `Retail availa…`, `Specificatio…`, `Brand famili…`.
+          Widening the panel is what widens the label — the track is capped, not fixed — and at the
+          full 824px every label resolves whole. POLISH P6 for this pass: double its size. */}
+      <div className="flex flex-col gap-6">
         <Panel
           title="Widest gap, by scenario"
           meta={`${rival.brand.name.toUpperCase()}'S SHARE OF THE CONTEST · NO INTERVAL AT THIS GRANULARITY`}
@@ -183,7 +191,15 @@ export default async function WhyWeLose({
         </Panel>
       </div>
 
-      <div className="grid gap-3 min-[60rem]:grid-cols-2">
+      {/* ONE COLUMN, FULL WIDTH — and it is a measured fix, not a preference.
+          These two panels sat in `min-[60rem]:grid-cols-2`, which gives each one 400px at 1440.
+          `RankedBars` asks for a 10rem label track but the track is `minmax(0, …)`, so the note
+          column ("DISTRIBUTION", "us 34%") wins the contest for the remaining space and the label
+          collapses: measured at **88px against the 106-145px the labels need**, so five of six
+          rows on this panel rendered as `Retail availa…`, `Specificatio…`, `Brand famili…`.
+          Widening the panel is what widens the label — the track is capped, not fixed — and at the
+          full 824px every label resolves whole. POLISH P6 for this pass: double its size. */}
+      <div className="flex flex-col gap-6">
         <Panel
           title={`Reasons given for ${rival.brand.name}`}
           meta={`${count(losses.length)} DECISIONS · THEIR REASONS, NOT OUR FAULTS`}

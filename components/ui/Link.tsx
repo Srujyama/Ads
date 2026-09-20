@@ -2,6 +2,7 @@ import type { ComponentPropsWithRef } from "react";
 import NextLink from "next/link";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/cn";
+import { TAP_SELF } from "./tapTarget";
 
 /**
  * Link — DESIGN-SYSTEM.md §6.1, §2.6 rule 1.
@@ -13,8 +14,17 @@ import { cn } from "@/lib/cn";
  * `external` swaps `next/link` for a plain anchor with `rel="noreferrer noopener"`, because
  * prefetching and client navigation are meaningless off-site. Everything else routes through
  * `next/link` so the App Router prefetch still applies.
+ *
+ * ## EVERY LINK IS A 24px TARGET (`TAP_SELF`, WCAG 2.2 §2.5.8)
+ *
+ * A link's box is the size of its text, and this site's text is 12–17px tall and sometimes 18px
+ * wide (`On`, `95%`). At 390px that is not a thing a thumb can hit, and `tools/ux.mjs --mobile`
+ * was counting 477 of them. `TAP_SELF` is 8px of padding-block and 4px of padding-inline with an
+ * equal negative margin, so the hit box grows and the line box does not — the whole reason it
+ * lives on the primitive is that a ranked-bar label, a matrix percentage and a table cell then
+ * all get it without any of those files knowing about it. See `tapTarget.ts` for the measurement.
  */
-const linkVariants = cva("interactive rounded-sm text-fg decoration-[var(--rule-strong)]", {
+const linkVariants = cva(cn("interactive rounded-sm text-fg decoration-[var(--rule-strong)]", TAP_SELF), {
   variants: {
     underline: {
       hover: "no-underline underline-offset-[3px] hover:underline hover:decoration-[var(--fg-faint)]",

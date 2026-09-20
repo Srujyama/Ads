@@ -1,4 +1,4 @@
-import { Panel } from "@/components/ui/Panel";
+import { Panel } from "@/components/dashboard/Panel";
 import { RankedBars } from "@/components/charts/RankedBars";
 import { IntervalSeries } from "@/components/charts/IntervalSeries";
 import { DashboardShell, DEMO_BRAND_SLUG } from "@/components/dashboard/DashboardShell";
@@ -22,9 +22,9 @@ import { getBenchmark, getBrandRecord } from "@/lib/metrics";
  * | the issue-ownership callout | 44 | the reason profile on `/dashboard/why` |
  * | the funnel panel | 21 | `/dashboard/why`, where the ladder is the argument |
  * | three next-action rows | 168 | the rail, which is the navigation |
- * | the demo-data paragraph | 46 | `EXAMPLE DATA` in the dateline, on every route |
+ * | the demo-data paragraph | 46 | `EXAMPLE DATA · NOT REAL BRAND PERFORMANCE`, in the footer |
  * | the "By assistant" panel | 55 | `/dashboard/models`, one rail click away |
- * | a run-id / version line | 4 | `<Dateline>`, which carries both above the fold |
+ * | a run-id / version line | 4 | `/methodology`, the footer colophon and the API envelope |
  *
  * **Nothing true about the measurement was cut** (§14.2): the 95% interval is drawn under the one
  * quantity that has one, `N_EFF` and the half-width sit in each panel's `meta` line, the split

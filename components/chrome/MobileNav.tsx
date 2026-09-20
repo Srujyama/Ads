@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
@@ -50,6 +50,19 @@ export function MobileNav({ groups, className }: { groups: NavGroup[]; className
   const [open, setOpen] = useState(false);
   const [armed, setArmed] = useState(false);
   const [openedAt, setOpenedAt] = useState(pathname);
+  /*
+   * THE TRIGGER, HANDED TO THE SHEET SO CLOSING CAN GIVE FOCUS BACK.
+   *
+   * Radix's modal dialog does not restore focus the way its own docs read: `DialogContentModal`
+   * cancels `FocusScope`'s restore and calls `context.triggerRef.current?.focus()` instead
+   * (`@radix-ui/react-dialog/dist/index.mjs:154-157`). `triggerRef` is only ever set by a
+   * `Dialog.Trigger`, and this sheet deliberately has none — the button is out here, static, so
+   * the 24 KB sheet is not on all 30 routes. So `triggerRef.current` was `null`, nothing was
+   * focused on close, and Escape dropped focus onto `<body>`: measured, not assumed.
+   *
+   * The ref costs nothing and says exactly what the primitive could not infer.
+   */
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   if (pathname !== openedAt) {
     setOpenedAt(pathname);
@@ -59,6 +72,7 @@ export function MobileNav({ groups, className }: { groups: NavGroup[]; className
   return (
     <>
       <IconButton
+        ref={triggerRef}
         size="sm"
         variant="ghost"
         label="Menu"
@@ -82,6 +96,7 @@ export function MobileNav({ groups, className }: { groups: NavGroup[]; className
           open={open}
           onOpenChange={setOpen}
           pathname={pathname}
+          triggerRef={triggerRef}
         />
       ) : null}
     </>

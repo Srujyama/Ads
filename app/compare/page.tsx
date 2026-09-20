@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Figure } from "@/components/charts/Figure";
-import { HatchDefs } from "@/components/charts/HatchDefs";
 import { PageShell } from "@/components/chrome/PageShell";
 import { TCell, TH, THead, TRow, Table } from "@/components/ui/Table";
 import { count, signedPts } from "@/lib/format";
 import { getBenchmark, getHeadToHead, overlaps, pairSlug } from "@/lib/metrics";
-import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
 import { SHEET } from "@/app/platforms/_sheet";
 
 export const metadata: Metadata = {
@@ -51,9 +49,8 @@ export default function ComparePairsPage() {
   return (
     <PageShell inSection="index" residue={{ kind: "corpus" }}>
       <div className={SHEET}>
-        <HatchDefs />
 
-        <h1 className="text-d1 font-[450] text-fg">Every pair</h1>
+        <h1 className="text-d1 text-fg">Every pair</h1>
 
         <div className="mt-12">
           <Figure
@@ -61,7 +58,7 @@ export default function ComparePairsPage() {
             title={`${called} of ${pairs.length} gaps are bigger than the margin of error`}
             caption={{
               n: meta.effectiveN,
-              uncertainty: `95% cluster bootstrap per brand, ${DEFAULT_DRAWS} draws`,
+              uncertainty: "95% interval",
               note: "A pair is called only when the two intervals do not overlap. Met counts the decisions where both were on the same shortlist.",
             }}
           >

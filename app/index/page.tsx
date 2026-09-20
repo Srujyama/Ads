@@ -217,7 +217,7 @@ export async function generateMetadata({
  * | the hero paragraph | 58 | the table |
  * | the headline stat card | 14 | row `01` |
  * | four filter hints | 137 | the controls, and the caption's scope |
- * | the category roster | 12 | `<Dateline>`, and `/` and `/about` |
+ * | the category roster | 12 | `/` and `/about`, which are the two pages it answers |
  * | the section title + deck | 48 | the `h1` and the column heads |
  * | four metric tiles + notes | 62 | two readouts in the caption |
  * | "Why we publish the ties" | 75 | the tie brackets, which carry words |
@@ -240,7 +240,6 @@ export async function generateMetadata({
  */
 export default async function IndexPage({ searchParams }: { searchParams: SearchParams }) {
   const benchmark = getBenchmark();
-  const { meta } = benchmark;
 
   const query = readQuery(await searchParams, benchmark);
   const view = buildView(benchmark, query);
@@ -257,9 +256,12 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
         data-density="comfortable"
         className="mx-auto w-full max-w-(--container-wide) px-5 pt-10 pb-20"
       >
-        {/* Three words at `d1`, weight 450. Isomorphic's hero is three words at 96px; ours names
-            the measurement and stops. The field and the edition are the `<Dateline>`'s job. */}
-        <h1 className="text-d1 font-[450] text-fg">What AI picks</h1>
+        {/* Three words at `d1`. Isomorphic's hero is three words; ours names the measurement and
+            stops. The field and the edition used to be a 28px dateline's job — POLISH §P1.1 deletes
+            that strip from every route, and neither the category nor the run id comes back here to
+            replace it: the table is the answer to `What AI picks`, and `/methodology` is where the
+            run is described. */}
+        <h1 className="text-d1 text-fg">What AI picks</h1>
 
         <IndexFilters
           query={query}
@@ -272,16 +274,34 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
             slug: record.cluster.slug,
             name: record.cluster.name,
           }))}
-          className="mt-8"
+          className="mt-12"
         />
 
         {/*
-          Below `lg` the table is its own scroller, and above it there is none — a wrapper with
+          The table is its own scroller up to 1200, and above it there is none — a wrapper with
           `overflow-x: auto` computes `overflow-y` to `auto` too, which makes the wrapper the
           scrollport and stops `position: sticky` on the `<thead>` from ever reaching the viewport.
           So the scroller exists only at the widths that need it.
+
+          THE THRESHOLD IS 75rem, NOT `lg`. It was `max-lg:` — 64rem — and this table's ten columns
+          need 1,043px of content box. The container gives `viewport - 2 × --page-gutter`, which is
+          972px at a 1,100px window, so from 1,024 (where `lg` switches the scroller OFF) up to
+          about 1,171 the table had no scroller AND did not fit: `node tools/audit.mjs --width 1100`
+          measured the whole document pushed 7px sideways. That band is a 13-inch laptop window.
+          75rem clears it with margin and hands over to the container's own 96px gutters at 1,280.
+
+          `relative` IS LOAD-BEARING, and it is the subtler half of the same bug. `sr-only` is
+          `position: absolute`, so every screen-reader span inside these cells resolves its
+          containing block at the nearest POSITIONED ancestor. A bare `overflow-x: auto` div is
+          `position: static`, so that ancestor was somewhere above the scroller — and an absolutely
+          positioned box whose containing block is outside a scrollport is NOT clipped by it. The
+          spans laid out at their static position, far to the right of a 1,043px table, and pushed
+          the page even though the table itself was safely clipped. (Measured on
+          `/dashboard/competitors` at 390: 49px of document overflow, every pixel of it from
+          `sr-only`.) The spans stay — §14 never cuts screen-reader text — and `relative` makes the
+          scroller their containing block so the scrollport clips them like everything else.
         */}
-        <div className="mt-6 max-lg:scroll-aware-x max-lg:overflow-x-auto">
+        <div className="relative mt-6 max-[75rem]:scroll-aware-x max-[75rem]:overflow-x-auto">
           <IndexTable
             rows={rows}
             stratum={view.stratum}
@@ -299,8 +319,6 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
                 running off the side of a screen it cannot be scrolled back onto.
               */
               <dl className="flex max-w-[calc(100vw-2.5rem)] flex-wrap items-center gap-y-1 text-rd lg:max-w-none">
-                <Readout k="Fig." v="1" className={FIELD} />
-                <Readout k="Scope" v={`${meta.category}, ${view.scope}`} className={FIELD} />
                 <Readout k="n" v={count(view.effectiveN)} className={FIELD} />
                 <Readout
                   k="Margin of error"

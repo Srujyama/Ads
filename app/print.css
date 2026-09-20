@@ -50,7 +50,7 @@
 
      Both token systems are re-pointed, because both are still live until T22: the semantic
      LAYER 2 names (`--surface-*`, `--fg-*`, `--rule*`) that Tailwind utilities read through
-     `@theme inline`, and the legacy `app/styles/tokens.css` names (`--bg`, `--fg-muted`,
+     `@theme inline`, and the legacy token names (`--bg`, `--fg-muted`,
      `--hairline`, `--glow`) that the eight unconverted sheets read directly. Missing the second
      set is how a "print stylesheet" still prints #08090a: `body` takes its background from
      `var(--bg)`, not from `var(--surface-page)`.
@@ -102,7 +102,7 @@
     --invert-ink: #fff;
     --focus: #1c5f31;
 
-    /* LEGACY — app/styles/tokens.css. `--bg-*` are consumed as `background: var(--bg-raised)`
+    /* LEGACY token names. `--bg-*` are consumed as `background: var(--bg-raised)`
        shorthands, so `none` is the correct neutral value there, not `transparent`. */
     --bg: #fff;
     --bg-hover: #fff;

@@ -73,5 +73,16 @@ export { Toaster } from "./Toaster";
 export { ToggleGroup, ToggleGroupItem } from "./ToggleGroup";
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./Tooltip";
 
-// ── the two shared surface recipes (§4.2 elevation policy) ───────────────────
-export { POP_ITEM, POP_MOTION, POP_SURFACE } from "./surfaces";
+// ── THE OVERLAY LANGUAGE (POLISH §P3) — one recipe for every layer ───────────
+export {
+  POP_FIGURE,
+  POP_ITEM,
+  POP_LABEL,
+  POP_MOTION,
+  POP_PAD,
+  POP_RULE,
+  POP_SURFACE,
+} from "./surfaces";
+
+// ── THE TAP TARGET (WCAG 2.2 §2.5.8) — 24px of hit area, 0px of layout ──────
+export { TAP_SELF, TAP_WITHIN } from "./tapTarget";

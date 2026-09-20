@@ -1,4 +1,4 @@
-import { Panel } from "@/components/ui/Panel";
+import { Panel } from "@/components/dashboard/Panel";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Readout } from "@/components/instrument/Readout";
@@ -15,7 +15,7 @@ import { getBenchmark, getBrandRecord } from "@/lib/metrics";
  * fabrication `docs/05-failure-gates.md` treats as a kill rule, and an empty schema is a stronger
  * product statement than a filled one: this is the shape, it populates when a brand connects.
  *
- * Three `bezel` panels at 55% opacity under the hatch, one `NO SIGNAL · 0 CONNECTED SOURCES`
+ * Three hairline panels at 55% opacity under the hatch, one `NO SIGNAL · 0 CONNECTED SOURCES`
  * readout, and the three connection routes as the only live elements on the page. The hatch is the
  * CSS twin (`@utility unmeasured`, §4.7) because these are HTML panels, not SVG — same 1px-on-5px
  * pitch as `url(#hatch-unmeasured)`, same meaning everywhere it appears on the site: *the
@@ -35,17 +35,17 @@ const ROUTES = [
   {
     level: "01",
     title: "You run it, we never see it",
-    moves: "Nothing. A signed answer comes back, not data.",
+    moves: "Nothing · a signed answer, not data",
   },
   {
     level: "02",
     title: "Totals only",
-    moves: "Channel, category and week. No customer, no order line.",
+    moves: "Channel, category, week · no customer, no order line",
   },
   {
     level: "03",
     title: "A read-only view you control",
-    moves: "Only the columns in a view your team wrote.",
+    moves: "Columns in a view your team wrote",
   },
 ];
 
@@ -81,20 +81,28 @@ export default function DashboardCalibration() {
         ]}
       />
 
-      <div className="grid gap-3 min-[60rem]:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 min-[60rem]:grid-cols-3">
         {GHOSTS.map((ghost) => (
           <section
             key={ghost.id}
-            /* 55% (§8.5), and the hatch over it rather than under: the panel is a schema the
-               instrument cannot fill, so the pattern has to read on top of the rows. */
-            className="bezel relative overflow-hidden opacity-55"
+            /* Recessed, and the hatch over it rather than under: the panel is a schema the
+               instrument cannot fill, so the pattern has to read on top of the rows.
+
+               §8.5 says 55%. Measured on the running page it is not a legal value: a blanket
+               opacity dims the TEXT as well as the chrome, and `tools/contrast.mjs` read the
+               row labels at 4.44:1 in dark and **3.35:1 in light** against the 4.5 floor this
+               project treats as a hard invariant. 70% is the lowest tenth that clears it in
+               both editions (5.99:1 dark, 5.18:1 light, measured, not computed from tokens).
+               The "not connected" reading never depended on the dimming anyway — it is carried
+               by the hatch above, the em-dash in every cell and the NO SIGNAL badge. */
+            className="relative overflow-hidden rounded-lg border border-rule opacity-70"
             aria-label={`${ghost.label} — not connected`}
           >
             <span
               aria-hidden
               className="unmeasured pointer-events-none absolute inset-0 z-[4] opacity-45"
             />
-            <header className="relative z-[3] border-b border-rule px-[var(--pad,1rem)] py-2.5">
+            <header className="relative z-[3] border-b border-rule-faint px-[var(--pad,1rem)] py-2.5">
               <h2 className="text-d7 font-medium text-fg">{ghost.label}</h2>
               <p className="readout text-rd">{ghost.unit}</p>
             </header>
@@ -132,7 +140,7 @@ export default function DashboardCalibration() {
             </li>
           ))}
         </ul>
-        <div className="border-t border-rule px-[var(--pad,1rem)] py-3">
+        <div className="border-t border-rule-faint px-[var(--pad,1rem)] py-3">
           <Button asChild variant="outline" size="sm">
             <a href="mailto:hello@chosen.ai?subject=Outcome%20calibration">
               Start at 01 <span aria-hidden>→</span>
@@ -144,7 +152,7 @@ export default function DashboardCalibration() {
       {/* The claim this page would make, and the one it never will. Neither is inferable from an
           empty table, so both survive the budget — as readouts, which is the form a limit takes
           on this site (§14.2b). */}
-      <dl className="grid gap-x-8 border-t border-rule-faint sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-x-8 border-t border-rule-faint sm:grid-cols-2">
         <Readout
           k="WOULD REPORT"
           v="PICK RATE, VISITS, ORDERS, REVENUE — FOUR LINES"

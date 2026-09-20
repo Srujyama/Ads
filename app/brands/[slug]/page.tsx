@@ -5,14 +5,12 @@ import type { CSSProperties } from "react";
 import { dominantPlatform, room } from "@/app/platforms/_room";
 import { Figure } from "@/components/charts/Figure";
 import { FunnelRail } from "@/components/charts/FunnelRail";
-import { HatchDefs } from "@/components/charts/HatchDefs";
 import { IntervalSeries } from "@/components/charts/IntervalSeries";
 import { PlatformSplit } from "@/components/charts/PlatformSplit";
 import { RankedBars } from "@/components/charts/RankedBars";
 import { ReasonProfile } from "@/components/charts/ReasonProfile";
 import { Breadcrumb } from "@/components/chrome/Breadcrumb";
 import { PageShell } from "@/components/chrome/PageShell";
-import { FigureRegister, type FigureRegisterEntry } from "@/components/instrument/FigureRegister";
 import { Readout } from "@/components/instrument/Readout";
 import { TCell, TH, THead, TRow, Table } from "@/components/ui/Table";
 import { PRODUCT_NAMING_NOTE } from "@/lib/corpus/catalog";
@@ -26,7 +24,6 @@ import {
   pairSlug,
   separabilityFlags,
 } from "@/lib/metrics";
-import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
 import { SHEET, RIGHT_CELL } from "@/app/platforms/_sheet";
 
 /**
@@ -42,6 +39,32 @@ const WIDTH_TERM: Record<Width, string> = {
   wide: "Wide",
   "extra-wide": "Extra-wide",
 };
+
+/**
+ * TWO FIGURES SIDE BY SIDE SHARE A BASELINE — the 68px this row was out by, fixed once.
+ *
+ * Measured at 1440 before this pass: `Named, shortlisted, picked` set its caption rule at y=627
+ * and `Twelve weeks of pick rate`, in the same row, set its at y=695. A funnel of four stacked
+ * bars and a twelve-point interval series are simply not the same height, so each figure ended
+ * wherever its own drawing stopped and the two hairlines that qualify them — the most horizontal
+ * objects on the page — sat 68px apart with nothing between them. Read as two unrelated blocks
+ * that happened to be beside each other, which is the "placed there haphazardly" verdict in one
+ * measurement.
+ *
+ * The fix is not to force the two charts to the same height (they measure different things, and a
+ * stretched funnel is a lie about its own bars). It is to let the CELL take the row's height — a
+ * grid item stretches already — and spend the slack in the figure's plot area, so the caption
+ * block lands on the row's floor in both columns. The caption keeps its own 48px of air off the
+ * drawing (`--space-figure`), because that rung is the relationship between a figure and its
+ * caption and it is not what was broken.
+ *
+ * `[&>div:last-of-type]:grow` is the one part that reaches inside `<Figure>`: its children are the
+ * gutter number, the title row, THE PLOT, and the `<figcaption>`. The plot is the last `div`, so
+ * that selector is "give the drawing the slack" without `<Figure>` needing a layout prop that
+ * every other call site would then have to ignore.
+ */
+const FIGURE_CELL = "flex flex-col";
+const FIGURE_FILL = "flex grow flex-col [&>div:last-of-type]:grow";
 
 export function generateStaticParams() {
   return getBenchmark().brands.map((record) => ({ slug: record.brand.slug }));
@@ -69,18 +92,25 @@ export async function generateMetadata({
  * ARCHETYPE B — brand detail (DESIGN-SYSTEM.md §8.4), rebuilt on the Wave 3 chart system and cut
  * to the §14 copy budget.
  *
- * Six numbered figures and a register, and that is the page. What went: every standfirst, every
- * deck, every paragraph explaining a figure that explains itself, and the three "where to go next"
- * sentences — 632 words of `main` down to the labels, the numbers, and the captions §14.2 protects.
+ * Six figures, and that is the page. What went: every standfirst, every deck, every paragraph
+ * explaining a figure that explains itself, and the three "where to go next" sentences.
  * What stayed, without exception: every interval, every n, every "too small to call", the bad-pick
  * rule and the example-data mark. The budget cuts prose; it never cuts an uncertainty statement.
  *
- * ## Six figures, numbered by CSS counters, and a register that cites them
+ * ## The register, and the figure numbers with it, are gone
  *
- * `<Figure>` increments `counter(figure)` and `<FigureRegister>` prints the same sequence, so the
- * numbering survives RSC streaming — a figure that arrives after the one below it still numbers
- * correctly, because nothing here counts in JavaScript. The register is the cheapest authority
- * signal on the site: six anchors, each with the sample size behind it.
+ * This route was the worst on the site — 283 visible text nodes and 530 visible words against a
+ * 70-word budget — and the overage was labels ABOUT the data, not the data. `FIGURES ON THIS PAGE`
+ * set all six figure titles and all six sample sizes a second time, at the foot of a page whose
+ * figures were all above it. Numbering exists for citation and nothing on this site cites a figure
+ * by number, so `<Figure>` paints `Fig. n` only where a register is mounted (`:has()`, not a prop)
+ * — deleting the register deletes the six gutter numbers with it, in one edit and with no chance
+ * of the two drifting apart.
+ *
+ * Three figure notes went the same way: "Named and shortlisted are counts, not estimates" (the
+ * funnel draws its band on Picked alone), "One scale across both panels" (the two panels share one
+ * axis, visibly), and "The assistant is named, not the model behind it" — the last of which was
+ * being said five different ways on five routes and is now said once, on `/methodology`.
  *
  * ## The room
  *
@@ -96,14 +126,12 @@ export async function generateMetadata({
  *
  * ## What the remaining words are, measured
  *
- * §14.1 budgets this route at 70 words of `main`. Measured, it is 515 — down from 632 — and that
- * number is worth stating plainly rather than rounding down: §8.4 requires SIX figures and a
- * register on this route, and six figures cost ~45 words of `n` and method in their captions, ~40
- * in the register, and ~250 in the bar labels, scenario names, rival names and product rows that
- * ARE the figures. §14.2 protects the first two categories by name, and the third is not prose —
- * it is the reading. The same count on `/platforms` is 117 against the same 70-word line, because
- * that route carries one figure instead of six; the budget and the figure count are the same
- * trade in both places.
+ * §14.1 budgets this route at 70 words of `main`, and it is worth stating plainly what the
+ * remainder is rather than rounding it down: most of it is the bar labels, scenario names, rival
+ * names and product rows that ARE the six figures, plus six `n`s and six uncertainty statements.
+ * §14.2 protects the second group by name and the first is not prose — it is the reading. What
+ * the copy purge could actually reach was the register, the three notes and the method detail
+ * inside the captions, and all of it is gone.
  *
  * The part §14 actually asked for is at zero. The prose left on this page is the one position line
  * §8.4 specifies and two caption notes, both of them limits a reader cannot get from the picture:
@@ -134,15 +162,6 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
   const rivals = record.substitution.cells.slice(0, 5);
   const topRival = rivals[0];
 
-  const figures: FigureRegisterEntry[] = [
-    { id: "funnel", title: "Named, shortlisted, picked", n: record.ownEffectiveN },
-    { id: "history", title: "Twelve weeks of pick rate", n: record.effectiveN },
-    { id: "platforms", title: "Pick rate by assistant", n: record.effectiveN },
-    { id: "scenarios", title: "Best and worst shopping scenarios", n: record.ownEffectiveN },
-    { id: "reasons", title: "What wins it decisions, and what loses them", n: record.ownEffectiveN },
-    { id: "substitution", title: "Who wins the decisions it loses", n: record.substitution.lostCount },
-  ];
-
   return (
     <PageShell
       inSection="index"
@@ -156,11 +175,10 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
       >
         {/* The hatch is document-scoped: one mount per page serves the funnel's *Bought* stage and
             every `null` bar below it. */}
-        <HatchDefs />
 
         <Breadcrumb trail={[indexCrumb(), { label: record.brand.name }]} />
 
-        <header className="mt-8 grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <header className="mt-8 grid grid-cols-1 items-end gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div>
             <p className="readout text-rd-sm">
               <span className="tabular-nums">
@@ -171,7 +189,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             </p>
 
             <h1
-              className="mt-3 text-d2 font-[450] text-fg"
+              className="mt-3 text-d2 text-fg"
               /* The index row's brand name morphs into this one (§8.4). */
               style={{ viewTransitionName: `brand-${record.brand.slug}` } as CSSProperties}
             >
@@ -182,8 +200,24 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
           </div>
 
           {/* The headline reading, as an object. Four rows, the first of them the number itself —
-              the same anatomy as the hero's, lit from the dominant assistant's hue. */}
-          <dl className="bezel rounded-2xl px-5 py-4">
+              the same anatomy as the hero's on `/`, and now the same RECIPE.
+
+              IT WAS `bezel rounded-2xl`, and it was the last one of those on a public route. POLISH
+              §P5 re-cut the homepage's identical panel as "hairline outline, no fill" and §P3 put
+              every overlay at an 8px radius; four detail routes — this one, `/compare/[pair]`,
+              `/intents/[slug]` and `/platforms/[slug]` — kept the old object, so the most important
+              readout on each of them was a filled, gradient-veiled, shadow-cast card sitting beside
+              type that had already been stripped back to rules and air. Two grammars on one screen
+              is the "placed there haphazardly" the owner is describing.
+              Worse, `rounded-2xl` no longer resolves to a system token at all: `--radius-2xl` was
+              DELETED in the same pass (see the note beside the radius scale in `app/globals.css`),
+              so these four were painting at Tailwind's stock 16px — the one radius §P3 names as
+              wrong — while everything around them sat at 8px.
+              `bezel` also casts `--shadow-panel`, and in the dark edition that is a shadow under a
+              content box, which §0.1 refuses outright and the elevation policy reserves for things
+              that actually float. Nothing is lost: every row, every numeral, every interval and
+              every `n` below is untouched. */}
+          <dl className="rounded-lg border border-rule px-5 py-4">
             <div className="flex items-baseline justify-between gap-3 border-b border-rule-faint pb-3">
               <dt className="readout text-rd-sm">Pick rate</dt>
               <dd className="num text-n2 text-fg">{pct(record.choice.share)}</dd>
@@ -216,28 +250,29 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
         {/* --- Fig. 1 + Fig. 2 -------------------------------------------------
             The gap IS the hairline (§8.4): `gap-px bg-rule`, children on `bg-page`, and not one
             border property in the grid. */}
-        <div className="mt-px grid gap-px bg-rule lg:grid-cols-2">
-          <div className="bg-page py-8 lg:pr-8">
+        <div className="mt-px grid grid-cols-1 gap-px bg-rule lg:grid-cols-2">
+          <div className={`bg-page py-8 lg:pr-8 ${FIGURE_CELL}`}>
             <Figure
               id="funnel"
+              className={FIGURE_FILL}
               title="Named, shortlisted, picked"
               caption={{
                 n: record.ownEffectiveN,
-                uncertainty: `95% cluster bootstrap on picked, ${DEFAULT_DRAWS} draws`,
-                note: "Named and shortlisted are counts, not estimates.",
+                uncertainty: "95% interval",
               }}
             >
               <FunnelRail stages={buildFunnel(record)} brandName={record.brand.name} />
             </Figure>
           </div>
 
-          <div className={`bg-page py-8 ${RIGHT_CELL}`}>
+          <div className={`bg-page py-8 ${RIGHT_CELL} ${FIGURE_CELL}`}>
             <Figure
               id="history"
+              className={FIGURE_FILL}
               title="Twelve weeks of pick rate"
               caption={{
                 n: record.effectiveN,
-                uncertainty: `95% cluster bootstrap per week, ${DEFAULT_DRAWS} draws`,
+                uncertainty: "95% interval",
               }}
             >
               <IntervalSeries
@@ -262,8 +297,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             title="Pick rate by assistant"
             caption={{
               n: record.effectiveN,
-              uncertainty: `95% cluster bootstrap per assistant, ${DEFAULT_DRAWS} draws`,
-              note: "The assistant is named, not the model behind it.",
+              uncertainty: "95% interval",
             }}
           >
             <PlatformSplit splits={record.platformSplit} baseline={record.choice.share} />
@@ -280,11 +314,10 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
             title="Best and worst shopping scenarios"
             caption={{
               n: record.ownEffectiveN,
-              uncertainty: `95% cluster bootstrap per scenario, ${DEFAULT_DRAWS} draws`,
-              note: "One scale across both panels.",
+              uncertainty: "95% interval",
             }}
           >
-            <div className="grid gap-px bg-rule lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-px bg-rule lg:grid-cols-2">
               <div className="bg-page lg:pr-8">
                 <p className="readout mb-3 text-rd-xs text-accent">Best five</p>
                 <RankedBars
@@ -321,23 +354,25 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
         </div>
 
         {/* --- Fig. 5 + Fig. 6 ------------------------------------------------ */}
-        <div className="mt-px grid gap-px border-t border-rule bg-rule lg:grid-cols-2">
-          <div className="bg-page py-8 lg:pr-8">
+        <div className="mt-px grid grid-cols-1 gap-px border-t border-rule bg-rule lg:grid-cols-2">
+          <div className={`bg-page py-8 lg:pr-8 ${FIGURE_CELL}`}>
             <Figure
               id="reasons"
+              className={FIGURE_FILL}
               title="What wins it decisions, and what loses them"
               caption={{
                 n: record.ownEffectiveN,
-                uncertainty: "no interval: reason shares, not a rate",
+                uncertainty: "no interval",
               }}
             >
               <ReasonProfile wins={record.winReasons} losses={record.lossReasons} />
             </Figure>
           </div>
 
-          <div className={`bg-page py-8 ${RIGHT_CELL}`}>
+          <div className={`bg-page py-8 ${RIGHT_CELL} ${FIGURE_CELL}`}>
             <Figure
               id="substitution"
+              className={FIGURE_FILL}
               title="Who wins the decisions it loses"
               aside={
                 topRival && (
@@ -354,7 +389,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
               }
               caption={{
                 n: record.substitution.lostCount,
-                uncertainty: "no interval: a count, not a rate",
+                uncertainty: "no interval",
               }}
             >
               <RankedBars
@@ -423,8 +458,15 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
           </div>
         </section>
 
-        {/* --- The register — how this page is cited -------------------------- */}
-        <FigureRegister figures={figures} className="mt-12" />
+        {/* THE REGISTER IS DELETED (owner review / CRITICAL 4).
+
+            `FIGURES ON THIS PAGE` reprinted all six figure titles and all six sample sizes a
+            second time — 19 text nodes and ~40 words restating what is already set above each
+            figure, on the route measured at 6.7x its word budget and the worst on the site. A
+            register earns its place where a reader cites a figure by number from somewhere else;
+            nothing on this site does. Removing it also switches OFF the `Fig. n` gutter numbers,
+            which the Figure component paints only where a register is present — so six more
+            labels go with it, and nothing that carries a measurement moves. */}
       </div>
     </PageShell>
   );

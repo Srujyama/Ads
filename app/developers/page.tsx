@@ -144,7 +144,7 @@ export default function Developers() {
         */}
         <section className={cn(WRAP, "grid grid-cols-12 items-end gap-x-8 gap-y-8 pt-14")}>
           <div className="col-span-12 lg:col-span-7">
-            <h1 className="max-w-[14ch] text-d2 font-medium tracking-[-0.026em] text-balance text-fg">
+            <h1 className="max-w-[14ch] text-d2 text-balance text-fg">
               Five endpoints. No key.
             </h1>
             <p className="mt-5 max-w-[46ch] text-md text-fg-secondary">
@@ -250,9 +250,11 @@ export default function Developers() {
             <Snippet label="Response headers">{headers}</Snippet>
             <dl className="readout divide-y divide-rule-faint border-t border-rule text-rd-sm">
               {[
+                /* POLISH §P1.1: the ETag's INPUTS are the documentation; the live values of the
+                   run id and the method version are not. They are served in the envelope above
+                   and in every response header beside it, which is where an API consumer reads
+                   them — printing them again as page furniture is the deleted dateline. */
                 ["ETAG OVER", "API · METHOD · RUN · RESOURCE"],
-                ["RUN", meta.runId.toUpperCase()],
-                ["METHOD", meta.version],
                 ["BREAKING CHANGE", `/${API_VERSION} FROZEN · NEW PATH`],
               ].map(([term, value]) => (
                 <div className="flex items-baseline justify-between gap-4 py-2.5" key={term}>

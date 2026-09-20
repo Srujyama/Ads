@@ -75,14 +75,17 @@ export default function BadgesPage() {
         */}
         <section className={cn(WRAP, "grid grid-cols-12 items-end gap-x-8 gap-y-10 pt-14")}>
           <div className="col-span-12 lg:col-span-6">
-            <h1 className="max-w-[12ch] text-d2 font-medium tracking-[-0.026em] text-balance text-fg">
+            <h1 className="max-w-[12ch] text-d2 text-balance text-fg">
               A badge must expire.
             </h1>
+            {/* Two rows, not four. `EXPIRY 90 DAYS` is the Rules row "Every badge expires ·
+                90 DAYS, DRAWN IN", four inches below it, and the dated row under it is the
+                concrete version of the same fact. `STAMP EXAMPLE DATA — NOT FOR PUBLICATION` was
+                the site's second example-data disclosure; POLISH §P1.5 keeps exactly one, in the
+                footer. On a 119-word page that is two of four rows saying something twice. */}
             <dl className="readout mt-8 divide-y divide-rule-faint border-t border-rule text-rd-sm">
               {[
-                ["EXPIRY", "90 DAYS"],
                 ["THIS RUN WOULD EXPIRE", shortDate(expiry.toISOString())],
-                ["STAMP", "EXAMPLE DATA — NOT FOR PUBLICATION"],
                 ["PUBLISHABLE", "NO · GATES: HOLD"],
               ].map(([term, value]) => (
                 <div className="flex items-baseline justify-between gap-4 py-2.5" key={term}>
@@ -159,9 +162,6 @@ export default function BadgesPage() {
         {/* §04 — THE EMBED. The link is not optional: it is what makes the badge checkable. */}
         <section className={cn(WRAP, "pt-20")}>
           <h2 className="text-d4 font-medium text-fg">How to place one</h2>
-          <p className="readout mt-3 text-rd-sm text-fg-caption">
-            THE LINK IS REQUIRED · WE ALSO SEND A LINK HEADER
-          </p>
           <pre
             aria-label="Badge embed code"
             className="scroll-aware-x m-0 mt-6 overflow-x-auto border border-rule-faint p-4 font-mono text-xs leading-[1.6] text-fg-caption"
@@ -186,12 +186,14 @@ export default function BadgesPage() {
         </section>
 
         <section className={cn(WRAP, "mt-20 border-t border-rule pt-4")}>
+          {/* The status itself is in the hero readout, in the flag colour, above the fold. This
+              is the way to the rule behind it, not a second reading of it. */}
           <Link
             href="/methodology#gates"
             className="readout flex items-baseline justify-between gap-4 text-rd text-fg-caption hover:text-fg"
           >
             <span>THE PUBLICATION GATES</span>
-            <span className="text-flag">HOLD</span>
+            <span aria-hidden>→</span>
           </Link>
         </section>
       </div>

@@ -7,9 +7,17 @@
    §4.13 (prefers-contrast), §5.3 (interactive), §5.5 (the six keyframes).
 
    WHAT IS IN HERE, IN ORDER: the three token layers · geometry, layering and density ·
-   elevation · the declared light source · the eleven composite utilities · six keyframes ·
-   @layer base · the legacy imports. Eleven utilities is the whole vocabulary a component
-   may reach for beyond Tailwind's own; a twelfth is a decision, not a commit.
+   elevation · the declared light source · the twelve composite utilities · six keyframes ·
+   @layer base · the print edition. Twelve utilities is the whole vocabulary a component
+   may reach for beyond Tailwind's own; a thirteenth is a decision, not a commit. The twelfth
+   is `container-page` (POLISH P0), and the decision is argued where it is declared: four
+   containers put the first heading on four different x-positions.
+
+   THIS IS THE WHOLE STYLESHEET. There is no second one. The eight hand-rolled legacy sheets —
+   7,619 lines of them — were deleted at T22 along with the `legacy` cascade layer that held them,
+   the unlayered `.interactive`/`.bezel` `revert-layer` scaffolding that fought them, and the
+   components that only existed to wear their class names. `print.css` below is the one other
+   import, and it is one `@media print` block.
 
    THREE TOKEN LAYERS, and only one of them is public (§2.1):
 
@@ -24,26 +32,18 @@
    without baking their values, so `bg-panel text-fg border-rule` re-themes from one attribute
    on <html> and no component ever writes a `dark:` variant.
 
-   ── MIGRATION NOTE (DESIGN-SYSTEM.md §9, Wave 0) ──────────────────────────────
-   The eight legacy stylesheets are still imported, and they are imported LAST on purpose.
-   They are unlayered, so they outrank everything Tailwind emits (which lives in @layer
-   theme/base/components/utilities), and being last in source order they also outrank the
-   unlayered LAYER 2 block below on the handful of custom properties whose names collide
-   (--fg, --edge, --edge-strong, --accent, --focus, --pf-*, --gutter, --z-header).
-   That is deliberate: the two systems run side by side until T22 deletes app/styles/*,
-   and until then the old system wins every tie. Nothing should look different yet.
+   TWO THINGS THE DELETION FIXED, and both were silent. `base.css` declared `.grid` and
+   `.sticky` — single-word class names that collide with Tailwind's own utilities — so a bare
+   `grid` pinned `grid-template-columns` to a 2-column template and a bare `sticky` pinned
+   `top` and `z-index`. Every call site had to pair `grid` with an explicit `grid-cols-*` to
+   get what it asked for. And `tokens.css` redeclared `--radius-xs` at 6px in the legacy
+   layer, so `rounded-xs` painted twice the 3px @theme declares below. Both are gone with the
+   sheets; neither needed a fix of its own.
    ============================================================================= */
 
-@layer theme, base, components, legacy, utilities;
+@layer theme, base, components, utilities;
 @import "tailwindcss";
 
-/* Legacy sheets are imported into their own cascade layer, ordered AFTER Tailwind's
-   components but BEFORE its utilities. Unlayered CSS beats every layer regardless of
-   specificity, so while app/styles/* was unlayered it silently outranked every Tailwind
-   utility — base.css defines .grid and .sticky, which hijacked those utility names and
-   broke the masthead, the dateline and the footer grid. Layering it here keeps legacy
-   winning over Tailwind base/components (so unconverted routes look identical) while
-   letting utilities win (so converted markup behaves). Delete with app/styles/* at T22. */
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
@@ -107,7 +107,16 @@
   --color-flag-300: oklch(0.820 0.095 27);  /* #fcada3  10.94 on page */
   --color-flag-400: oklch(0.740 0.150 27);  /* #fb8276   8.06 on page ← dark flag */
   --color-flag-500: oklch(0.660 0.190 27);  /* #f0574e   5.83 */
-  --color-flag-600: oklch(0.580 0.190 27);  /* #d33b36   4.64 on paper ← light flag */
+  --color-flag-600: oklch(0.580 0.190 27);  /* #d33b36   4.64 on paper */
+  /* The light edition's flag, and the one stop on this ramp that exists for a measured reason
+     rather than for the shape of the ramp. flag-600 clears 4.64:1 as ink ON PAPER, but the flag is
+     almost never ink on paper — it is ink on `--flag-tint`, its own 10% wash, which is the ground
+     of every `NO SIGNAL`, `BAD PICK` and `GATES: HOLD` chip on the site. There it composites to
+     #f9eaea and measures 4.03:1, under the floor. Measured live by `tools/contrast.mjs --theme
+     light`, which failed on exactly those chips at /dashboard/calibration and /decisions and on
+     nothing else. 0.53 puts it at 4.98:1 on its own tint over paper, 4.78:1 over a band and
+     5.74:1 as plain ink. The dark edition is untouched: flag-400 on flag-tint there is 7.1:1. */
+  --color-flag-700: oklch(0.530 0.190 27);  /* #c22826   5.74 on paper ← light flag */
 
   /* ══ THE FIVE ASSISTANTS ═════════════════════════════════════════════════
      RE-SPACED. Every pair clears ΔL ≥ 0.10 AND Δh ≥ 40°, and every hue clears
@@ -136,16 +145,32 @@
 
   --font-weight-normal:   400;
   --font-weight-book:     450;
-  --font-weight-medium:   510;   /* every heading on the site. Never 600, never 700. */
+  --font-weight-medium:   510;   /* every heading BELOW the display rungs. Never 600, never 700. */
   --font-weight-semibold: 590;
   --font-weight-bold:     680;
 
-  /* DISPLAY ramp — Inter, weight 510. One tracking cliff at 32px, not a curve. */
-  /* d0 — the §14.3 hero rung. Isomorphic Labs sets a three-word hero at ~96px; with the copy
-     budget at <=8 words a headline needs a rung above d1 to carry the page. Weight 450. */
-  --text-d0: 6rem;      --text-d0--line-height: 0.98; --text-d0--letter-spacing: -0.032em;
-  --text-d1: 4.5rem;    --text-d1--line-height: 1.00; --text-d1--letter-spacing: -0.028em;
-  --text-d2: 3.5rem;    --text-d2--line-height: 1.04; --text-d2--letter-spacing: -0.026em;
+  /* ── THE DISPLAY WEIGHT (POLISH.md P0, and it corrects §3's "510 everywhere") ──────────
+     Measured live on the two reference sites rather than assumed: isomorphiclabs.com sets its
+     h1 at 56px / weight 200, lila.ai at 64px / weight 400. Ours was 72px / weight 450 and read
+     heavier and cheaper than both. At 24px 510 is a heading; at 56px the same 510 is a slab.
+     Inter's variable weight axis reaches 100, so a display weight costs nothing but a token —
+     and `font-synthesis-weight: none` in @layer base means a face that cannot reach it clamps
+     rather than faking it. 250 is the rung: thinner than lila, one step off Isomorphic's 200,
+     and still legible at 48px on the light edition's paper ground.                        */
+  --font-weight-display: 250;
+
+  /* DISPLAY ramp — Inter. d0–d2 carry --font-weight-display and a flat -0.02em; d3 and below
+     stay at the call site's own weight, because a 44px section head is not a hero.
+     THE SIZES CAME DOWN, which is the counter-intuitive half of the finding: both reference
+     heroes are SMALLER than ours was and read better, so the refinement is weight plus air,
+     not size. d0 is 64px (was 96 — "do NOT chase 96px"), d1 56px (was 72, exactly
+     Isomorphic's number), d2 48px (was 56). §14.3's hero target: 56–64px at weight 200–300. */
+  --text-d0: 4rem;      --text-d0--line-height: 1.02; --text-d0--letter-spacing: -0.020em;
+  --text-d0--font-weight: var(--font-weight-display);
+  --text-d1: 3.5rem;    --text-d1--line-height: 1.04; --text-d1--letter-spacing: -0.020em;
+  --text-d1--font-weight: var(--font-weight-display);
+  --text-d2: 3rem;      --text-d2--line-height: 1.06; --text-d2--letter-spacing: -0.020em;
+  --text-d2--font-weight: var(--font-weight-display);
   --text-d3: 2.75rem;   --text-d3--line-height: 1.08; --text-d3--letter-spacing: -0.024em;
   --text-d4: 2rem;      --text-d4--line-height: 1.14; --text-d4--letter-spacing: -0.022em;
   --text-d5: 1.5rem;    --text-d5--line-height: 1.25; --text-d5--letter-spacing: -0.016em;
@@ -166,9 +191,14 @@
   --text-rd-lg--letter-spacing: 0.040em; --text-rd-lg--font-weight: 500;
   --text-rd:    0.6875rem; --text-rd--line-height: 0.875rem;
   --text-rd--letter-spacing: 0.065em;    --text-rd--font-weight: 500;
-  --text-rd-sm: 0.625rem;  --text-rd-sm--line-height: 0.8125rem;
+  /* rd-sm and rd-xs WERE 10px and 9px. Four readout rungs inside a 3px band is not a hierarchy —
+     measured on `/`, 64 elements sat across 9/10/11px, which reads as grit rather than structure
+     (Isomorphic ships 7 distinct sizes on a whole page; we shipped 9 on one route). Both now sit
+     at the 11px workhorse and are separated by TRACKING and WEIGHT, which are perceivable at this
+     size where a 1px step is not. */
+  --text-rd-sm: 0.6875rem; --text-rd-sm--line-height: 0.875rem;
   --text-rd-sm--letter-spacing: 0.100em; --text-rd-sm--font-weight: 600;
-  --text-rd-xs: 0.5625rem; --text-rd-xs--line-height: 0.75rem;
+  --text-rd-xs: 0.6875rem; --text-rd-xs--line-height: 0.875rem;
   --text-rd-xs--letter-spacing: 0.130em; --text-rd-xs--font-weight: 600;
 
   /* NUMERAL ramp — n1/n2 are NEWSREADER weight 300 tabular (the display
@@ -183,9 +213,37 @@
   /* ══ SPACE ══ 4px base. Tailwind v4 generates every step from this.         */
   --spacing: 0.25rem;
 
-  --container-prose: 40rem;   /*  640px — ~62ch at 17px. Article measure.      */
-  --container-shell: 76rem;   /* 1216px — editorial + marketing column         */
-  --container-wide:  90rem;   /* 1440px — index table, dashboard, matrices     */
+  --container-prose: 40rem;   /*  640px — ~62ch at 17px. Article measure.   */
+
+  /* ══ THE ONE CONTAINER, AND THE BRIDGE THAT MAKES THE OLD SPELLING MEAN IT ══════════════
+     Measured before this block existed: the first heading sat at x=20 on `/` and `/index`,
+     x=64 on `/brands/*` and `/compare/*`, x=132 on `/about` and `/methodology`, x=284 on
+     `/dashboard`. Four containers, no shared edge — nothing was centred on anything, so
+     nothing looked placed.
+
+     The canonical box is `container-page` below: 1280px, centred, gutters 96 / 64 / 24.
+     But every surface on this site — the masthead, the dateline, the readout rail, the
+     footer, and every route's own WRAP — spells its container as
+     `mx-auto w-full max-w-(--container-shell|wide) px-5`, and those live in files this pass
+     does not own. So rather than leave them at a second edge, the two tokens are re-derived
+     to land that spelling EXACTLY on the container-page edge:
+
+         element width  = min(viewport, --container-*)
+         content edge   = (viewport - width) / 2 + 20px        (the px-5)
+         target edge    = (viewport - 1280px) / 2 + --page-gutter
+
+     Solve for width and the token is the content box plus the 40px of px-5 it contains:
+
+         --container-* = min(--container-page, 100%) - 2 * --page-gutter + 2.5rem
+
+     which is what is written below. At 1440 that is 1128px, putting every heading at 176px;
+     at 1280, 1128px → 96px; at 1100, 1012px → 64px; at 390, 382px → 24px. `100%` resolves
+     against the element's containing block, which for all of the above is the viewport.
+     WIDE AND SHELL ARE NOW THE SAME NUMBER on purpose: two content widths is two left edges
+     the moment a route picks the other one. As call sites migrate to `container-page` they
+     land on the same pixel, so the migration is invisible — which is the point.           */
+  --container-shell: calc(min(var(--container-page), 100%) - 2 * var(--page-gutter) + 2.5rem);
+  --container-wide:  calc(min(var(--container-page), 100%) - 2 * var(--page-gutter) + 2.5rem);
 
   /* ══ RADIUS ══ An instrument has tight corners. Nothing here is a pill.     */
   --radius-xs:   3px;  /* chips, ticks, the interval track      */
@@ -193,7 +251,14 @@
   --radius-md:   6px;  /* buttons, selects, menu items — default */
   --radius-lg:   8px;  /* cards, panels, figures                 */
   --radius-xl:  10px;  /* dialogs, popovers, the app frame       */
-  --radius-2xl: 14px;  /* the hero readout block. One use.       */
+  /* --radius-2xl: 14px — DELETED. It existed for the hero readout block on `/`, which POLISH §P5
+     re-cut as a hairline at --radius-lg (8px): "hairline outline, no fill". Nothing on `/` asks
+     for 14px any more. The token is not removed outright because four other routes still spell
+     `bezel rounded-2xl` on their own readout block (`/brands/[slug]`, `/platforms/[slug]`,
+     `/compare/[pair]`, `/intents/[slug]`) and deleting the token stops Tailwind emitting the
+     utility, which would square those four corners rather than fix them. It is dead the moment
+     those four move to `rounded-lg border border-rule`; nothing new may spell it.            */
+  --radius-2xl: 14px;  /* LEGACY — four `bezel` readouts outside `/`. Do not adopt.  */
 
   /* ══ MOTION ══ */
   --ease-snap:  cubic-bezier(0.25, 0.46, 0.45, 0.94);  /* house. 90% of transitions */
@@ -287,23 +352,70 @@
   --heat-6: oklch(0.8650 0.195 150 / 0.25);  /* #284f36 · fg  8.36:1 ← CAP */
 }
 
+/* THE LIGHT EDITION. POLISH.md §P2 — "light mode does not exist" — and it is a real edition, not
+   the dark one with the ramp reversed. The difference is PHYSICS, and it decides four tokens:
+
+   In the dark edition a raised thing is LIGHTER than the page (ink-000 → ink-100) and its rim is
+   brightest where the light is. Mirroring that literally on paper gives you a surface that is
+   DARKER than the page with a dark smudge on the lit corner — a floating menu that reads recessed
+   and a card that reads dirty. On paper, up is toward the light: a raised surface is the whitest
+   thing on the page and what says it is raised is a HAIRLINE plus a SHADOW, never a fill and never
+   a glow. So `--surface-panel`, `--surface-veil` and `--edge-lit` invert their sense here rather
+   than their value, and `--graphic-faint` moves one stop because 1.4:1 of grey hides on white in a
+   way that 1.6:1 of grey does not hide on black. Each is argued at its own line. */
 [data-theme="light"] {
   color-scheme: light;
 
   --surface-page:  var(--color-paper-000);
   --surface-band:  var(--color-paper-050);
-  --surface-panel: var(--color-paper-100);
+  /* PAPER-000, NOT PAPER-100, AND THIS IS THE CENTRAL LIGHT-EDITION DECISION.
+     `--surface-panel` is the ground of every floating layer (§P3's `POP_SURFACE`: the dropdown,
+     the select, the palette, the dialog, the tooltip, the toast, the mobile sheet) and of the
+     sticky `<thead>`. At paper-100 a menu was #f2f3f5 over a #fdfdfe page — 1.09:1 DARKER than
+     what it floats above, which is the signature of a recessed well, not of a sheet held above
+     the desk. Measured on the open nav menu at 1440 in light: a grey slab with a 1.23:1 border.
+     White, plus `--rule` outside and the lit rim inside `--shadow-pop`, plus a five-layer contact
+     shadow, is the same object drawn right.
+     It also retires a flagged violation for free: §2.2 recorded `--color-pf-perplexity-lt` at
+     2.95:1 on `--surface-panel` and carried a hand rule ("in the light edition a plot ground is
+     never a panel") to work around it. With the panel at paper-000 that ground IS the page and
+     the mark measures 3.23:1, clear of the 3:1 a graphical object owes. The rule stays true; it
+     just no longer has anything to catch. */
+  --surface-panel: var(--color-paper-000);
   --surface-card:  var(--color-paper-000);
   --surface-hover: var(--color-paper-150);
-  --surface-veil:  oklch(0 0 0 / 0.02);
-  --surface-scrim: oklch(0.19 0.006 258 / 0.55);
+  /* WHITE, NOT BLACK. The veil is `bezel`'s "exactly one step off whatever it stands on" composite
+     (§4.2), and the step is toward the light source in both editions — which on paper means UP.
+     At `oklch(0 0 0 / 0.02)` every bezel on the site came out at #f9f9fa on a #fdfdfe page: the
+     hero readout, every dashboard panel, every Card, rendered as a soft grey slab, which is most
+     of what the review saw as "a white panel floating in it". 0.55 white is the same perceptual
+     step the dark edition's 3% white is — it lifts paper-100 to ≈paper-050 and paper-050 to
+     ≈paper-000 — and it is a no-op on a card that already sits at the top of the ramp, which is
+     exactly right: there, the hairline is the whole drawing (§P5, "hairline outline, no fill"). */
+  --surface-veil:  oklch(1 0 0 / 0.55);
+  /* 0.40, down from 0.55. The two editions ask completely different amounts of the scrim, which is
+     why one number could not serve both: in the dark edition it is ink-000 over an ink-000 page —
+     it dims almost nothing, and what separates the dialog is that the dialog is LIGHTER than the
+     room. On paper the dialog is the same white as the page, so the scrim is the only separation
+     there is, and it is also the only thing on screen that can turn the whole site into a
+     different colour. At 0.55 the page behind the command palette went mid-grey and the light
+     edition read as the dark one for as long as the dialog was open. 0.40 of paper-900 still puts
+     a white sheet unmistakably in front of a dimmed page and stays recognisably the light site. */
+  --surface-scrim: oklch(0.19 0.006 258 / 0.40);
 
   --rule-faint:  var(--color-paper-150);
   --rule:        var(--color-paper-200);
   --rule-strong: var(--color-paper-300);
   --edge:        oklch(0 0 0 / 0.07);
   --edge-strong: oklch(0 0 0 / 0.12);
-  --edge-lit:    oklch(0 0 0 / 0.05);
+  /* THE OCCLUDED EDGE, not the lit one — the light edition's rim is the half of the hairline the
+     light does NOT reach. Named `--edge-lit` because it is the same slot in the same recipe, and
+     renaming it per theme would mean every component had to know which edition it was in. It is
+     read in exactly two places, both of them `.bezel::after`: the base rim and the `[data-platform]`
+     room tint, and the mask that decides WHERE it is drawn is inverted for this edition further
+     down the file, beside `--lux`. A tenth of an opaque ink line reads on paper; 5% black did not,
+     and at the light position it read as a smudge. */
+  --edge-lit:    oklch(0.19 0.006 258 / 0.14);
 
   --fg:           var(--color-paper-900);  /* 18.20:1 */
   --fg-caption:   var(--color-paper-800);  /* 13.44:1 */
@@ -311,7 +423,16 @@
   --fg-faint:     var(--color-paper-600);  /*  5.43:1 */
   --fg-disabled:  var(--color-paper-400);
   --graphic:       var(--color-paper-500);
-  --graphic-faint: var(--color-paper-300);
+  /* PAPER-400 (2.12:1), one stop down from the mirrored paper-300 (1.41:1). This is the quiet
+     graphic tier — the hatch that means NOT MEASURED, the FloorGauge's detection ticks, the
+     sparkline baseline, a plot's axis rule, the scrollbar thumb — and it is deliberately below the
+     3:1 a load-bearing mark owes, in both editions, because nothing in it is the only carrier of a
+     fact. But the two editions are not symmetrical: the dark tier is ink-300 at 1.56:1 on a ground
+     with nothing behind it, while paper-300 on white measured 1.41:1 and genuinely disappeared —
+     the `NOT MEASURED — WE DO NOT SEE PURCHASES` hatch on /research and the whole
+     /dashboard/calibration card set read as blank white at 1440. paper-400 is still quiet and is
+     actually present. */
+  --graphic-faint: var(--color-paper-400);
 
   --accent:      var(--color-signal-800);  /* 7.63:1 on paper — the ramp flips */
   --accent-fill: var(--color-signal-800);
@@ -319,7 +440,7 @@
   --accent-dim:  var(--color-signal-700);
   --accent-tint: oklch(0.430 0.100 150 / 0.10);
   --accent-wash: oklch(0.430 0.100 150 / 0.05);
-  --flag:        var(--color-flag-600);    /* 4.64:1 */
+  --flag:        var(--color-flag-700);    /* 5.74:1 on paper · 4.98:1 on --flag-tint */
   --flag-tint:   oklch(0.580 0.190 27 / 0.10);
 
   --invert-fill: var(--color-paper-900);
@@ -340,10 +461,17 @@
   --heat-6: oklch(0.430 0.100 150 / 0.44);  /* #9ab7a4 · fg  8.51:1 ← CAP */
 }
 
-/* ⚠ Light-theme perplexity is 2.95:1 on --surface-panel. The rule that fixes it, and it is a
-   real rule, not a note: in the light edition a plot ground is always --surface-page or
-   --surface-band, never --surface-panel. On --surface-band perplexity is 3.10:1.
-   Enforced by `tools/contrast.mjs --series`. */
+/* THE PERPLEXITY MARK, which §2.2 flagged at 2.95:1 on `--surface-panel` — RESOLVED, and by the
+   panel change above rather than by moving the hue. `--color-pf-perplexity-lt` is the lightest
+   stop of the five-assistant series and it is a MARK, not ink: it owes 3:1 as a graphical object
+   and nothing lower is ever set in type (verified with `tools/contrast.mjs --series`, which walks
+   the live marks on every route and would report it as `mark light <route>` if it were).
+
+   Its three possible grounds in this edition now measure: --surface-page 3.23:1, --surface-panel
+   3.23:1 (paper-000 as of this pass), --surface-band 3.10:1. All three clear. The standing rule —
+   in the light edition a plot ground is `--surface-page` or `--surface-band`, never a panel — is
+   kept because it is a good rule about what a plot stands on, not because the palette still needs
+   it to be safe. Enforced by `tools/contrast.mjs --series`. */
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    ELEVATION — LIGHT ON AN EDGE, NOT SHADOW UNDER A BOX  (§4.2)
@@ -387,18 +515,44 @@
   --shadow-focus:  0 0 0 2px var(--surface-page), 0 0 0 4px var(--focus);
 }
 
+/* THE LIGHT EDITION'S ELEVATION. Not one dark recipe survives into it: a ring of white on a white
+   page is nothing, and a dark halo around a box on paper is dirt, not depth (§P2). Here a raised
+   thing is separated by a HAIRLINE and the SHADOW IT CASTS, and by nothing else — no fill step, no
+   glow, no border that tries to be both.
+
+   The ink is `oklch(0.19 0.006 258 / a)` and not `oklch(0 0 0 / a)`: paper-900, the same cool
+   blue-violet as everything else in the system. Pure black under a white box is the one thing that
+   makes a light UI look like a screenshot of a different light UI pasted onto this one.
+
+   Every recipe below reads `--hair`, so all of it is a genuine half-pixel on a 2x panel. */
 [data-theme="light"] {
+  /* A CONTENT PANEL DOES NOT FLOAT (§4.2's elevation policy). One hairline, and a contact shadow
+     thin enough to be a seam rather than a lift. */
   --shadow-panel:  inset 0 0 0 var(--hair) var(--edge),
-                   0 1px 2px 0 oklch(0 0 0 / 0.05);
+                   0 1px 2px -1px oklch(0.19 0.006 258 / 0.08);
+
   --shadow-raised: inset 0 0 0 var(--hair) var(--edge),
-                   0 1px 1px 0  oklch(0 0 0 / 0.07),
-                   0 3px 2px 0  oklch(0 0 0 / 0.04),
-                   0 8px 16px -6px oklch(0 0 0 / 0.08);
-  --shadow-pop:    inset 0 0 0 var(--hair) var(--edge),
-                   0 1px 1px -0.5px oklch(0 0 0 / 0.07),
-                   0 4px 8px -3px   oklch(0 0 0 / 0.07),
-                   0 12px 24px -8px oklch(0 0 0 / 0.09),
-                   0 28px 56px -20px oklch(0 0 0 / 0.11);
+                   0 1px 1px -0.5px oklch(0.19 0.006 258 / 0.09),
+                   0 3px 4px -2px   oklch(0.19 0.006 258 / 0.07),
+                   0 8px 16px -6px  oklch(0.19 0.006 258 / 0.10);
+
+  /* THE FLOATING LAYER. Six layers, alphas increasing as the offset falls — the same physically
+     correct contact stack the dark edition builds out of rings, rebuilt out of shadow.
+     Layer 1 is the one addition to the dark shape and it is load-bearing here: a white inner rim
+     along the top edge, which is the sheet's own thickness catching the overhead light. It is what
+     stops a white panel on a white page from reading as a hole. Layer 2 is an OPAQUE-feeling ring
+     at 9% paper-900 that closes the hairline `--rule` leaves open at the corners. */
+  --shadow-pop:    inset 0 1px 0 0 oklch(1 0 0 / 0.90),
+                   0 0 0 1px        oklch(0.19 0.006 258 / 0.09),
+                   0 1px 1px -0.5px oklch(0.19 0.006 258 / 0.08),
+                   0 4px 8px -3px   oklch(0.19 0.006 258 / 0.09),
+                   0 12px 24px -8px oklch(0.19 0.006 258 / 0.11),
+                   0 28px 56px -20px oklch(0.19 0.006 258 / 0.14);
+
+  /* The punch is a KNOCKOUT, not a glow: it paints the ground's own colour outward so a tooltip
+     separates from a dense plot without a panel hiding four data points to show one. On paper that
+     is white eating white, which is why it stays in this edition — the one dark recipe whose
+     meaning survives the change of ground. */
   --shadow-punch:  0 0 24px 10px var(--surface-page);
 }
 
@@ -453,8 +607,12 @@
 :root {
   --hair: 1px;
   --header-h: 52px;
-  --dateline-h: 28px;
-  --chrome-h: calc(var(--header-h) + var(--dateline-h));  /* 80px */
+  /* The dateline strip ("PILOT 0.4 · RUN-… · SEP 18 2026 · RUNNING SHOES") was deleted at the
+     owner's third request. Its 28px kept feeding --chrome-h, so every sticky <thead> on the site
+     parked 28px below the masthead with live content visible in the gap. Kept as a named 0 so the
+     six consumers and the DashboardShell height calc stay valid; the 2px is the residue strip. */
+  --dateline-h: 0px;
+  --chrome-h: calc(var(--header-h) + 2px);
   --rail-w: 14.5rem;      /* 232px — ONE geometry: public marginalia AND dashboard nav */
   --rail-gap: 2.5rem;     /* 40px */
   --rail-min: 75rem;      /* 1200px — below this the rail reflows inline */
@@ -462,10 +620,32 @@
   --gutter: 2.75rem;      /* 44px — the measurement gutter column */
   --inset: 1.5rem;        /* 24px — Linear's --homepage-padding-inset */
 
+  /* THE PAGE BOX. Both halves of it are tokens because both halves are read in three places:
+     the `container-page` utility, the --container-* bridge above, and the dashboard shell. */
+  --container-page: 80rem;   /* 1280px — the one content box, every route */
+  --page-gutter: 1.5rem;     /*  24px below 768 */
+
+  /* ── THE VERTICAL SCALE. THREE RUNGS, AND THERE IS NO FOURTH (POLISH.md P5) ──────────────
+     The gate measured the gaps on `/` at 168 / 40 / 96 / 210px: four numbers, no scale, which
+     is most of what "placed there haphazardly" actually is. Written as plain custom properties
+     beside the other geometry rather than in `@theme`, for two reasons that are both real:
+     Tailwind v4 has no named `--spacing-*` namespace (only the `--spacing` multiplier base, so
+     `mt-section` would never compile), and `@theme` tree-shakes any variable no utility
+     references — a rung a page has not adopted yet would simply not be emitted. Here they
+     always exist, and a call site spells one `pt-(--space-section)`, never a number.        */
+  --space-section: 10rem;    /* 160px — between major sections       */
+  --space-block:    6rem;    /*  96px — inside a section             */
+  --space-figure:   3rem;    /*  48px — a figure and its caption     */
+
   --z-footer: 50;  --z-header: 100; --z-rail: 40;
   --z-overlay: 500; --z-popover: 600; --z-palette: 650;
   --z-dialog: 700; --z-toast: 800; --z-tooltip: 1100; --z-skip: 5000;
 }
+
+/* Two steps, not a clamp: a gutter that slides continuously never reads as a decision, and the
+   reference bar is a step — Isomorphic's leftmost text sits at a flat 100px, lila's at 72px. */
+@media (min-width: 48rem) { :root { --page-gutter: 4rem; } }   /*  64px from 768  */
+@media (min-width: 80rem) { :root { --page-gutter: 6rem; } }   /*  96px from 1280 */
 
 /* §4.1 — on retina the card edge is a genuine half-pixel, which is the single
    cheapest thing that separates machined from drawn-in-a-browser. Used as
@@ -474,11 +654,17 @@
 
 /* DENSITY IS ONE ATTRIBUTE. Set on the shell; persisted to localStorage by the
    DensityToggle. The dashboard defaults to compact, everything else to
-   comfortable. Nothing else in the system hand-specifies a row height.       */
-[data-density="comfortable"] { --row-h: 2.75rem; --pad: 1rem;     --band-y: 7rem;   --lux-i: 1;    }
-[data-density="compact"]     { --row-h: 2.25rem; --pad: 0.625rem; --band-y: 3rem;   --lux-i: 0.55; }
+   comfortable. Nothing else in the system hand-specifies a row height.
+
+   --band-y IS THE VERTICAL SCALE AT THIS DENSITY, and it is now ON the scale rather than near
+   it: 96px (--space-block, "inside a section") at comfortable, 48px (--space-figure) at
+   compact and on a phone. It used to be 112px and 64px — two numbers that appear nowhere else
+   in the system, which is exactly how the gate came to measure gaps of 168/40/96/210 on one
+   page.                                                                                     */
+[data-density="comfortable"] { --row-h: 2.75rem; --pad: 1rem;     --band-y: var(--space-block);  --lux-i: 1;    }
+[data-density="compact"]     { --row-h: 2.25rem; --pad: 0.625rem; --band-y: var(--space-figure); --lux-i: 0.55; }
 @media (max-width: 640px) {
-  [data-density="comfortable"] { --band-y: 4rem; }
+  [data-density="comfortable"] { --band-y: var(--space-figure); }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -523,7 +709,8 @@
 [data-platform] { --focus: color-mix(in oklch, var(--series) 70%, var(--accent)); }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
-   THE UTILITY SURFACE — ELEVEN UTILITIES, AND THAT IS THE WHOLE VOCABULARY
+   THE UTILITY SURFACE — TWELVE UTILITIES, AND THAT IS THE WHOLE VOCABULARY
+   POLISH P0 container-page   ← the twelfth, and it is a decision: see the block below
    §3.4 num · figure-numeral · readout · ident
    §3.7 prose-measure
    §4.3 bezel
@@ -545,6 +732,45 @@
    beat `fixed` on the Radix Dialog — measured: the dialog rendered in flow at the
    foot of the document.
    ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── POLISH P0 container-page — THE ONE CONTAINER ────────────────────────────
+   The twelfth utility, and the argument for it is a measurement: with four containers in play
+   the first heading landed on four different x-positions (20 / 64 / 132 / 284 at 1440), which
+   the owner's review reads back as "it feels as though it was just placed there haphazardly".
+   A twelfth utility is cheaper than four containers.
+
+   1280px, centred, gutters 96 / 64 / 24. Every public route's content, the dashboard's grid,
+   and — through the --container-* bridge in the SPACE block above — the masthead, dateline,
+   readout rail and footer all resolve to this same edge. The bridge exists so the two spellings
+   are interchangeable to the pixel: a file that swaps
+   `mx-auto w-full max-w-(--container-shell) px-5` for `container-page` sees nothing move.
+
+   `inline-size: 100%` is load-bearing on a grid or flex item, where `margin-inline: auto`
+   alone leaves the box shrink-to-fit and the centring silently does nothing.                */
+@utility container-page {
+  margin-inline: auto;
+  inline-size: 100%;
+  max-inline-size: var(--container-page);
+  padding-inline: var(--page-gutter);
+}
+
+/* THE ONE CALL SITE THE BRIDGE CANNOT REACH, and it is deliberately narrow. `app/platforms/
+   _sheet.ts` (out of this pass's scope) adds `min-[75rem]:pl-16` on top of its `px-5` — 44px
+   of extra left inset invented so `<Figure>`'s number rail, which hangs 48px outside the
+   figure's own edge, had somewhere to land inside a 20px gutter. The page gutter is now 96px,
+   so the rail has 116px and the extra inset is not room, it is a second left edge: it is what
+   put `/brands/*` and `/compare/*` at x=64 while `/` sat at x=20.
+
+   Unlayered on purpose — an unlayered normal declaration outranks every cascade layer, which
+   is how `print.css` at the foot of this file beats Tailwind without an `!important`. Matching
+   on both class tokens rather than one keeps `RIGHT_CELL`, which legitimately carries
+   `min-[75rem]:pl-16` on a nested figure cell, untouched. It fails open: the day `_sheet.ts`
+   adopts `container-page` this selector stops matching and can be deleted.                  */
+@media (min-width: 75rem) {
+  main [class~="max-w-(--container-wide)"][class~="min-[75rem]:pl-16"] {
+    padding-inline-start: 1.25rem;
+  }
+}
 
 /* ── §4.3 bezel — THE ONE RAISED SURFACE ─────────────────────────────────────
    Nine competing card treatments collapse to this. It is the only way a surface
@@ -593,8 +819,64 @@
       transparent 100%);
   }
 }
-[data-theme="light"] .bezel::before { background: none; }
-[data-theme="light"] .bezel::after  { opacity: calc(var(--lux-i, 1) * 0.5); }
+/* ── THE LIGHT EDITION'S FALLOFF (§P2: "the --lux light source needs a light-appropriate falloff;
+      a dark glow on white is dirt") ─────────────────────────────────────────────────────────────
+   The same declared light source, the same `--lux-x/y`, the same scroll travel — and both halves
+   of the recipe read backwards on paper, so both are rewritten rather than switched off.
+
+   Before this pass `::before` was `background: none` (no falloff at all, so the light edition had
+   no light in it) and `::after` kept the dark mask at half strength, which drew the rim DARKEST
+   exactly where the light lands. That is the smudge on the hero readout's top corner in the
+   review's screenshot.
+
+   THE POOL is now what paper does under a lamp: it goes white at the light position and falls off
+   to nothing. On a card already at paper-000 that composites to no change — correct, and it is why
+   a hairline box on the page stays a hairline box. On a panel standing on a band, or on any tinted
+   or `[data-platform]` ground, it is a real lift. Same eight hand-stepped stops as the dark pool
+   (100/88/72/58/42/28/14/3 of the peak): the browser's linear interpolation between two stops is
+   what makes a radial wash look like a cheap gradient, and that is as true in white as in black.
+
+   THE RIM is inverted: `transparent` where the light falls, opaque away from it, so the hairline
+   is drawn on the two sides in shade and fades out over the lit corner. That is a sheet of paper
+   on a desk, and it is the same mask function with its stops turned around, which keeps one light
+   position driving one picture. `opacity` goes back to full `--lux-i` — the halving existed only
+   to make the wrong-signed rim survivable, and `[data-density="compact"]`'s 0.55 still quiets it
+   along with every other lit surface.                                                            */
+[data-theme="light"] .bezel::before {
+  /* z-index −1, AND THIS IS NOT A TWEAK. `bezel`'s pool is `z-index: 1`, which in CSS paint order
+     is step 6 — POSITIONED descendants — and that is ABOVE step 5, the element's own inline text.
+     `Panel` and `Card` each carry `relative z-[3]` on their content for exactly this reason, but
+     the hero readout block is a bare `<dl class="bezel …">` and does not. In the dark edition the
+     pool peaks at 7% white and nobody could see it painting over a glyph; the first light pool
+     written here peaked at 90% and washed `34.1%` on /intents/daily-trainer from paper-900 to
+     mid-grey while `getComputedStyle` still cheerfully reported paper-900 — a defect that only a
+     screenshot can find. −1 is the only value that puts a pseudo-element under in-flow content
+     (step 2, negative z-index) and it still paints over the element's own background (step 1), so
+     the wash lands exactly where it belongs: on the card, under the type. `isolation: isolate` on
+     `bezel` keeps it from escaping behind the card itself. */
+  z-index: -1;
+  /* The shade is the far half of the falloff, not the near half. There is no lift to be had at
+     the light position — the card is already paper-000, the whitest thing in the system — so what
+     the declared source can actually show on paper is the corner it does NOT reach. Transparent
+     under the light, 2.2% paper-900 at the far edge: a vignette you read as paper rather than as
+     a grey card, and it travels with `--lux` down the page like every other lit surface. The
+     eight stops are the dark pool's own ease-out falloff (100/88/72/58/42/28/14/3 of the peak)
+     run backwards; two stops and a linear interpolation is what makes a wash look cheap. */
+  background: radial-gradient(90% 70% at var(--lux-x) var(--lux-y),
+    transparent                        0%,
+    oklch(0.19 0.006 258 / 0.001)     14%,
+    oklch(0.19 0.006 258 / 0.003)     28%,
+    oklch(0.19 0.006 258 / 0.006)     42%,
+    oklch(0.19 0.006 258 / 0.009)     57%,
+    oklch(0.19 0.006 258 / 0.013)     72%,
+    oklch(0.19 0.006 258 / 0.018)     88%,
+    oklch(0.19 0.006 258 / 0.022)    100%);
+}
+[data-theme="light"] .bezel::after {
+  opacity: var(--lux-i, 1);
+  mask: radial-gradient(150% 150% at var(--lux-x) var(--lux-y),
+        transparent 0%, transparent 24%, #000 84%);
+}
 
 /* ── §5.3 THE HOUSE INTERACTIVE RECIPE ───────────────────────────────────────
    Named properties only; `transition-all` is refused (§0.1). scale(0.985) on
@@ -612,50 +894,6 @@
     transition-duration: 1ms;
     &:active { transform: none; }
   }
-}
-
-/* ── THE LEGACY ELEMENT RESETS, TAKEN BACK FOR THIS SYSTEM ONLY ──────────────
-   `app/styles/base.css` (unlayered, imported last, in charge until T22) declares
-
-     button, input, select, textarea { font: inherit; color: inherit }
-     a { color: inherit; text-decoration: none; ... }
-
-   at element specificity. A Tailwind utility lives in `@layer utilities`, and a
-   LAYERED declaration loses to an UNLAYERED one no matter how specific it is — so
-   on a new surface `text-sm font-medium text-invert-ink` on a <button> was being
-   eaten whole: measured in the browser, the invert CTA rendered white text on its
-   own white fill, invisible, and every control sat at body size.
-
-   These rules are unlayered too, so they compete on specificity — (0,1,0) beats
-   (0,0,1) — and `revert-layer` hands each property back to the cascade layers
-   underneath, i.e. to whatever Tailwind utility the component actually set. No
-   !important, and nothing outside this system is touched: `.interactive` only
-   exists on components/ui primitives, so every legacy route keeps today's cascade.
-
-   DELETE THIS BLOCK with app/styles/* (T22), or the moment the legacy sheets are
-   imported into a cascade layer. It is scaffolding against one migration state. */
-.interactive {
-  font: revert-layer;
-  color: revert-layer;
-  text-decoration: revert-layer;
-  text-underline-offset: revert-layer;
-}
-
-/* The same trade, for the same reason, on the focus ring. `base.css` declares
-
-     :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 1px }
-
-   unlayered, and it matches anything focusable — including a Radix menu or dialog
-   surface, which takes focus the moment it opens. Measured: the open dropdown
-   rendered with SQUARE corners and a blue outline, because a 1px radius at (0,1,0)
-   unlayered beats `rounded-xl` in a layer. §5.3's focus treatment is
-   `outline: none` plus --shadow-focus, so these two selectors at (0,2,0) take the
-   three properties back and `revert-layer` returns them to the layered rules.   */
-.interactive:focus-visible,
-.bezel:focus-visible {
-  outline: revert-layer;
-  outline-offset: revert-layer;
-  border-radius: revert-layer;
 }
 
 /* ── §3.4 THE NUMERAL UTILITIES ──────────────────────────────────────────────
@@ -741,6 +979,27 @@
   }
 }
 @utility scroll-aware-x {
+  /* A HORIZONTAL SCROLLPORT MUST BE A CONTAINING BLOCK, or it does not actually contain what it
+     scrolls. `sr-only` is `position: absolute`, and an absolutely positioned box resolves against
+     the nearest POSITIONED ancestor — not against whatever happens to clip it. A bare
+     `overflow-x: auto` wrapper is `position: static`, so every screen-reader span inside a wide
+     table resolved against some ancestor ABOVE the scroller, and an abs-positioned box whose
+     containing block sits outside a scrollport is not clipped by that scrollport. The spans laid
+     out at their static position — beside a 610px table in a 340px box — and pushed the DOCUMENT
+     sideways: 49px on /dashboard/competitors and 26px on /dashboard/intents at 390, measured with
+     `node tools/audit.mjs --mobile`, and 7px on /index at 1100.
+     The spans are not the bug and are never the fix: §14 and POLISH both refuse to cut
+     screen-reader text. `position: relative` is the fix — it costs nothing, creates no stacking
+     context at `z-index: auto`, and makes the scrollport the containing block for exactly the
+     boxes it is already clipping. */
+  position: relative;
+  /* KEYBOARD FOCUS MUST LAND CLEAR OF THE EDGE FADE. The browser scrolls a newly focused
+     descendant just barely into view — which, inside this scrollport, parks it underneath the
+     mask gradient below, where it is painted at partial or zero alpha. `tools/ux.mjs --mobile`
+     caught exactly that as six "focus stop is on screen but covered by ..." failures on /index
+     and /dashboard. scroll-padding reserves the fade's own width at both ends, so
+     scroll-into-view stops short of it and a focused control is always fully painted. */
+  scroll-padding-inline: 2.5rem;
   @supports (animation-timeline: scroll()) {
     mask-image:
       linear-gradient(to left,  #000, #000 var(--mask-t), transparent),
@@ -827,6 +1086,15 @@
     --fg-faint:     var(--color-paper-700);
     --fg-secondary: var(--color-paper-800);
     --rule:         var(--color-paper-400);
+    /* The edges, which the light edition needed here as much as the dark one and did not have.
+       `--lux-i: 0` is set on `:root` above and `:root` matches in BOTH editions, so the lit rim
+       goes out here too — and in this edition the rim is the half of the hairline that does the
+       drawing, so without it a raised surface was left with nothing but `--edge` at 7% black, a
+       0.07 line, in the one mode whose whole purpose is that lines are visible. Tripled, matching
+       what the dark block does with its own three. */
+    --edge:         oklch(0.19 0.006 258 / 0.22);
+    --edge-strong:  oklch(0.19 0.006 258 / 0.34);
+    --edge-lit:     oklch(0.19 0.006 258 / 0.34);
   }
   .bezel::before { display: none; }
 }
@@ -854,11 +1122,11 @@
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    BASE
-   Layered on purpose. `@layer base` loses to every unlayered rule, which is what
-   keeps the legacy stylesheets below in charge of the running site through Wave 4.
-   `scroll-padding-block-start` lives here rather than in the :root block above for
-   exactly that reason: `:root` (0,1,0) would outrank chrome.css's `html` (0,0,1)
-   regardless of source order and silently move where every in-page anchor lands.
+   Layered on purpose: `@layer base` loses to `components` and to `utilities`, so a
+   component that sets its own background or colour always wins over these three
+   declarations without a single override. `scroll-padding-block-start` lives here
+   rather than in the :root block above so that a route wanting a different chrome
+   offset can set it from a utility rather than having to out-specify `:root`.
    ═══════════════════════════════════════════════════════════════════════════════ */
 
 @layer base {
@@ -866,11 +1134,34 @@
     -webkit-text-size-adjust: 100%;
     background-color: var(--surface-page);
     scroll-padding-block-start: calc(var(--chrome-h) + 2.25rem);
+    /* And the same courtesy at the bottom edge. Without it the browser scrolls a newly focused
+       control only just inside the viewport, so the last row of a long table lands flush against
+       (or a few pixels past) the fold — `tools/ux.mjs --mobile` measured "Brooks" 6px out of
+       sight half a second after Tab on /dashboard. */
+    scroll-padding-block-end: 4rem;
   }
 
   body {
     margin: 0;
+    /* THE GROUND IS NOT FLAT. Measured against the reference bar, `background-image: none` was the
+       single largest remaining distance: isomorphiclabs.com grounds its whole page in a pale
+       gradient, lila.ai in full-bleed film, and a flat fill under everything is most of why ours
+       still read as a document rather than a world.
+       This is NOT a "gradient blob" (§0.1 refuses those) — it is the SAME declared light source
+       the bezels already obey, drawn on the page itself: one very large, very low-alpha ellipse
+       at --lux-x/--lux-y, so the ground brightens where the light is and falls away from it. It
+       is fixed to the viewport so it behaves like illumination rather than like a painted object
+       that scrolls. Both editions get it; on paper the light warms toward white, in the dark
+       edition it lifts toward the band. */
     background-color: var(--surface-page);
+    background-image: radial-gradient(
+      120% 80% at var(--lux-x, 50%) var(--lux-y, -10%),
+      color-mix(in oklch, var(--surface-band) 82%, transparent) 0%,
+      color-mix(in oklch, var(--surface-band) 30%, transparent) 38%,
+      transparent 72%
+    );
+    background-attachment: fixed;
+    background-repeat: no-repeat;
     color: var(--fg);
     font-family: var(--font-sans);
     font-kerning: normal;
@@ -879,30 +1170,8 @@
   }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════════
-   LEGACY — the outgoing system, 7,619 lines across eight files.
-
-   These stay, and they stay LAST, until T22 deletes them (DESIGN-SYSTEM.md §9,
-   Wave 5). They are unlayered, so they outrank everything Tailwind emits; being
-   last they also outrank the unlayered LAYER 2 block on the names that collide.
-   The two systems run side by side while 30 routes are converted. Nothing above
-   this line is allowed to change what the site looks like today.
-   ═══════════════════════════════════════════════════════════════════════════════ */
-
-@import "./styles/tokens.css" layer(legacy);
-@import "./styles/base.css" layer(legacy);
-@import "./styles/chrome.css" layer(legacy);
-@import "./styles/data.css" layer(legacy);
-@import "./styles/editorial.css" layer(legacy);
-/* After data and editorial, and that order is the whole reason this file can be short: the objects
-   it surfaces — every published figure, every metric row, every standing table — are declared flat
-   in those two, and a layer added here overrides them without a single !important. */
-@import "./styles/depth.css" layer(legacy);
-@import "./styles/terminal.css" layer(legacy);
-@import "./styles/motion.css" layer(legacy);
-
 /* §4.11 — THE CITATION EDITION. Last, and deliberately unlayered: an unlayered normal
-   declaration outranks every cascade layer, so the print edition beats Tailwind utilities AND
-   the layer(legacy) sheets above without a single extra !important. Screen is untouched — the
-   whole file is one @media print block. */
+   declaration outranks every cascade layer, so the print edition beats Tailwind's utilities
+   without a single !important. Screen is untouched — the whole file is one @media print
+   block. It is the only import in this file that is not Tailwind itself. */
 @import "./print.css";

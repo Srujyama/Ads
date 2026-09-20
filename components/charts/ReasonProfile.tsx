@@ -109,11 +109,15 @@ export function ReasonProfile({
         </div>
       ))}
 
-      {/* `.visually-hidden` clips with `width: 1px`, which does not constrain a <table>: a
+      {/* `sr-only` clips with `width: 1px`, which does not constrain a <table>: a
           table's used width is at least its min-content width, so this laid out at 543px and
           scrolled the whole document 168px sideways on a phone. A div takes the clip; the
           table sits inside it. */}
-      <div className="visually-hidden">
+      {/* `visually-hidden` beside it is a HOOK, not a style: `tools/semantics.mjs` finds every
+          chart-plus-hidden-table pair by `.visually-hidden table` and checks that the visible
+          drawing of the same rows is out of the accessibility tree, so the two are not announced
+          twice. T22 deleted the rule the name used to carry; `sr-only` does the clipping now. */}
+      <div className="sr-only visually-hidden">
         {/* `role="table"` for the reason data.css gives: overriding `display` on a <table> drops its
             implicit role, and the rule there is that every table in the codebase carries the role
             explicitly so the `scope` and `<caption>` work cannot be taken down with it. Nothing

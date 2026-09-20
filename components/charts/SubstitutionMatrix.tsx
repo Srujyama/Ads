@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/Link";
 import { pct } from "@/lib/format";
 import { pairSlug, type SubstitutionRow } from "@/lib/metrics";
 import type { Brand } from "@/lib/corpus/types";
@@ -43,6 +43,36 @@ import type { Brand } from "@/lib/corpus/types";
  */
 export const MATRIX_GROUND = { background: "var(--surface-page)" } as const;
 
+/**
+ * The matrix table itself — what the legacy data sheet carried as `.matrix` until T22 deleted it.
+ *
+ * Written as child selectors on the table rather than a class per cell because every `<th>` and
+ * every `<td>` in here takes the same treatment and there are `brands.length + 2` of them per row;
+ * a utility list repeated at each cell is the same rule stated forty times.
+ *
+ * THE ROW RULE STAYS. A heat cell at step 0 is transparent, so on a sparse matrix whole rows would
+ * have nothing at all to sit on and the row label would float free of its numbers. This is a table,
+ * and it separates the way the other tables do.
+ *
+ * The diagonal — a brand against itself — is hatched rather than filled, and in `--edge` rather
+ * than `--rule`, for the same reason the funnel's unmeasured bar is: the em dash sits ON the
+ * stripes and has to stay legible against them.
+ */
+export const MATRIX = [
+  /* `matrix` is a HOOK, not a style. `tools/semantics.mjs` counts the shopping scenarios on
+     `/intents` off `main table.matrix tbody tr th` and cross-checks that number against the copy
+     on `/` and `/brands/[slug]`; it finds the table by this class. T22 deleted every rule that
+     used to hang off the name, so what is left is the name. */
+  "matrix",
+  "w-full border-collapse text-xs tabular-nums",
+  "[&_th]:p-2 [&_th]:text-right [&_th]:font-[590] [&_th]:tracking-normal [&_th]:whitespace-nowrap [&_th]:text-fg-caption",
+  "[&_thead_th]:border-b [&_thead_th]:border-rule-strong",
+  "[&_tbody_th]:text-left [&_tbody_th]:text-fg",
+  "[&_td]:border-b [&_td]:border-rule-faint [&_td]:px-2 [&_td]:py-3 [&_td]:text-right",
+  "[&_td[data-self=true]]:text-fg-caption",
+  "[&_td[data-self=true]]:bg-[repeating-linear-gradient(-45deg,transparent,transparent_3px,var(--edge)_3px,var(--edge)_4px)]",
+].join(" ");
+
 /** The last legible tint step. Do not raise it without re-running `tools/contrast.mjs`. */
 export const HEAT_CAP = 6;
 
@@ -72,7 +102,7 @@ export function heatLevel(value: number, peak: number): HeatLevel {
 /**
  * One cell of either matrix: the number, the capped tint, the remainder bar, and the link.
  *
- * `text-fg` is set explicitly rather than inherited. `.link-quiet` deliberately keeps the colour
+ * `text-fg` is set explicitly rather than inherited. `Link` deliberately keeps the colour
  * of the text it sits in, and the tinted grounds below are exactly where that inheritance must
  * not be allowed to drift to `--fg-caption` or `--fg-faint`: the 8:1 figure in §7.6 is measured
  * against `--fg` and nothing else.
@@ -106,7 +136,7 @@ export function HeatCell({
       style={{ background: step > 0 ? `var(--heat-${step})` : "transparent" }}
     >
       {href ? (
-        <Link href={href} className={`link-quiet ${figure}`}>
+        <Link href={href} className={figure}>
           {pct(value, digits)}
         </Link>
       ) : (
@@ -148,68 +178,86 @@ export function SubstitutionMatrix({
 
   const nameOf = (id: string) => brands.find((brand) => brand.id === id)?.name ?? id;
 
+  /*
+   * The matrix is `brands.length + 2` columns wide and does not fold: a heat cell with the number
+   * in it is the unit, so wrapping or dropping columns would be dropping readings. Below `lg` it
+   * becomes a scroller instead — `scroll-aware-x` is the system's own scroll frame (§4.6), which
+   * fades the edge the content continues past so the reader can see there is more. `tabIndex`
+   * because a scrollable region has to be reachable from the keyboard.
+   *
+   * Until T22 the wrapper was not here, and it was not missing — it was invisible:
+   * the legacy base sheet set `body { overflow-x: clip }`, which swallowed every horizontal
+   * overflow on the site. Deleting that sheet is what surfaced this one.
+   */
   return (
-    <table role="table" className="matrix" style={MATRIX_GROUND}>
-      <caption className="visually-hidden">
-        When a brand loses, how often each other brand is the one that gets picked instead
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Loses to →</th>
-          {brands.map((brand) => (
-            <th scope="col" key={brand.id}>
-              {brand.name}
-            </th>
-          ))}
-          <th scope="col">Times it lost</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.brandId}>
-            <th scope="row">{nameOf(row.brandId)}</th>
-            {brands.map((brand) => {
-              if (brand.id === row.brandId) {
-                return (
-                  <td
-                    key={brand.id}
-                    data-self="true"
-                    aria-label="a brand cannot lose to itself"
-                  >
-                    —
-                  </td>
-                );
-              }
-
-              /* No denominator, so no share. The hatch is the same grammar the funnel's
-                 unmeasured stage uses: the region stays at full extent and says what it is. */
-              if (row.lostCount === 0) {
-                return (
-                  <td key={brand.id} className="unmeasured">
-                    <span className="num text-n5 text-fg">—</span>
-                    <span className="visually-hidden">
-                      not measured — this brand lost no decisions in this run
-                    </span>
-                  </td>
-                );
-              }
-
-              const cell = row.cells.find((entry) => entry.winnerId === brand.id);
-              return (
-                <HeatCell
-                  key={brand.id}
-                  value={cell?.share ?? 0}
-                  peak={peak}
-                  href={
-                    linkPairs ? `/compare/${pairSlug(row.brandId, brand.id)}` : undefined
-                  }
-                />
-              );
-            })}
-            <td className="num text-n5 text-fg">{row.lostCount.toLocaleString("en-US")}</td>
+    <div
+      className="max-lg:scroll-aware-x max-lg:overflow-x-auto"
+      tabIndex={0}
+      role="group"
+      aria-label="When a brand loses, how often each other brand is the one that gets picked instead"
+    >
+      <table role="table" className={MATRIX} style={MATRIX_GROUND}>
+        <caption className="sr-only">
+          When a brand loses, how often each other brand is the one that gets picked instead
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Loses to →</th>
+            {brands.map((brand) => (
+              <th scope="col" key={brand.id}>
+                {brand.name}
+              </th>
+            ))}
+            <th scope="col">Times it lost</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.brandId}>
+              <th scope="row">{nameOf(row.brandId)}</th>
+              {brands.map((brand) => {
+                if (brand.id === row.brandId) {
+                  return (
+                    <td
+                      key={brand.id}
+                      data-self="true"
+                      aria-label="a brand cannot lose to itself"
+                    >
+                      —
+                    </td>
+                  );
+                }
+
+                /* No denominator, so no share. The hatch is the same grammar the funnel's
+                   unmeasured stage uses: the region stays at full extent and says what it is. */
+                if (row.lostCount === 0) {
+                  return (
+                    <td key={brand.id} className="unmeasured">
+                      <span className="num text-n5 text-fg">—</span>
+                      <span className="sr-only">
+                        not measured — this brand lost no decisions in this run
+                      </span>
+                    </td>
+                  );
+                }
+
+                const cell = row.cells.find((entry) => entry.winnerId === brand.id);
+                return (
+                  <HeatCell
+                    key={brand.id}
+                    value={cell?.share ?? 0}
+                    peak={peak}
+                    href={
+                      linkPairs ? `/compare/${pairSlug(row.brandId, brand.id)}` : undefined
+                    }
+                  />
+                );
+              })}
+              <td className="num text-n5 text-fg">{row.lostCount.toLocaleString("en-US")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

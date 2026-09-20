@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/Link";
+import { Badge } from "@/components/ui/Badge";
 import {
   ChartFrame,
   FunnelRail,
@@ -15,6 +16,30 @@ import {
 } from "@/lib/metrics";
 import { isValidDecision } from "@/lib/metrics/shares";
 import type { FigureKey } from "@/lib/research";
+
+/**
+ * The standing table an article figure draws — what the legacy data sheet carried as `.dt` until
+ * T22 deleted it.
+ *
+ * Child selectors on the table rather than a class per cell: every `<th>` and every `<td>` in here
+ * takes the same treatment, and a utility list repeated at thirty cells is the same rule stated
+ * thirty times. First column left, every other column right — a table of rates is read down its
+ * numbers, and a right-aligned column of percentages lines its decimal points up for free.
+ *
+ * No sticky head. The legacy rule pinned one on every `.dt` on the site, which is right for a
+ * sixty-row standing table and pointless for a six-row figure inside an article. `<THead sticky>`
+ * in `components/ui/Table.tsx` is where that behaviour lives now, opt-in.
+ */
+const DT = [
+  "w-full border-collapse tabular-nums",
+  "[&_thead_th]:border-b [&_thead_th]:border-rule-strong [&_thead_th]:px-3 [&_thead_th]:py-3",
+  "[&_thead_th]:text-right [&_thead_th]:text-sm [&_thead_th]:font-[590] [&_thead_th]:whitespace-nowrap [&_thead_th]:text-fg-caption",
+  "[&_thead_th:first-child]:text-left",
+  "[&_tbody_td]:border-b [&_tbody_td]:border-rule-faint [&_tbody_td]:px-3 [&_tbody_td]:py-4",
+  "[&_tbody_td]:text-right [&_tbody_td]:align-middle",
+  "[&_tbody_td:first-child]:text-left",
+  "[&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-hover",
+].join(" ");
 
 /**
  * Figures inside research pieces are computed from the live corpus, not pasted in.
@@ -56,7 +81,7 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
           }}
         >
           <FunnelRail stages={funnel} brandName={funnelBrand.name} />
-          {note && <p className="body">{note}</p>}
+          {note && <p className="prose-measure text-md text-fg-secondary">{note}</p>}
         </ChartFrame>
       );
 
@@ -69,8 +94,8 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
             interval: "margin of error shown on the picked column only; named and shortlisted are straight counts over the same set of tests",
           }}
         >
-          <table role="table" className="dt">
-            <caption className="visually-hidden">Pick rate, how often each brand is shortlisted, and how often it wins once shortlisted</caption>
+          <table role="table" className={DT}>
+            <caption className="sr-only">Pick rate, how often each brand is shortlisted, and how often it wins once shortlisted</caption>
             <thead>
               <tr>
                 <th scope="col">Brand</th>
@@ -85,14 +110,14 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
               {brands.map((record) => (
                 <tr key={record.brand.id}>
                   <td>
-                    <Link className="link-quiet" href={`/brands/${record.brand.slug}`}>
+                    <Link href={`/brands/${record.brand.slug}`}>
                       <strong>{record.brand.name}</strong>
                     </Link>
                   </td>
-                  <td className="tnum">{pct(record.mention.share, 0)}</td>
-                  <td className="tnum">{pct(record.consideration.share, 0)}</td>
-                  <td className="tnum">{pct(record.choice.share)}</td>
-                  <td className="tnum">{pct(record.conversion, 0)}</td>
+                  <td className="tabular-nums">{pct(record.mention.share, 0)}</td>
+                  <td className="tabular-nums">{pct(record.consideration.share, 0)}</td>
+                  <td className="tabular-nums">{pct(record.choice.share)}</td>
+                  <td className="tabular-nums">{pct(record.conversion, 0)}</td>
                   <td>
                     <Sparkline
                       points={record.history.map((point) => point.value)}
@@ -103,15 +128,15 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
               ))}
             </tbody>
           </table>
-          {note && <p className="body">{note}</p>}
+          {note && <p className="prose-measure text-md text-fg-secondary">{note}</p>}
         </ChartFrame>
       );
 
     case "platform-behaviour":
       return (
         <ChartFrame title="How each assistant behaves" caption={rateCaption}>
-          <table role="table" className="dt">
-            <caption className="visually-hidden">How often each assistant gives no answer, makes a bad pick, and repeats itself</caption>
+          <table role="table" className={DT}>
+            <caption className="sr-only">How often each assistant gives no answer, makes a bad pick, and repeats itself</caption>
             <thead>
               <tr>
                 <th scope="col">AI assistant</th>
@@ -125,21 +150,21 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
               {platforms.map((record) => (
                 <tr key={record.platform.id}>
                   <td>
-                    <Link className="link-quiet" href={`/platforms/${record.platform.slug}`}>
+                    <Link href={`/platforms/${record.platform.slug}`}>
                       <strong>{record.platform.name}</strong>
                     </Link>
                   </td>
-                  <td className="tnum">{pct(record.noDecisionRate)}</td>
-                  <td className="tnum">{pct(record.invalidRate)}</td>
-                  <td className="tnum">{pct(record.stability, 0)}</td>
-                  <td className="body" style={{ textAlign: "right" }}>
+                  <td className="tabular-nums">{pct(record.noDecisionRate)}</td>
+                  <td className="tabular-nums">{pct(record.invalidRate)}</td>
+                  <td className="tabular-nums">{pct(record.stability, 0)}</td>
+                  <td className="text-md text-fg-secondary">
                     {record.shares[0]!.brand.name} {pct(record.shares[0]!.share, 0)}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {note && <p className="body">{note}</p>}
+          {note && <p className="prose-measure text-md text-fg-secondary">{note}</p>}
         </ChartFrame>
       );
 
@@ -162,7 +187,7 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
                 note: `${pct(record.noDecisionRate, 0)} no answer`,
               }))}
           />
-          {note && <p className="body">{note}</p>}
+          {note && <p className="prose-measure text-md text-fg-secondary">{note}</p>}
         </ChartFrame>
       );
 
@@ -172,7 +197,7 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
       return (
         <ChartFrame
           title={`${experiment.name}: what it did to the pick rate`}
-          aside={<span className="flag flag--sig">same questions, one thing changed</span>}
+          aside={<Badge tone="accent">same questions, one thing changed</Badge>}
           caption={{
             ...shareCaption,
             interval: "margin of error shown on the change itself",
@@ -189,7 +214,7 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
               note: `${effect.delta > 0 ? "+" : "−"}${(Math.abs(effect.delta) * 100).toFixed(1)} points${effect.significant ? "" : " · too close to call"}`,
             }))}
           />
-          {note && <p className="body">{note}</p>}
+          {note && <p className="prose-measure text-md text-fg-secondary">{note}</p>}
         </ChartFrame>
       );
     }
@@ -234,7 +259,7 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
               { label: "No settled winner", note: `${count(split)} cells`, value: split },
             ]}
           />
-          {note && <p className="body">{note}</p>}
+          {note && <p className="prose-measure text-md text-fg-secondary">{note}</p>}
         </ChartFrame>
       );
     }

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { PageShell } from "@/components/chrome/PageShell";
 import { Link } from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
-import { getBenchmark } from "@/lib/metrics";
 
 /**
  * `/about` — rebuilt to §8.6 as amended by §14 (the copy budget).
@@ -44,14 +43,11 @@ import { getBenchmark } from "@/lib/metrics";
  * eleven words.
  */
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { meta } = getBenchmark();
-
-  return {
-    title: "About CHOSEN—who measures this, and how to challenge it",
-    description: `Who publishes this index, what money cannot buy in it, and how to tell us a number is wrong. Method version ${meta.version}.`,
-  };
-}
+export const metadata: Metadata = {
+  title: "About CHOSEN—who measures this, and how to challenge it",
+  description:
+    "Who publishes this index, what money cannot buy in it, and how to tell us a number is wrong.",
+};
 
 /** The page grid. One definition, so every section lands on the same two edges. */
 const WRAP = "mx-auto w-full max-w-(--container-shell) px-5";
@@ -88,8 +84,6 @@ const REFUSALS: Array<[refusal: string, instead: string]> = [
 ];
 
 export default function About() {
-  const { meta } = getBenchmark();
-
   return (
     <PageShell>
       <div className="pb-20">
@@ -105,7 +99,7 @@ export default function About() {
               characters and at 96px it is 540px of unbreakable word, which put 196px of horizontal
               scroll on a 390px screen — measured, not guessed. The ramp steps down to `d2` on a
               phone, where 56px still reads as the largest thing on the page. */}
-          <h1 className="col-span-12 max-w-[11ch] text-d2 font-[450] tracking-[-0.032em] text-balance text-fg sm:text-d1 lg:col-span-7 lg:text-d0">
+          <h1 className="col-span-12 max-w-[11ch] text-d2 text-balance text-fg sm:text-d1 lg:col-span-7 lg:text-d0">
             Independent, and checkable.
           </h1>
 
@@ -137,7 +131,7 @@ export default function About() {
           so the rules meet exactly once and the outer edge is 1px everywhere.
         */}
         <section className={cn(WRAP, "pt-20")}>
-          <h2 className="text-d4 font-medium text-fg">What money cannot buy</h2>
+          <h2 id="independence" className="text-d4 font-medium text-fg">What money cannot buy</h2>
           <dl className="mt-6 grid grid-cols-1 border-t border-l border-rule-faint sm:grid-cols-2 lg:grid-cols-3">
             {RULES.map(([code, rule]) => (
               <div className="border-r border-b border-rule-faint p-5" key={code}>
@@ -201,8 +195,9 @@ export default function About() {
         {/*
           §05 — THE ONWARD LINK
 
-          One line. The method is the page this one keeps pointing at, and the version it is
-          pointing at is stated as the edition rather than as a sentence.
+          One line. POLISH §P1.1: the version is NOT printed beside it — `HOW WE MEASURE ·
+          PILOT 0.4` was the deleted dateline's two remaining words. The version is on the page
+          this links to.
         */}
         <section className={cn(WRAP, "mt-20 border-t border-rule pt-4")}>
           <Link
@@ -210,9 +205,7 @@ export default function About() {
             className="readout flex items-baseline justify-between gap-4 text-rd text-fg-caption hover:text-fg"
           >
             <span>HOW WE MEASURE</span>
-            <span className="tabular-nums">
-              {meta.version}
-            </span>
+            <span aria-hidden>→</span>
           </Link>
         </section>
       </div>

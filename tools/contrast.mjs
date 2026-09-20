@@ -76,6 +76,29 @@ const PASS = flag("--pass");
 const HOVER_CAP = Number(flag("--hover-cap") ?? 44);
 const WORST = Number(flag("--worst") ?? 0);
 
+/**
+ * `--theme light` — WHICH EDITION THE TEXT SWEEP MEASURES.
+ *
+ * The sweep had no way to say this and so only ever measured the resting (dark) edition, while
+ * `--series` below walked both. That is the hole POLISH.md §P2 fell through: `data-theme="light"`
+ * shipped a page nobody had ever run a number against.
+ *
+ * It is set the way a visitor sets it — `next-themes` reads `localStorage.theme` in the script it
+ * inlines before first paint (app/layout.tsx, `attribute="data-theme"`), so seeding that key on
+ * the CONTEXT means every page in the run is themed before its first pixel. Forcing the attribute
+ * after navigation instead would measure a page that had already painted in the other edition,
+ * and any `@media`/`color-scheme` work done at load would be wrong.
+ */
+const THEME = flag("--theme");
+if (THEME && THEME !== "light" && THEME !== "dark") {
+  console.log(`--theme takes "light" or "dark"; got ${JSON.stringify(THEME)}`);
+  process.exit(2);
+}
+const seedTheme = async (ctx) => {
+  if (!THEME) return;
+  await ctx.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch { /* private mode */ } }, THEME);
+};
+
 if (argv.includes("--help") || argv.includes("-h")) {
   console.log(`tools/contrast.mjs — composited WCAG contrast against a running dev server (${BASE})
 
@@ -84,6 +107,9 @@ if (argv.includes("--help") || argv.includes("-h")) {
   --route <path>    one route; repeatable. Overrides the discovered list.
   --only <text>     keep only routes whose path contains <text>
   --pass <name>     rest | hover  (default: both)
+  --theme <name>    light | dark — which edition to measure. Seeded into localStorage before the
+                    first paint, the way next-themes reads it, so the page never paints in the
+                    other edition first. Omitted, the run measures whatever the app defaults to.
   --hover-cap <n>   distinct hover targets per route (default 44)
   --worst <n>       also print the n tightest pairs that still pass. A clean report is only worth
                     something if you can see what it measured, and this is the margin the next
@@ -1708,6 +1734,7 @@ const stats = { total: 0, covered: 0, hovered: 0, coveredList: [], unresolvedLis
 
 for (const vp of viewports) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+  await seedTheme(ctx);
   for (const route of ROUTES) {
     const page = await ctx.newPage();
     await page.addInitScript(PROBE);

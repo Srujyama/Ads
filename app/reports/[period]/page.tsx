@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,7 +15,6 @@ import { NumCell, TCell, TH, THead, TRow, Table } from "@/components/ui/Table";
 import { cn } from "@/lib/cn";
 import { count, pct, pts, signedPts } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
-import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
 import { getReport, reportPeriods } from "@/lib/reports";
 import { EDITION_BASIS, Reading } from "../_basis";
 
@@ -106,11 +104,50 @@ export default async function ReportEdition({
   const floorScale =
     Math.max(...moves.map((move) => Math.max(Math.abs(move.delta), move.detectable))) * 1.35;
 
+  /* ── A COLUMN WHOSE EVERY CELL IS THE SAME MARK ENCODES NOTHING ──────────────────────────
+     Measured on this route: the Rank column was six em-dashes, six nodes wide, and the Change
+     column printed WATCHING on five of its six rows. Between them, eleven cells that say only
+     "this table has a Rank column" and "the default is the default".
+
+     Neither is deleted blind. A rank column is deleted only where the DATA is uniform — four of
+     the eight editions have a brand change rank, and on those the column carries a reading and
+     stays — and what the uniform column said is then said ONCE, above the table, as a group
+     label. Same rule for the status: the modal status is stated once with its count, the rows
+     that carry it stop DRAWING it (the word stays in the accessibility tree, `sr-only`, exactly
+     as `<Figure captionRestated>` does it), and the minority keeps its label inline, where being
+     the exception is the whole point of printing it. */
+
+  /** `<FloorGauge>`'s own test, replicated so a group label can never contradict the bars under it. */
+  const clearsFloor = (move: (typeof moves)[number]) => {
+    const printed = signedPts(move.delta);
+    return (printed.startsWith("+") || printed.startsWith("−")) && Math.abs(move.delta) >= move.detectable;
+  };
+  const rankMoved = report.standings.some((standing) => standing.rankChange !== 0);
+  const calledRows = report.standings.filter((standing) =>
+    clearsFloor(moveOf.get(standing.brand.id)!),
+  ).length;
+  const watchedRows = report.standings.length - calledRows;
+  const modalCalled = calledRows > watchedRows;
+  const modalCount = Math.max(calledRows, watchedRows);
+  /* Two rows saying the same word is a pair; five is a column of noise. */
+  const groupStatus = modalCount >= 3;
+
   const experiment = report.counterfactual.experiment;
+  /* The same defect, one figure down: every effect in the pre-registered test clears its interval,
+     so `CALLED` printed six times against six rows it cannot distinguish between. */
+  const calledEffects = experiment.effects.filter((item) => item.significant).length;
+  const groupEffects = calledEffects === experiment.effects.length && calledEffects >= 3;
   /* The second method note is the one built from `spansMethodChange`: whether a version change
      falls inside the comparison window. That is a limit on every number in the edition, so it is
      the one note of the four that survives §14. */
   const windowNote = report.methodNote[1];
+
+  /* POLISH §P1.5: ONE example-data disclosure on the site, in the footer. `lib/reports.ts` ends
+     every edition's limitations with a second, differently-worded one; the rest of the list is
+     derived from this cycle and is protected by §14.2, so the list is filtered rather than cut. */
+  const limitations = report.limitations.filter(
+    (limitation) => !/example data/i.test(limitation),
+  );
 
   const figures = [
     { id: "standings", title: `The index at ${report.label}`, n: report.effectiveN },
@@ -121,14 +158,16 @@ export default async function ReportEdition({
   return (
     <PageShell>
       <article className={SHEET}>
-        <h1 className="text-d3 font-[450] text-fg">{report.finding.headline}</h1>
+        <h1 className="text-d3 text-fg">{report.finding.headline}</h1>
 
-        {/* The edition's own provenance, as readouts. The standfirst it replaces was 45 words that
-            restated the three numbers the first figure opens with. */}
+        {/* The edition's own provenance, as readouts.
+            POLISH §P1.1, THIRD REQUEST: the method version and the run id are NOT printed here.
+            `CYCLE … · METHOD PILOT 0.4 · RUN RUN-2026-09-18-A` is the deleted dateline rebuilt
+            under another name — the same four strings, the same row, one element lower. They live
+            on `/methodology` and in the API envelope. Cycle and N_EFF are facts about THIS
+            edition; the other two are the same on all 30 routes, which is what made them slop. */}
         <dl className="readout mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-rule-faint py-3 text-rd-xs">
           <Readout k="Cycle" v={report.dates} />
-          <Readout k="Method" v={report.methodVersion} />
-          <Readout k="Run" v={meta.runId} />
           <Readout k="N_EFF" v={count(report.effectiveN)} />
           <div className="ml-auto flex items-center">
             <dt className="sr-only">Basis of this cycle</dt>
@@ -165,10 +204,25 @@ export default async function ReportEdition({
             title={`The index at ${report.label}`}
             caption={{
               n: report.effectiveN,
-              uncertainty: `95% cluster bootstrap over scenarios (${DEFAULT_DRAWS} draws) · paired on the same scenarios at both ends of the ${report.comparison.label} window`,
+              uncertainty: "95% interval",
               note: "A brace joins two ranks whose intervals overlap: the order between them is presentation, not a measurement. A change is drawn against that brand's own detection floor, so a bar short of the ticks moved by less than this panel can resolve.",
             }}
           >
+            {/* The two group labels, in the same `<Readout>` grammar as the edition's own strip at
+                the top of the page — they are readings about this table, not a caption about it. */}
+            {(groupStatus || !rankMoved) && (
+              <dl className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1">
+                {groupStatus && (
+                  <Readout
+                    k="Change"
+                    v={`${modalCount} of ${report.standings.length} ${modalCalled ? "called" : "watching"}`}
+                    tone={modalCalled ? "accent" : "neutral"}
+                  />
+                )}
+                {!rankMoved && <Readout k="Rank" v="None moved" />}
+              </dl>
+            )}
+
             {/*
                 `relative` on the scroller, and it is load-bearing: `<FloorGauge>` states its
                 floor in an `sr-only` span, `sr-only` is `position: absolute`, and an absolutely
@@ -180,15 +234,15 @@ export default async function ReportEdition({
                 Measured with playwright, not guessed.
               */}
               <div className="relative max-lg:scroll-aware-x max-lg:overflow-x-auto">
-              <Table
-                cellWidth="5rem"
-                className="text-sm"
-                style={{ "--gutter": "2.75rem" } as CSSProperties}
-              >
+                <Table cellWidth="5rem" className="text-sm">
+                {/* The caption names the columns that are actually here: where no brand changed
+                    rank the column is gone, and a caption promising a rank column a reader cannot
+                    tab to is worse than no caption. The fact itself is not lost — it is the
+                    `Rank — none moved` reading above the table, which every reader gets. */}
                 <caption className="sr-only">
                   Every brand&apos;s pick rate with its 95% interval, its change over{" "}
-                  {report.comparison.label} against its own detection floor, its rank movement, and
-                  its series to this edition.
+                  {report.comparison.label} against its own detection floor,{" "}
+                  {rankMoved ? "its rank movement, " : ""}and its series to this edition.
                 </caption>
 
                 <THead>
@@ -207,7 +261,7 @@ export default async function ReportEdition({
                     <TH aria-label={`Change over ${report.comparison.label}, against this brand's own detection floor`}>
                       Change
                     </TH>
-                    <TH numeric>Rank</TH>
+                    {rankMoved && <TH numeric>Rank</TH>}
                     <TH aria-label="Series to this edition">12w</TH>
                   </tr>
                 </THead>
@@ -267,7 +321,18 @@ export default async function ReportEdition({
                           </span>
                         </TCell>
 
-                        <TCell>
+                        {/* `[&_.readout]:sr-only` is the one reach inside `<FloorGauge>`, and it
+                            takes nothing away: the status word stays in the document and in the
+                            accessibility tree, on a row that also states its floor in full, and
+                            only stops being DRAWN where the label above the table has already
+                            said it for this row and four others. */}
+                        <TCell
+                          className={cn(
+                            groupStatus &&
+                              clearsFloor(move) === modalCalled &&
+                              "[&_.readout]:sr-only",
+                          )}
+                        >
                           <FloorGauge
                             delta={move.delta}
                             floor={move.detectable}
@@ -276,18 +341,20 @@ export default async function ReportEdition({
                           />
                         </TCell>
 
-                        <TCell className="text-right whitespace-nowrap">
-                          <span className="num text-n5 text-fg-caption" aria-hidden>
-                            {standing.rankChange === 0
-                              ? "—"
-                              : `${standing.rankChange > 0 ? "↑" : "↓"}${Math.abs(standing.rankChange)}`}
-                          </span>
-                          <span className="sr-only">
-                            {standing.rankChange === 0
-                              ? "Unchanged"
-                              : `Was rank ${String(standing.priorRank).padStart(2, "0")}`}
-                          </span>
-                        </TCell>
+                        {rankMoved && (
+                          <TCell className="text-right whitespace-nowrap">
+                            <span className="num text-n5 text-fg-caption" aria-hidden>
+                              {standing.rankChange === 0
+                                ? "—"
+                                : `${standing.rankChange > 0 ? "↑" : "↓"}${Math.abs(standing.rankChange)}`}
+                            </span>
+                            <span className="sr-only">
+                              {standing.rankChange === 0
+                                ? "Unchanged"
+                                : `Was rank ${String(standing.priorRank).padStart(2, "0")}`}
+                            </span>
+                          </TCell>
+                        )}
 
                         <TCell>
                           <Sparkline
@@ -314,8 +381,7 @@ export default async function ReportEdition({
             aside={<BasisBadge basis={editionBasis} />}
             caption={{
               n: report.effectiveN,
-              uncertainty:
-                "95% cluster bootstrap where the reading is a ratio estimate; consistency and the failed-run rate are straight proportions and carry no interval",
+              uncertainty: "95% interval",
               note: report.isCurrent
                 ? "Every reading here was counted in this cycle."
                 : "A hatched cell is CARRIED: a property of a capture that the reconstruction does not vary, so the row shows the live run's reading rather than inventing one for this week. It is not a measurement of this cycle.",
@@ -379,11 +445,20 @@ export default async function ReportEdition({
             aside={<BasisBadge basis={report.counterfactual.basis} />}
             caption={{
               n: meta.effectiveN,
-              uncertainty:
-                "95% interval on the paired difference; both arms run on the same scenarios, so most run-to-run noise cancels in the difference",
+              uncertainty: "95% interval",
               note: report.counterfactual.selection,
             }}
           >
+            {groupEffects && (
+              <dl className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1">
+                <Readout
+                  k="Effect"
+                  v={`${calledEffects} of ${experiment.effects.length} called`}
+                  tone="accent"
+                />
+              </dl>
+            )}
+
             <div className="relative max-lg:scroll-aware-x max-lg:overflow-x-auto">
               <Table className="text-sm">
                 <caption className="sr-only">
@@ -428,7 +503,18 @@ export default async function ReportEdition({
                           {signedPts(item.delta)}
                         </span>
                         {item.significant && (
-                          <span className="readout ml-2 text-rd-xs text-accent">CALLED</span>
+                          /* Same rule as the standings' status: where every row carries it, the
+                             word is read once above the table and stays in the accessibility tree
+                             here rather than being printed six times down a column it cannot
+                             distinguish between. */
+                          <span
+                            className={cn(
+                              "readout ml-2 text-rd-xs text-accent",
+                              groupEffects && "sr-only",
+                            )}
+                          >
+                            CALLED
+                          </span>
                         )}
                       </TCell>
                       <TCell className="text-right whitespace-nowrap">
@@ -446,7 +532,10 @@ export default async function ReportEdition({
 
         {/* --- The comparison window ------------------------------------------ */}
         {windowNote && (
-          <section className="mt-12 border-t border-rule pt-6">
+          /* `data-uncertainty`: this note says whether the two ends of the comparison are
+             like-for-like, which no figure on the page can say about itself. §14.2 exempts it
+             from the copy budget and `tools/type-rungs.mjs` reads the attribute to honour that. */
+          <section data-uncertainty className="mt-12 border-t border-rule pt-6">
             <h2 className="readout text-rd-sm">
               Comparison window
               {report.comparison.spansMethodChange ? (
@@ -460,14 +549,16 @@ export default async function ReportEdition({
         {/* --- Limitations -----------------------------------------------------
             §14.2: "the copy budget never cuts an uncertainty statement." This is the section that
             holds up every figure above it, each statement is derived from THIS cycle, and it keeps
-            its full length for that reason. */}
-        <section className="mt-12 border-t border-rule pt-6">
+            its full length for that reason. The attribute is how that exemption is claimed in a
+            form the word gate can read; without it this section alone measured 361 words against
+            the route's whole 70-word budget and the gate asked for the limits to be deleted. */}
+        <section data-uncertainty className="mt-12 border-t border-rule pt-6">
           <h2 className="readout text-rd-sm">
             What this edition does not establish
-            <span className="ml-2 text-fg-caption">{report.limitations.length}</span>
+            <span className="ml-2 text-fg-caption">{limitations.length}</span>
           </h2>
           <ul className="mt-2">
-            {report.limitations.map((limitation) => (
+            {limitations.map((limitation) => (
               <li
                 key={limitation.slice(0, 48)}
                 className="border-b border-rule-faint py-4 last:border-b-0"

@@ -1,12 +1,35 @@
 import type { CSSProperties, ReactNode } from "react";
+import { cn } from "@/lib/cn";
 import type { Space } from "./Band";
+
+/** The rhythm scale, as Tailwind gap utilities. Shared by all three primitives below. */
+const GAP: Record<Space, string> = {
+  3: "gap-3",
+  4: "gap-4",
+  5: "gap-6",
+  6: "gap-8",
+  7: "gap-12",
+  8: "gap-20",
+};
+
+/**
+ * Column counts collapse twice, and the call site states only the widest case: below 62rem a grid
+ * of four or five drops to two, and below 34rem everything drops to one. Written out per count
+ * rather than computed, because Tailwind scans source text for the class names it emits — a
+ * template string it cannot read produces no CSS at all.
+ */
+const COLS: Record<2 | 3 | 4 | 5, string> = {
+  2: "grid-cols-1 min-[34rem]:grid-cols-2",
+  3: "grid-cols-1 min-[34rem]:grid-cols-2 min-[62rem]:grid-cols-3",
+  4: "grid-cols-1 min-[34rem]:grid-cols-2 min-[62rem]:grid-cols-4",
+  5: "grid-cols-1 min-[34rem]:grid-cols-2 min-[62rem]:grid-cols-5",
+};
 
 /**
  * Equal columns.
  *
- * `as="cards"` picks the card grid, which differs from the plain one only in its default gap and
- * column count — both are `repeat(cols, minmax(0, 1fr))` underneath. Column counts collapse at
- * 62rem and again at 34rem in CSS, so a call site states the widest case and nothing else.
+ * `as="cards"` picks the card grid, which differs from the plain one only in its default gap —
+ * both are `repeat(cols, minmax(0, 1fr))` underneath.
  */
 export function Grid({
   children,
@@ -25,14 +48,8 @@ export function Grid({
 }) {
   return (
     <div
-      className={className ? `${as} ${className}` : as}
-      style={
-        {
-          "--cols": String(cols),
-          ...(gap ? { "--grid-gap": `var(--space-${gap})` } : null),
-          ...style,
-        } as CSSProperties
-      }
+      className={cn("grid", COLS[cols], GAP[gap ?? (as === "cards" ? 5 : 4)], className)}
+      style={style}
     >
       {children}
     </div>
@@ -52,10 +69,7 @@ export function Stack({
   style?: CSSProperties;
 }) {
   return (
-    <div
-      className={className ? `stack ${className}` : "stack"}
-      style={{ "--stack-gap": `var(--space-${gap})`, ...style } as CSSProperties}
-    >
+    <div className={cn("flex flex-col", GAP[gap], className)} style={style}>
       {children}
     </div>
   );
@@ -78,13 +92,14 @@ export function Split({
   className?: string;
   style?: CSSProperties;
 }) {
-  const [a, b] =
-    ratio === "even" ? ["1fr", "1fr"] : ratio === "evidence" ? ["1.1fr", "0.9fr"] : ["0.8fr", "1.2fr"];
+  const columns =
+    ratio === "even"
+      ? "min-[62rem]:grid-cols-[1fr_1fr]"
+      : ratio === "evidence"
+        ? "min-[62rem]:grid-cols-[1.1fr_0.9fr]"
+        : "min-[62rem]:grid-cols-[0.8fr_1.2fr]";
   return (
-    <div
-      className={className ? `split ${className}` : "split"}
-      style={{ "--split-a": a, "--split-b": b, ...style } as CSSProperties}
-    >
+    <div className={cn("grid grid-cols-1 gap-8", columns, className)} style={style}>
       {children}
     </div>
   );

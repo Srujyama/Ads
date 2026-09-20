@@ -1,6 +1,4 @@
-import NextLink from "next/link";
-import { Panel } from "@/components/ui/Panel";
-import { NumCell, Table, TCaption, TCell, TH, THead, TRow } from "@/components/ui/Table";
+import { Panel } from "@/components/dashboard/Panel";
 import { IntentGrid } from "@/components/charts/IntentGrid";
 import { RankedBars } from "@/components/charts/RankedBars";
 import { DashboardShell, DEMO_BRAND_SLUG } from "@/components/dashboard/DashboardShell";
@@ -14,10 +12,18 @@ import { getBenchmark, getBrandRecord } from "@/lib/metrics";
  * AVERAGE 5` beside `BELOW AVERAGE 7` is the same claim as a number, and §14.3.4 prefers the
  * number every time.
  *
- * The two "strongest / weakest" tables are one table now. The bars above already rank every
- * scenario against our own average — a second ranking of the same rows in a different container
- * was the page saying it twice. What the bars cannot carry is WHO leads a scenario we are losing,
- * so that is the column the surviving table exists for.
+ * The two "strongest / weakest" tables became one table, and then none. The bars already rank
+ * every scenario against our own average — a second ranking of the same rows in a different
+ * container was the page saying it twice — and the argument for keeping a `Below our average`
+ * table was that the bars cannot carry WHO leads a scenario we are losing.
+ *
+ * **The grid directly above it does.** Measured, this route drew the same twelve scenarios three
+ * times: the bars (our share, plus `RANK n · count` per row), the grid (every brand in every
+ * scenario, each cell carrying its own 95% interval), and a six-row table whose four columns were
+ * `Us` (the bars), `Rank` (the bars' own note), `Leader` and `Leader pick rate` (the grid's row
+ * maximum, under a labelled column head). Every column of it survives on this page, in a figure
+ * that carries an interval the table never did — so the table was 50 text nodes and 70 words of
+ * third telling. That is 24% of the route's node count for nothing measured.
  */
 export default function DashboardIntents() {
   const { meta, brands, clusters } = getBenchmark();
@@ -31,12 +37,6 @@ export default function DashboardIntents() {
   const ours = [...record.clusterShares].sort((a, b) => b.share - a.share);
   const above = ours.filter((entry) => entry.share > record.choice.share);
   const below = ours.filter((entry) => entry.share <= record.choice.share);
-
-  const weakest = [...below].reverse().slice(0, 6).map((entry) => {
-    const cluster = clusters.find((item) => item.cluster.id === entry.cluster.id)!;
-    const leader = cluster.shares[0]!;
-    return { entry, leader };
-  });
 
   return (
     <DashboardShell current="intents" title="Shopping scenarios">
@@ -92,42 +92,6 @@ export default function DashboardIntents() {
         />
       </Panel>
 
-      <Panel title="Below our average" meta="AND WHO LEADS EACH ONE" flush>
-        <Table cellWidth="5rem">
-          <TCaption>
-            Scenarios where we sit under our own cross-scenario average, weakest first.
-          </TCaption>
-          <THead>
-            <TRow>
-              <TH>Scenario</TH>
-              <TH numeric>Us</TH>
-              <TH numeric>Rank</TH>
-              <TH>Leader</TH>
-              <TH numeric>Leader pick rate</TH>
-            </TRow>
-          </THead>
-          <tbody>
-            {weakest.map(({ entry, leader }) => (
-              <TRow key={entry.cluster.id}>
-                <TCell>
-                  <NextLink
-                    href={`/intents/${entry.cluster.slug}`}
-                    className="interactive text-fg hover:underline"
-                  >
-                    {entry.cluster.name}
-                  </NextLink>
-                </TCell>
-                <NumCell value={entry.share} max={1} format={(n) => pct(n, 0)} lead />
-                <TCell className="num text-right tabular-nums">
-                  {entry.rank}/{brands.length}
-                </TCell>
-                <TCell>{leader.brand.name}</TCell>
-                <NumCell value={leader.share} max={1} format={(n) => pct(n, 0)} />
-              </TRow>
-            ))}
-          </tbody>
-        </Table>
-      </Panel>
     </DashboardShell>
   );
 }

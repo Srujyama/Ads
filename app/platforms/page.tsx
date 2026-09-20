@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Figure } from "@/components/charts/Figure";
-import { HatchDefs } from "@/components/charts/HatchDefs";
 import { RankedBars } from "@/components/charts/RankedBars";
 import { PageShell } from "@/components/chrome/PageShell";
 import { PlatformDot } from "@/components/instrument/PlatformDot";
 import { Readout } from "@/components/instrument/Readout";
 import { pct } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
-import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
 import { BASIS_LABEL, basisValue, temperaments } from "./_temperament";
 import { SHEET } from "./_sheet";
 
@@ -46,13 +44,12 @@ export default function PlatformsPage() {
   return (
     <PageShell current="platforms" residue={{ kind: "corpus" }}>
       <div className={SHEET}>
-        <HatchDefs />
 
-        <h1 className="text-d1 font-[450] text-fg">Five assistants</h1>
+        <h1 className="text-d1 text-fg">Five assistants</h1>
 
         {/* The hairline box grid (§14.3): 1px-outlined rectangles butted edge to edge, drawn by the
             gap and not by a border. One box per assistant, each a link into its own room. */}
-        <div className="mt-10 grid gap-px border-y border-rule bg-rule sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-10 grid grid-cols-1 gap-px border-y border-rule bg-rule sm:grid-cols-2 lg:grid-cols-5">
           {platforms.map((record) => {
             const tag = tags.get(record.platform.id)!;
             const leader = record.shares[0]!;
@@ -97,11 +94,14 @@ export default function PlatformsPage() {
             title="Where each assistant fails"
             caption={{
               n: getBenchmark().meta.effectiveN,
-              uncertainty: `95% cluster bootstrap, ${DEFAULT_DRAWS} draws`,
-              note: "Consistency is a count over repeated cells and carries no interval. The assistant is named, not the model behind it.",
+              uncertainty: "95% interval",
+              /* The first clause is an uncertainty statement and stays (rule 6). The second —
+                 "The assistant is named, not the model behind it" — was the same sentence said
+                 five different ways on five routes; `/methodology` keeps the one. */
+              note: "Consistency is a count over repeated cells and carries no interval.",
             }}
           >
-            <div className="grid gap-px bg-rule lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-px bg-rule lg:grid-cols-3">
               <section className="bg-page lg:pr-6">
                 <p className="readout mb-3 text-rd-xs">No answer ↓ better</p>
                 <RankedBars

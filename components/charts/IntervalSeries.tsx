@@ -243,7 +243,7 @@ function SeriesPlot({
                 frame={frame}
                 x={x(changeIndex)}
                 fontSize={9}
-                label={methodLabel(data[changeIndex - 1]!.methodVersion, change.methodVersion)}
+                label={methodLabel()}
               />
             )}
 
@@ -277,7 +277,7 @@ function SeriesPlot({
               const cx = x(index);
               const cy = y(point.value);
               const note = point.methodChange
-                ? methodLabel(data[index - 1]?.methodVersion ?? "", point.methodVersion)
+                ? methodLabel()
                 : undefined;
 
               return (
@@ -323,14 +323,28 @@ function SeriesPlot({
   );
 }
 
-/** `Pilot 0.3`, `Pilot 0.4` → `PILOT 0.3 → 0.4`. The shared prefix is said once. */
-function methodLabel(from: string, to: string): string {
-  if (!from) return to.toUpperCase();
-  const fromParts = from.split(" ");
-  const toParts = to.split(" ");
-  const sharedPrefix =
-    fromParts.slice(0, -1).join(" ") === toParts.slice(0, -1).join(" ") && toParts.length > 1;
-  return `${from} → ${sharedPrefix ? toParts[toParts.length - 1]! : to}`.toUpperCase();
+/**
+ * The DRAWN label on the discontinuity. It used to read `PILOT 0.3 → 0.4`, built from the two
+ * version strings either side of the break.
+ *
+ * POLISH §P1.1 puts the method version on `/methodology` and in the API envelope and nowhere else,
+ * and the owner has asked three times for that token to stop appearing. A slop scan of all 30
+ * rendered routes found it surviving here, and only here, on `/dashboard` and `/brands/[slug]` —
+ * two of the routes he actually reads.
+ *
+ * The marker is NOT the slop and does not move: a series measured two different ways either side
+ * of a line is a comparability statement, which §14 and POLISH both protect. But the marker's job
+ * has never needed the identifier — it says *do not read across this line*, and `METHOD CHANGE`
+ * says that in the words the reader needs. Which versions they were is one click away on
+ * `/methodology`.
+ *
+ * NOTHING IS LOST FROM THE ACCESSIBILITY TREE. The point's own `aria-label` still announces
+ * "Method version Pilot 0.4 starts here", and `seriesDesc` still names the version in the figure's
+ * description. This function is the painted string only, and the painted string is the one §P1.1
+ * is about.
+ */
+function methodLabel(): string {
+  return "METHOD CHANGE";
 }
 
 /**

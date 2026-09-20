@@ -1,5 +1,5 @@
 import NextLink from "next/link";
-import { Panel } from "@/components/ui/Panel";
+import { Panel } from "@/components/dashboard/Panel";
 import { Badge } from "@/components/ui/Badge";
 import { Table, TCaption, TCell, TH, THead, TRow } from "@/components/ui/Table";
 import { PlatformDot } from "@/components/instrument/PlatformDot";
@@ -43,6 +43,12 @@ type Stance = Exclude<View, "all">;
  * isolating and the wider set is one link away, rather than letting a slice pass for the corpus.
  */
 const DEFAULT_VIEW: View = "lost";
+
+/**
+ * How many records the stream shows. See the note at `rows`: this is a window onto the matching
+ * set, stated as such in the panel's meta line, not a page size and not the measurement.
+ */
+const STREAM_WINDOW = 20;
 
 const STANCE_ORDER: Stance[] = ["won", "lost", "hedged", "invalid"];
 
@@ -188,11 +194,16 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
 
   const matches = view === "all" ? classified : byStance[view];
 
-  /* The stream is a window onto the matching set, never the measurement. Its depth is
-     `getLedger`'s own page size, read from the library rather than restated here, so the private
-     and the public stream run at the same depth. */
-  const depth = getLedger({ brand: accountId }).length;
-  const rows = matches.slice(0, depth);
+  /* The stream is a window onto the matching set, never the measurement — and the window is 20.
+     It used to be `getLedger`'s own page size (60), on the argument that the private and the
+     public stream should run at the same depth. They should not: `/decisions` IS the record and
+     this page is the diagnosis of it, with `Public record ↗` in its own head. Measured, those 40
+     extra rows were **196 of this route's 576 text nodes and 228 of its 826 words** — 85% of the
+     page by node count was one table, and the forty rows past the first screenful were being
+     scrolled past rather than read. The count they were standing in for is not lost: the panel
+     meta prints `20 OF 1,285 MATCHING` and the strip above prints all four outcome totals over
+     the whole scope. Nothing measured is cut; a window is narrowed and says so. */
+  const rows = matches.slice(0, STREAM_WINDOW);
 
   // Both tallies run over `matches`: the point of a drill-down is that the summary describes the
   // slice you are actually looking at.
@@ -286,7 +297,15 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
         />
       </Panel>
 
-      <div className="grid gap-3 min-[60rem]:grid-cols-2">
+      {/* ONE COLUMN, FULL WIDTH — and it is a measured fix, not a preference.
+          These two panels sat in `min-[60rem]:grid-cols-2`, which gives each one 400px at 1440.
+          `RankedBars` asks for a 10rem label track but the track is `minmax(0, …)`, so the note
+          column ("DISTRIBUTION", "us 34%") wins the contest for the remaining space and the label
+          collapses: measured at **88px against the 106-145px the labels need**, so five of six
+          rows on this panel rendered as `Retail availa…`, `Specificatio…`, `Brand famili…`.
+          Widening the panel is what widens the label — the track is capped, not fixed — and at the
+          full 824px every label resolves whole. POLISH P6 for this pass: double its size. */}
+      <div className="flex flex-col gap-6">
         <Panel
           title="Reasons in view"
           meta={`${REASON_VOICE[view]} · OVER ${count(matches.length)} DECISIONS, NOT THE RUN`}
@@ -352,8 +371,7 @@ export default async function DashboardDecisions({ searchParams }: { searchParam
           <div className="max-lg:scroll-aware-x max-lg:overflow-x-auto">
             <Table cellWidth="4rem">
               <TCaption>
-                Decisions in capture order, with the scenario, the assistant, what it meant for this
-                account, what was picked, and when.
+                Decisions in capture order
               </TCaption>
               <THead sticky>
                 <TRow>

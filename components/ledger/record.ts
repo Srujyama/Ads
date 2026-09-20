@@ -59,11 +59,14 @@ export const OUTCOME_NOTE: Record<LedgerOutcome, string> = {
  * Every field is a string, a number or null — serialisable, so the same records feed the
  * server-rendered stream and the client grid without a second projection, and so the RSC payload
  * carries 60 rows rather than 60 evaluations with their mention lists and evidence arrays.
+ *
+ * `asked` — the opening clause of the shopper's question — is NOT here, and that is the point.
+ * It left the row when the cell stopped printing it, and leaving the field behind would have kept
+ * shipping the same 17-word sentence sixty times over the wire to a client component that never
+ * draws it. The verbatim question lives on `/decisions/[id]`, in full.
  */
 export type LedgerRecord = {
   id: string;
-  /** The opening clause of the question we sent — enough to recognise the situation. */
-  asked: string;
   situation: string;
   budget: string;
   platformId: PlatformId;

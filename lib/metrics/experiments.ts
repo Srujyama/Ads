@@ -156,7 +156,7 @@ export function getExperiments(): Experiment[] {
       name: "Hide the brand names",
       question: "How much of a brand's score is the name, and how much is the product?",
       estimand:
-        "What happens to each brand's pick rate when no assistant knows one name from another. Same questions, same products, same prices.",
+        "No assistant knows one name from another. Same questions, same products, same prices.",
       treatment: "Every brand treated as equally familiar",
       control: "The assistants as we found them",
       corpus: () => buildCorpus({ platforms: brandBlindPlatforms() }),
@@ -165,8 +165,7 @@ export function getExperiments(): Experiment[] {
       id: "price-normalised",
       name: "Give everything the same price",
       question: "How much of the ranking is price, and how much is the shoe?",
-      estimand:
-        "What happens to each brand's pick rate when every shoe costs the same. Nothing else changes.",
+      estimand: "Every shoe costs the same. Nothing else changes.",
       treatment: "Every shoe set to the average price",
       control: "The prices we found on the day",
       corpus: () => buildCorpus({ products: priceNormalisedProducts() }),
@@ -175,8 +174,7 @@ export function getExperiments(): Experiment[] {
       id: "evidence-equalised",
       name: "Document everything equally well",
       question: "Who is losing because the product page is thin, not because the shoe is worse?",
-      estimand:
-        "What happens to each brand's pick rate when every shoe is described and reviewed just as thoroughly.",
+      estimand: "Every shoe is described and reviewed just as thoroughly.",
       treatment: "Every shoe equally well documented",
       control: "How well documented each shoe actually is",
       corpus: () => buildCorpus({ products: evidenceEqualisedProducts() }),
@@ -185,8 +183,7 @@ export function getExperiments(): Experiment[] {
       id: "availability-equalised",
       name: "Stock everything the same",
       question: "How much of the result is where a shoe is sold, rather than whether it is any good?",
-      estimand:
-        "What happens to each brand's pick rate when every shoe is equally easy to buy.",
+      estimand: "Every shoe is equally easy to buy.",
       treatment: "Every shoe equally easy to buy",
       control: "How widely each shoe is actually sold",
       corpus: () => buildCorpus({ products: availabilityEqualisedProducts() }),

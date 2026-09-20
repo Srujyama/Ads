@@ -1,5 +1,7 @@
 import NextLink from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
+import { PlatformDot } from "@/components/instrument/PlatformDot";
+import { Link } from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
 import type { PlatformId } from "@/lib/corpus/types";
 
@@ -64,7 +66,7 @@ export type PlatformOption = { id: PlatformId; slug: string; name: string };
 export type ClusterOption = { slug: string; name: string };
 
 /**
- * The instrument's front panel — two controls, no prose.
+ * The instrument's front panel — one region, two controls, no prose.
  *
  * ## What §14 deleted here, and why nothing was lost
  *
@@ -78,15 +80,29 @@ export type ClusterOption = { slug: string; name: string };
  * So each sentence was tested against what the control already shows:
  *
  *  - **The category row is gone.** Five badges saying `NOT YET MEASURED` were the loudest thing on
- *    the page and none of them was a control. `<Dateline>` carries the live field on every route,
- *    and the roster still lives in `categories.tsx` for `/` and `/about`, which are the two pages
- *    whose question it answers.
+ *    the page and none of them was a control. The roster still lives in `categories.tsx` for `/`
+ *    and `/about`, which are the two pages whose question it answers.
  *  - **The assistant hints are gone.** The chips are named `CHATGPT`, `GEMINI`, `CLAUDE` — pressing
  *    one is self-evident, and what it does to the numbers is stated where it is true: the caption
  *    under the table names the scope and the sample size for whatever view is on screen.
  *  - **The mutual exclusion is now mechanical rather than explained.** Choosing an assistant clears
  *    the scenario and vice versa, in `indexHref`, which is what the sentence was describing.
  *  - **The sort hints are gone with the sort row**, into the `<thead>`.
+ *
+ * ## ONE VOCABULARY, ONE HAIRLINE (POLISH, filter-regions)
+ *
+ * `/decisions` was the route the review named, but this panel held the same two defects in
+ * miniature and they are fixed the same way, so the two routes now read as one system:
+ *
+ *  - **The chip and the disclosure are the same object at rest**, and the platform chips carry the
+ *    platform's dot the way every other platform mark on the site does — the chip that opens a
+ *    list is a chip with a caret, not a different animal. The options behind it are a 32px menu
+ *    (POLISH §P3), not the chip row drawn a second time inside a popover.
+ *  - **`border-y` became `border-t`.** The region drew a rule above itself and a rule below
+ *    itself, 44px apart, and then the table drew a third under its own heads. One rule.
+ *  - **The `All` chip is gone and a `Clear` took its place**, shown only when something is
+ *    filtered — the same control `/decisions` carries, in the same place. A pressed chip clears
+ *    itself when pressed again, which `aria-current` already announces.
  *
  * Still zero client JavaScript: every control is a `<Link>`, every combination is a real URL, and
  * the scenario list is a native `<details>` so the long tail of twelve scenarios costs one tap and
@@ -104,24 +120,19 @@ export function IndexFilters({
   className?: string;
 }) {
   const activeCluster = clusters.find((cluster) => cluster.slug === query.cluster);
+  const filtered = Boolean(query.platform ?? query.cluster);
 
   return (
     <nav
       aria-label="Filter the index"
       className={cn(
-        "flex flex-wrap items-center gap-x-2 gap-y-2 border-y border-rule-faint py-2.5",
+        "flex flex-wrap items-center gap-x-2 gap-y-2 border-t border-rule-faint pt-3",
         className,
       )}
     >
       <div role="group" aria-label="AI assistant" className="flex flex-wrap items-center gap-1.5">
-        <Control
-          href={indexHref({ cluster: query.cluster, sort: query.sort })}
-          active={!query.platform}
-        >
-          All
-        </Control>
         {platforms.map((platform) => (
-          <Control
+          <Chip
             key={platform.slug}
             href={
               query.platform === platform.slug
@@ -130,63 +141,41 @@ export function IndexFilters({
             }
             active={query.platform === platform.slug}
           >
+            <PlatformDot id={platform.id} size={5} />
             {platform.name}
-          </Control>
+          </Chip>
         ))}
       </div>
 
-      {/*
-        Twelve scenarios behind one control.
+      <Select label="Scenario" value={activeCluster?.name}>
+        <Option href={indexHref({ platform: query.platform, sort: query.sort })} active={!query.cluster}>
+          All
+        </Option>
+        {clusters.map((cluster) => (
+          <Option
+            key={cluster.slug}
+            href={indexHref({ cluster: cluster.slug, sort: query.sort })}
+            active={query.cluster === cluster.slug}
+          >
+            {cluster.name}
+          </Option>
+        ))}
+      </Select>
 
-        A `<details>` and not a `Drawer`/`Select`: the twelve links are in the markup either way, so
-        they stay crawlable and work with JavaScript off, and the browser does the disclosure. §8.3
-        asks for a Radix `ToggleGroup` here; that would make this whole panel a client component for
-        roving focus alone, and it takes Tab reachability away from twelve links to do it. The
-        visual contract — `h-7 rounded-md text-rd`, selected as `bg-hover text-fg` over a 1px accent
-        rule — is `ToggleGroupItem`'s, held here without the runtime.
-      */}
-      <details className="relative">
-        <summary
-          className={cn(
-            CONTROL,
-            "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
-            activeCluster && ACTIVE,
-          )}
-        >
-          <span>Scenario</span>
-          <span className={activeCluster ? "text-accent" : "text-fg"}>
-            {activeCluster ? activeCluster.name : "All"}
-          </span>
-          <ChevronDown aria-hidden className="size-3 shrink-0" />
-        </summary>
-        <div className="absolute top-[calc(100%+0.375rem)] left-0 z-20 w-max max-w-[min(90vw,34rem)] rounded-md border border-rule bg-panel p-2 shadow-[var(--shadow-pop)]">
-          <div role="group" aria-label="Shopping scenario" className="flex flex-wrap gap-1.5">
-            <Control href={indexHref({ platform: query.platform, sort: query.sort })} active={!query.cluster}>
-              All
-            </Control>
-            {clusters.map((cluster) => (
-              <Control
-                key={cluster.slug}
-                href={
-                  query.cluster === cluster.slug
-                    ? indexHref({ sort: query.sort })
-                    : indexHref({ cluster: cluster.slug, sort: query.sort })
-                }
-                active={query.cluster === cluster.slug}
-              >
-                {cluster.name}
-              </Control>
-            ))}
-          </div>
-        </div>
-      </details>
+      {filtered && (
+        <Link href={indexHref({ sort: query.sort })} className="readout text-rd whitespace-nowrap">
+          <X aria-hidden className="mr-1 inline-block size-3 align-[-1px]" />
+          Clear
+        </Link>
+      )}
     </nav>
   );
 }
 
 /**
  * `ToggleGroupItem`'s resting contract, verbatim, minus the Radix runtime — a segmented control at
- * 28px, which clears the 24px tap minimum `tools/ux.mjs` enforces on a phone.
+ * 28px, which clears the 24px tap minimum `tools/ux.mjs` enforces on a phone. One string, worn by
+ * the chip and by the closed select, because they are one shape.
  */
 const CONTROL =
   "readout interactive inline-flex h-7 items-center gap-1.5 rounded-md border border-edge bg-card px-2.5 text-rd whitespace-nowrap no-underline hover:border-edge-strong hover:bg-hover";
@@ -200,7 +189,7 @@ const CONTROL =
  */
 const ACTIVE = "bg-hover text-fg border-edge-strong shadow-[inset_0_-1px_0_0_var(--accent)]";
 
-function Control({
+function Chip({
   href,
   active,
   children,
@@ -217,5 +206,80 @@ function Control({
     >
       {children}
     </NextLink>
+  );
+}
+
+/**
+ * A list of options behind one control, and the overlay recipe of POLISH §P3: radius 8px, a 1px
+ * `--rule` border over `--surface-panel` plus `--shadow-pop` — never a flat fill — 32px items with
+ * 10px of inline padding and a 4px hover tint, and a 120ms opacity-and-4px-rise on `--ease-out`.
+ */
+function Select({
+  label,
+  value,
+  children,
+}: {
+  label: string;
+  value?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="relative">
+      <summary
+        className={cn(
+          CONTROL,
+          "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+          value && ACTIVE,
+        )}
+      >
+        <span className="text-fg-caption">{label}</span>
+        <span className={value ? "text-accent" : "text-fg"}>{value ?? "All"}</span>
+        <ChevronDown aria-hidden className="size-3 shrink-0 text-fg-faint" />
+      </summary>
+      <div
+        className={cn(
+          "absolute top-[calc(100%+0.375rem)] left-0 z-20 max-h-[60vh] min-w-44 overflow-y-auto",
+          "rounded-lg border border-rule bg-panel p-1 shadow-[var(--shadow-pop)]",
+          /* The entrance is scoped to `[open]`, and that is not a tidy-up: `animate-in` sets
+             `animation-fill-mode: both`, so an unscoped `fade-in-0` holds the 0% keyframe —
+             `opacity: 0` — for as long as the animation has not run. A closed `<details>` is
+             `content-visibility: hidden`, where it never runs, so `tools/audit.mjs` read the
+             panel as "still invisible after scrolling the whole page" on every route carrying
+             one. Measured, not inferred: 28/30 with the class unscoped, 30/30 with it here. */
+          "[[open]>&]:animate-in [[open]>&]:fade-in-0 [[open]>&]:slide-in-from-top-1",
+          "[[open]>&]:duration-[120ms] [[open]>&]:ease-out",
+        )}
+      >
+        <ul aria-label="Shopping scenario" className="flex flex-col">
+          {children}
+        </ul>
+      </div>
+    </details>
+  );
+}
+
+/** One row of a `<Select>`: 32px tall, 10px of inline padding, a 4px hover tint (POLISH §P3). */
+function Option({
+  href,
+  active,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <li>
+      <NextLink
+        href={href}
+        aria-current={active ? "true" : undefined}
+        className={cn(
+          "readout interactive flex h-8 items-center rounded-[4px] px-2.5 text-rd whitespace-nowrap no-underline hover:bg-hover",
+          active ? "text-accent" : "text-fg",
+        )}
+      >
+        {children}
+      </NextLink>
+    </li>
   );
 }

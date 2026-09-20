@@ -34,7 +34,6 @@ export function toLedgerRecord(evaluation: Evaluation): LedgerRecord | null {
 
   return {
     id: evaluation.id,
-    asked: openingClause(scenario.prompt),
     situation: cluster?.name ?? scenario.cluster,
     budget: BUDGET_LABEL[scenario.budget],
     platformId: platform.id,
@@ -52,12 +51,6 @@ export function toLedgerRecord(evaluation: Evaluation): LedgerRecord | null {
     date: shortDate(evaluation.timestamp),
     time: timeOfDay(evaluation.timestamp),
   };
-}
-
-/** Every row in one line: the first sentence of the question, which is the situation. */
-function openingClause(prompt: string): string {
-  const stop = prompt.indexOf(". ");
-  return stop === -1 ? prompt : prompt.slice(0, stop + 1);
 }
 
 /** Project a window of the ledger, dropping anything the corpus cannot resolve. */

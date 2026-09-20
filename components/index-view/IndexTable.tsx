@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import NextLink from "next/link";
 import { ArrowDown } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -61,9 +61,33 @@ export function separability(rows: IndexRow[]): boolean[] {
  *     the value, with the 95% interval as a lighter extension of the same rule, every row measured
  *     against one `--cell-w` set on the table.
  *  3. **The tie bracket (§4.8)** is a drafting brace down the left of any two adjacent ranks whose
- *     intervals overlap, and it carries words. Not a footnote, not an asterisk. `data-tie` drops the
- *     rule between the joined rows so a chain reads as one block: this run has two of them, over
- *     three of the five adjacent pairs, and that should be the first thing a visitor notices.
+ *     intervals overlap, and it carries words. Not a footnote, not an asterisk. This run draws two
+ *     of them, over three of the five adjacent pairs, and that should be the first thing a visitor
+ *     notices. `data-tie` still marks each joined `<tr>` for anything reading the DOM.
+ *
+ * ## ONE RULE, UNDER THE HEADER (POLISH P5.3)
+ *
+ * The rows carry no bottom border at all now, and the table's only horizontal line is the one under
+ * the column heads. Rules on every row plus the `data-tie` gaps drew six boxes and three groups on
+ * a six-row table — the owner's *"a grid of boxes"* — and the grouping they were trying to state is
+ * already stated, better, by the brace: a rule cannot say WHY two rows belong together and a brace
+ * with `5.0 PTS` on it can. So the ruling is one line at the top, the row's ground is what moves on
+ * hover (§5.3), and the ties are the only structure drawn inside the body.
+ *
+ * That rule is now the PRIMITIVE's — `TRow` draws no border at all and `THead` carries the single
+ * `--rule-faint` — so `/`, `/brands/[slug]` and the six dashboard tables inherit the same ruling
+ * instead of each route re-deciding it. `HEAD` still restates it on the `<th>` itself, because
+ * `border-collapse: collapse` scrolls a `<thead>` border out from under its own sticky cells.
+ *
+ * ## THE COLUMNS ARE NAMED, NOT MEASURED, HERE (POLISH §P5)
+ *
+ * `NUM_PAD` (a 16px right edge, so a numeral and the bar under it end on the same pixel) and
+ * `SPARK_COL` (a fixed box so the 96px trace stops clipping) were constants in THIS file, which
+ * is exactly why `/` had a 674px Brand column and this route a 91px one: the geometry was a local
+ * decision on one of four tables. Both moved into `components/ui/Table.tsx` — 16px is the
+ * primitive's padding on every head and every cell, and the widths are `col="name" | "spark" |
+ * "gutter"`, three roles resolved from `--col-name` / `--col-spark` / `--gutter` on the table.
+ * This file now spells a column's ROLE and inherits its size.
  *
  * ## What §14 deleted
  *
@@ -104,29 +128,15 @@ export function IndexTable({
   const max = Math.max(...rows.map((row) => row.share));
 
   return (
-    /*
-      `--gutter` is redefined here, and it is the same class of collision as `.sticky` above:
-      `app/styles/tokens.css:468` declares `--gutter: clamp(1rem, 3vw, 2.5rem)` — the legacy PAGE
-      gutter — on `:root`, and that sheet loads after `app/globals.css`, where `--gutter: 2.75rem`
-      is the MEASUREMENT gutter (§4.9). Two different quantities, one name, and the legacy one wins:
-      measured on a phone, `w-(--gutter)` resolved to 16px and the pinned brand column landed on top
-      of the rank numerals. Restated on the table so the subtree gets the token the system means;
-      T22 deletes the legacy sheet and this line becomes a no-op rather than a lie.
-    */
-    <Table
-      role="table"
-      cellWidth="5rem"
-      className="text-sm"
-      style={{ "--gutter": "2.75rem" } as CSSProperties}
-    >
-      <TCaption className="pt-3">{caption}</TCaption>
+    <Table role="table" cellWidth="5rem" className="text-sm">
+      <TCaption>{caption}</TCaption>
 
       <THead>
         <tr>
           {/* The gutter's head is the ruler's head: it has no name a reader needs, and `aria-label`
               gives the column one without spending a word on the page (§14). */}
-          <TH aria-label="Rank" className={cn(HEAD, "w-(--gutter) min-w-(--gutter) pr-0 pl-3")} />
-          <TH className={HEAD}>Brand</TH>
+          <TH aria-label="Rank" col="gutter" className={HEAD} />
+          <TH col="name" className={HEAD}>Brand</TH>
           <SortTH query={query} sortKey="rank" label={stratum ? `Pick rate · ${stratum.name}` : "Pick rate"} numeric />
           <TH numeric className={HEAD} aria-label="Margin of error, 95% interval, in percentage points">
             <span aria-hidden>±</span>
@@ -135,7 +145,7 @@ export function IndexTable({
           {/* Left-aligned, unlike every other measured head: the sparkline starts at the cell's
               left edge, and a head that does not sit over its own mark is a head for the next
               column. */}
-          <TH className={HEAD} aria-label="Twelve weeks">12w</TH>
+          <TH col="spark" className={HEAD} aria-label="Twelve weeks">12w</TH>
           <SortTH query={query} sortKey="consideration" label="Shortlisted" numeric />
           <SortTH query={query} sortKey="conversion" label="Wins" name="Wins when shortlisted" numeric />
           <SortTH query={query} sortKey="stability" label="Consistency" numeric />
@@ -149,16 +159,11 @@ export function IndexTable({
           const tied = ranked && next !== undefined && separable[index] === false;
 
           return (
-            <TRow
-              key={row.brandId}
-              data-tie={tied ? "true" : undefined}
-              /* The rule between two joined rows is dropped so the pair reads as one block. */
-              className={cn(tied && "border-b-transparent")}
-            >
+            <TRow key={row.brandId} data-tie={tied ? "true" : undefined}>
               {/* `pl-3` is the bracket's lane. `<TieBracket>` is absolute at the cell's left
                   edge and 11px wide, so without it the brace is drawn straight through the rank
                   numeral — measured on the running page, not assumed. */}
-              <td className={cn("relative w-(--gutter) min-w-(--gutter) pr-0 pl-3 align-middle", STUCK_GUTTER)}>
+              <TCell col="gutter" className={cn("relative", STUCK_GUTTER)}>
                 {tied && next ? (
                   <TieBracket
                     rows={2}
@@ -167,9 +172,9 @@ export function IndexTable({
                   />
                 ) : null}
                 <RankGutter rank={row.rank} share={row.share / max} />
-              </td>
+              </TCell>
 
-              <TCell className={cn("text-fg", STUCK_BRAND)}>
+              <TCell col="name" className={cn("text-fg", STUCK_BRAND)}>
                 <NextLink
                   href={`/brands/${row.slug}`}
                   className="interactive rounded-sm no-underline underline-offset-[3px] hover:underline hover:decoration-[var(--fg-faint)]"
@@ -186,13 +191,12 @@ export function IndexTable({
               {/*
                 `dt__share` is a HOOK, not a style: `tools/semantics.mjs` §5 reads the pick rate off
                 this cell on four surfaces and fails when they disagree, and it finds it by that
-                class. The two inline properties neutralise what the legacy `app/styles/data.css`
-                rule still declares for it (24px serif) — that sheet loads after the Tailwind layers
-                on purpose until T22 deletes it, and an unlayered class beats a utility.
+                class. It used to carry `style={{ fontSize: "inherit", letterSpacing: "inherit" }}`
+                to neutralise the 24px serif the legacy data sheet declared for the
+                same name; T22 deleted that sheet, so the class now styles nothing at all.
               */}
               <NumCell
                 className="dt__share"
-                style={{ fontSize: "inherit", letterSpacing: "inherit" }}
                 value={row.share}
                 max={max}
                 interval={row.interval}
@@ -203,22 +207,32 @@ export function IndexTable({
               <Num>±{pts(row.interval.halfWidth)}</Num>
 
               {/* A 30-day change is a reading against its own margin of error, so the number carries
-                  the instrument's verdict beside it rather than a colour nobody can name. */}
-              <TCell className="text-right whitespace-nowrap">
-                <span
-                  className={cn("num text-n5", row.deltaSignificant ? "text-fg" : "text-fg-caption")}
-                >
-                  {signedPts(row.delta)}
+                  the instrument's verdict beside it rather than a colour nobody can name — and the
+                  verdict sits to the LEFT of the figure (POLISH P5.2). Trailing the number, the one
+                  badge in the column pushed its own reading 72px in from the column's right edge,
+                  so five of six rows lined up and the sixth — the only row with a called move, the
+                  row a reader is looking for — did not. A numeric column is read down its last
+                  digit or it is not a numeric column. */}
+              <TCell numeric className="whitespace-nowrap">
+                <span className="inline-flex items-center justify-end gap-2">
+                  {row.deltaSignificant && (
+                    <Badge tone="accent" size="sm">
+                      Called
+                    </Badge>
+                  )}
+                  <span
+                    className={cn(
+                      "num text-n5",
+                      row.deltaSignificant ? "text-fg" : "text-fg-caption",
+                    )}
+                  >
+                    {signedPts(row.delta)}
+                  </span>
                 </span>
-                {row.deltaSignificant && (
-                  <Badge tone="accent" size="sm" className="ml-2 align-middle">
-                    Called
-                  </Badge>
-                )}
               </TCell>
 
-              <TCell className="pr-0">
-                <Sparkline points={row.history} label={`${row.name} pick rate`} width="5rem" height="1.25rem" />
+              <TCell col="spark">
+                <Sparkline points={row.history} label={`${row.name} pick rate`} width="6rem" height="1.25rem" />
               </TCell>
 
               <Num>{pct(row.consideration, 0)}</Num>
@@ -236,30 +250,30 @@ export function IndexTable({
 /**
  * The sticky column heads (§8.3: `bg-band/92 backdrop-blur-[12px]`, a 1px rule under them).
  *
- * ## `[position:sticky]` and not `sticky`, and this is a landmine for every other Wave 1-4 task
+ * ## Why the rule rides the `<th>` and not the `<thead>`
  *
- * `app/styles/base.css:851` defines **`.sticky { position: sticky; top: 0; z-index: var(--z-sticky) }`**
- * — a legacy component class whose name collides exactly with Tailwind's `sticky` utility. Those
- * sheets still load AFTER the Tailwind layers on purpose (§9 Wave 0-4 safety property, T22 deletes
- * them), and an unlayered rule beats any `@layer utilities` rule at equal specificity. So on this
- * codebase, today, **`class="sticky top-(--chrome-h)"` silently renders `top: 0`**: the header sticks
- * under the masthead instead of below it, and `z-[2]` becomes `10`. Measured, not inferred — the
- * computed `top` is `0px` with `sticky`, `80px` with the arbitrary property, same markup.
+ * `border-collapse: collapse`, which the `<Table>` primitive sets because a 1px rule between rows
+ * is this surface's grammar: a `<thead>` border would scroll out from under its own cells, so the
+ * rule has to ride the cells too.
  *
- * `THead`'s own `sticky` prop (`components/ui/Table.tsx`) emits the colliding class and is unusable
- * until T22; it is left alone here rather than edited out of scope, and the heads carry their own.
+ * ## Why `lg:` only
  *
- * On the `<th>` rather than the `<thead>` for the second reason, which is `border-collapse: collapse`
- * (the `<Table>` primitive sets it, because a 1px rule between rows is this surface's grammar): a
- * `<thead>` border would scroll out from under its own cells, so the rule rides the cells too.
+ * Not a tidy-up. Below `lg` the table is its own scroll container, so the sticky containing block
+ * becomes that container — which never scrolls vertically — and the header is simply pushed 80px
+ * DOWN into the table, where it sits across the rows.
  *
- * `lg:` only, and that is not a tidy-up either: below `lg` the table is its own scroll container, so
- * the sticky containing block becomes that container, which never scrolls vertically — the header
- * is simply pushed 80px DOWN into the table and sits across the rows. `app/styles/data.css:1613`
- * switches the legacy sticky header off at the same breakpoint for the same reason.
+ * ## Why this reads `lg:sticky` again
+ *
+ * Until T22 it had to be written `lg:[position:sticky]`. The legacy base sheet declared a class
+ * literally named `.sticky` — `position: sticky; top: 0; z-index: var(--z-sticky)` — unlayered and
+ * imported last, so it outranked every `@layer utilities` rule at equal specificity and
+ * `sticky top-(--chrome-h)` silently computed to `top: 0` with `z-index: 10`: the header stuck
+ * UNDER the masthead instead of below it. Measured, not inferred — `0px` with the utility, `80px`
+ * with the arbitrary property, same markup. That sheet is deleted, so the name is Tailwind's
+ * again, and `THead`'s own `sticky` prop in `components/ui/Table.tsx` works as written too.
  */
 const HEAD =
-  "lg:[position:sticky] lg:top-(--chrome-h) lg:z-[2] border-b border-rule bg-band/92 backdrop-blur-[12px]";
+  "lg:sticky lg:top-(--chrome-h) lg:z-[2] border-b border-rule-faint bg-band/92 backdrop-blur-[12px]";
 
 /**
  * Below `lg` the table is a `scroll-aware-x` scroller and the gutter and the brand travel with the
@@ -277,7 +291,7 @@ const STUCK_BRAND = `${STUCK} max-lg:z-1 max-lg:left-(--gutter) max-lg:shadow-[8
 /** A measured cell: tabular, right-aligned, one step quieter than the value it qualifies. */
 function Num({ children }: { children: ReactNode }) {
   return (
-    <TCell className="text-right whitespace-nowrap">
+    <TCell numeric className="whitespace-nowrap">
       <span className="num text-n5 text-fg-caption">{children}</span>
     </TCell>
   );

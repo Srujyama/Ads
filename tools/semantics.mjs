@@ -229,13 +229,24 @@ if (run("counts")) {
   const page = await ctx.newPage();
   const WORD = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
                  ten: 10, eleven: 11, twelve: 12 };
+  /** Every count this site spells out, plus a bare numeral — see the note on CLAIMS below. */
+  const NUMWORD = `${Object.keys(WORD).join("|")}|\\d+`;
 
-  // What the data says, read off the pages that compute it. Both routes render more than one
-  // table over the same set, so this counts one named table rather than every row on the page.
+  /*
+   * What the data says, read off the pages that compute it.
+   *
+   * `/platforms` used to answer this with `main table.dt` — a standings table of one row per
+   * assistant. §14 rebuilt the route as a readout: there is no table on it at all any more, so
+   * that selector returned 0, and a source of 0 silently poisoned all four claims that compare
+   * against it. Count the assistants the page LINKS to instead: one `/platforms/<slug>` per
+   * assistant is the page's own enumeration of the set, it survives any amount of visual
+   * rebuilding, and unlike a row count it cannot be satisfied by a spacer row.
+   */
   await page.goto(BASE + "/platforms", { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(500);
   const platformCount = await page.evaluate(() =>
-    document.querySelector("main table.dt")?.tBodies[0]?.rows.length ?? 0);
+    new Set([...document.querySelectorAll('main a[href^="/platforms/"]')]
+      .map((a) => new URL(a.href).pathname)).size);
   await page.goto(BASE + "/intents", { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(500);
   const clusterCount = await page.evaluate(() =>
@@ -251,11 +262,34 @@ if (run("counts")) {
    * at the top of `/platforms` and nothing noticed.
    */
   const CLAIMS = [
-    ["/brands/asics", /across all (\w+) assistants/i, () => platformCount, "assistants"],
-    ["/brands/asics", /average across (\w+) shopping scenarios/i, () => clusterCount, "shopping scenarios"],
-    ["/platforms", /rate across all (\w+) assistants/i, () => platformCount, "assistants"],
-    ["/platforms/chatgpt", /the average of all (\w+)\b/i, () => platformCount, "assistants"],
-    ["/platforms/chatgpt", /three rates, all (\w+) assistants/i, () => platformCount, "assistants"],
+    /*
+     * §14 cut the copy that carried four of these, and a claim that no longer exists cannot be
+     * checked — it can only be re-found where the quantity now lives. Both `/brands/asics`
+     * entries are simply GONE and are not replaced: the page's assistant line reads
+     * "PICK RATE ACROSS ALL ASSISTANTS 17.3%" and its scenario line reads "BEST AND WORST
+     * SHOPPING SCENARIOS". Neither types a count any more, so there is no person-typed number on
+     * that route for this rule to disagree with. Re-adding one to give the lint something to read
+     * would be writing copy for the lint.
+     */
+    /*
+     * Spelled counts match against the number vocabulary, not `[A-Za-z]+`.
+     *
+     * The text these run over is `textContent` over the whole body, which butts adjacent
+     * elements together with no separator: the masthead's EXAMPLE DATA chip sits immediately
+     * before the `/platforms` headline, so the page reads "…EXAMPLE DATAFive assistants" and a
+     * greedy letter run captures `DATAFive`. That parses to NaN and fails a claim the page is
+     * making correctly. `WORD` already enumerates every count this site spells out, so the
+     * pattern asks for one of those — which is also the stricter question: not "some word
+     * precedes `assistants`" but "the number that does".
+     */
+    // `/platforms` is now a readout whose <h1> IS the claim: "Five assistants".
+    ["/platforms", new RegExp(`(${NUMWORD})\\s+assistants`, "i"), () => platformCount, "assistants"],
+    // "x is this assistant's rate against the five-assistant rate." — the panel's own denominator.
+    ["/platforms/chatgpt", new RegExp(`(${NUMWORD})-assistant rate`, "i"), () => platformCount, "assistants"],
+    // `/partners` prints both counts as readouts in the study block: "ASSISTANTS 5", "12 CLUSTERS".
+    // `textContent` runs the label into the figure ("ASSISTANTS5"), so neither pattern takes a \b.
+    ["/partners", /ASSISTANTS\s*(\d+)/i, () => platformCount, "assistants"],
+    ["/partners", /(\d+)\s*CLUSTERS/i, () => clusterCount, "shopping scenarios"],
     /*
      * The masthead row that used to read "Shopping scenarios · 12 of them". §14 cut it to one
      * word and a figure — "Scenarios 12" — so the claim moved and the check moved with it, which
@@ -298,25 +332,27 @@ if (run("counts")) {
   }
 
   /*
-   * An arithmetic claim the page makes about itself. `/partners` sizes the study as "77,040 tests
-   * across 8 weeks at today's size" and prints today's size — 9,630 tests — a few lines away. One
-   * is the product of the other two, and a reader who multiplies is the reader this benchmark is
-   * being built for. No regex on a sentence: both numbers and the multiplier come off the page.
+   * An arithmetic claim the page makes about itself.
+   *
+   * This used to read the prose sizing — "77,040 tests across 8 weeks at today's size" against
+   * "9,630 tests ·" a few lines away, one the product of the other two. §14 deleted both
+   * sentences; `/partners` is now a readout block, and the self-claim it still makes is the one
+   * that matters to a buyer: the study runs `STUDY 8 WEEKS`, and the deliverable directly under
+   * it promises `Your pick rate, every week — 8 POINTS`. Those are the same 8 written twice, by
+   * hand, in two places, and a change to the study length that misses the second is exactly the
+   * defect this rule exists to catch. Both numbers come off the page; no regex on a sentence.
    */
   await page.goto(BASE + "/partners", { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(500);
   const study = await page.evaluate(() => {
     const t = (document.querySelector("main")?.innerText ?? "").replace(/\s+/g, " ");
-    const total = t.match(/([\d,]+) tests across (\d+) weeks/);
-    const weekly = t.match(/([\d,]+) tests ·/);
-    const n = (s) => Number(String(s).replace(/,/g, ""));
-    return total && weekly
-      ? { total: n(total[1]), weeks: n(total[2]), weekly: n(weekly[1]) }
-      : null;
+    const weeks = t.match(/STUDY\s+(\d+)\s+WEEKS/i);
+    const points = t.match(/(\d+)\s+POINTS/i);
+    return weeks && points ? { weeks: Number(weeks[1]), points: Number(points[1]) } : null;
   });
   if (!study) note("counts /partners", "the study-size claim is no longer on the page in a form this can read — if the copy moved, move the check with it");
-  else if (study.weekly * study.weeks !== study.total)
-    note("counts /partners", `the page claims ${study.total.toLocaleString("en-US")} tests over ${study.weeks} weeks, but it also prints ${study.weekly.toLocaleString("en-US")} tests a week, which multiplies to ${(study.weekly * study.weeks).toLocaleString("en-US")}`);
+  else if (study.weeks !== study.points)
+    note("counts /partners", `the page sizes the study at ${study.weeks} weeks but promises ${study.points} weekly points — one of the two was changed without the other`);
 
   /*
    * A fact printed on more than one surface has to be one fact. The pick rate for a brand is

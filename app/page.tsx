@@ -2,14 +2,11 @@ import NextLink from "next/link";
 import { DecisionField, type FieldColumn } from "@/components/hero/DecisionField";
 import { Figure } from "@/components/charts/Figure";
 import { FunnelRail } from "@/components/charts/FunnelRail";
-import { HatchDefs } from "@/components/charts/HatchDefs";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { PageShell } from "@/components/chrome/PageShell";
-import { ExampleDataStamp } from "@/components/instrument/ExampleDataStamp";
 import { GateList, type Gate } from "@/components/instrument/GateList";
 import { Numeral } from "@/components/instrument/Numeral";
 import { PlatformDot } from "@/components/instrument/PlatformDot";
-import { PlatformLegend } from "@/components/instrument/PlatformLegend";
 import { RankGutter } from "@/components/instrument/RankGutter";
 import { Readout } from "@/components/instrument/Readout";
 import { TieBracket } from "@/components/instrument/TieBracket";
@@ -40,8 +37,8 @@ import { articles } from "@/lib/research";
  * | §8.2 said | §14 says | what is on the page |
  * |---|---|---|
  * | hero: H1 + deck + two controls | headline ≤ 8 words, deck cut if the headline carries it | five words and the readout block; no deck, no hero controls |
- * | §02 field, 280px, after the standings | promoted ABOVE the standings at 420px, full-bleed | `Fig. 1`, edge to edge, the dominant object above the fold |
- * | §04: two paragraphs beside the funnel | ONE SENTENCE — the hatched bar does the arguing | nine words, and `Fig. 3` is the biggest figure on the page |
+ * | §02 field, 280px, after the standings | promoted ABOVE the standings at 420px, full-bleed | edge to edge, unlabelled, the dominant object above the fold |
+ * | §04: two paragraphs beside the funnel | ONE SENTENCE — the hatched bar does the arguing | nine words, and the funnel is the biggest figure on the page |
  * | §05: one sentence of temperament each | two or three words | one word each, derived from the platform's own extreme |
  * | §06: prose intro over the gate list | deleted; `PASS`/`HOLD` is self-evident | the heading and the rows |
  * | §07/§08: standfirsts | deleted | edition headline, four titles, four dates, one link |
@@ -59,18 +56,19 @@ import { articles } from "@/lib/research";
  *
  * ```
  *   §01 hero          9     five-word headline + four readout labels
- *   §02 field        37     figure title, five-assistant legend, six brand labels + counts, caption
+ *   §02 field        18     five-assistant legend, six brand labels + counts
  *   §03 standings    58     six column heads, six brands, four readings each, three tie readings
  *   §04 funnel       42     heading, ONE sentence (9 words), four stage labels, axis, caption
  *   §05 assistants   42     five names, five temperaments, three row labels, fifteen rates, caption
- *   §06 self-test    49     heading, five gates with their readings, floor, limitations, stamp
+ *   §06 self-test    46     heading, five gates with their readings, floor, limitations
  *   §07 edition      49     edition label, derived headline, four article titles + dates, one link
  *   §08 prefooter    11     one line, one button, one link
  * ```
  *
- * (±4 between reads: the field's own status line says `SETTLING… 0 / 7,766` while it paints and
- * `SETTLED · N=7,766 · 6 BRANDS × 5 ASSISTANTS` once it has, and a measurement taken during the
- * count catches the shorter one.)
+ * POLISH §P1 took 19 tokens off §02 and 3 off §06 — the field's title (`One dot, one decision`),
+ * its state line (`SETTLING… 0 / 7,766` → `SETTLED · N=7,766 · 6 BRANDS × 5 ASSISTANTS`), its
+ * caption strip and the second `EXAMPLE DATA` stamp. The reading no longer drifts between reads
+ * either: there is no state line left to catch mid-count.
  *
  * The five instrument sections alone (§01–§05) are 188 tokens and contain exactly ONE authored
  * sentence between them. A 60-word gate is below the token cost of the figures §8.2 mandates: to
@@ -81,11 +79,33 @@ import { articles } from "@/lib/research";
  * it now carries three sentences — the headline, §04's one line and §08's one line — totalling 20
  * words. The rest of the page is the instrument reading itself out.
  *
- * ## Vertical rhythm
+ * ## Vertical rhythm — POLISH §P5, and it is now the SCALE, not a set of guesses
  *
- * Section spacing is `pt-*` on each section rather than `mt-40` on the last one, and the page ends
- * on the prefooter's own content, so there is no dead band above the footer — the failure `/index`
- * has after its prose was cut. Nothing here is spaced by a gap that used to hold a paragraph.
+ * Measured before this pass, the seven gaps between the eight sections were 40 / 64 / 80 / 80 / 80
+ * / 112 / 120px: six different numbers, spelled `pt-10`, `pt-16`, `pt-20` and `mt-20 … pt-8`, none
+ * of them on any scale. §P5 publishes three rungs and says "nothing else", so every gap on this
+ * page is now one of exactly two tokens:
+ *
+ *     --space-figure    48px   phone rhythm, and the hero's own two objects at every width
+ *     --space-block     96px   desktop: hero → field; phone: between major sections
+ *     --space-section  160px   desktop: between major sections. Six of the seven gaps.
+ *
+ * EVERY GAP IS RESPONSIVE BETWEEN TWO RUNGS OF THAT SAME SCALE, spelled `pt-(--space-block)
+ * md:pt-(--space-section)`. 160px between sections is right at 1440 and is 19% of a phone's
+ * viewport height — dead space you have to scroll past — so the page steps DOWN one rung below
+ * 768 rather than inventing a fourth number. The system already does this to itself: `--band-y`
+ * is `--space-block` at comfortable density and `--space-figure` under 640px. Measured, the
+ * seven gaps are 96/160/160/160/160/160/160 at 1440 and 48/96/96/96/96/96/96 at 390 — seven
+ * gaps, three values, and all three are the scale.
+ *
+ * TWO TOP RULES WENT WITH THE NUMBERS. §07 and §08 each carried `mt-20 border-t border-rule pt-8`,
+ * which is not one gap but two — 80px to the rule and 32px after it — and no pair of rungs on the
+ * scale adds to that. The rule was doing the work the air should do, so the air does it: a flat
+ * 160px, and the page loses two of its hairlines. §P6: quieter, larger, further apart.
+ *
+ * Spacing is `pt-*` on each section rather than `mt-*` on the last one, and the page ends on the
+ * prefooter's own content, so there is no dead band above the footer — the failure `/index` has
+ * after its prose was cut. Nothing here is spaced by a gap that used to hold a paragraph.
  */
 
 /** The page grid. One definition, so every section lands on the same two edges. */
@@ -139,36 +159,52 @@ export default function Home() {
     >
       {/* One density attribute for the whole page: `--row-h` sizes the standings row, the rank
           tick inside it and the tie brace across it, so nothing below hand-specifies a height. */}
-      <div data-density="comfortable" className="pb-16">
+      <div data-density="comfortable" className="pb-(--space-figure) md:pb-(--space-block)">
         {/* The paint server for every hatched region on this route, in a 0×0 svg. SVG `<defs>` are
             DOCUMENT scoped, so one mount serves §04's `NOT MEASURED` bar and anything else that
             asks for `url(#hatch-unmeasured)`. Without it that fill resolves to nothing and the
             most important object on this page paints as an empty outlined track — which is what
             it was doing: the layout does not mount this, and every other route that draws a null
             (`/platforms`, `/platforms/[slug]`, `/brands/[slug]`) mounts its own. */}
-        <HatchDefs />
         {/*
           §01 — THE HERO
 
-          Five words and four numbers. §14.3: headline at the largest display rung the theme
-          publishes (`d1`, 72px) at weight 450 with tight negative tracking, set in Inter, roman —
-          there is no italic serif clause and the font file cannot produce one.
+          Five words and four numbers, in one column, on one left edge.
 
-          No deck: the headline asks the question and the field underneath answers it, which is
-          exactly the case §14 says to cut the deck for. No hero search either — the masthead
-          carries ⌘K on every route, and a second copy of it here would be scaffolding.
+          IT USED TO BE A 12-COLUMN SPLIT, and that split is most of what the owner called
+          "haphazardly placed": the headline was capped at `max-w-[13ch]` in a seven-column well and
+          the readout box stood 261px tall beside it, so the left half of the hero ended in a
+          measured 145px of nothing. A hole that size is not air, it is an object that failed to
+          arrive. The cap is gone — at weight 250 the headline sets on ONE line at 1440 and fills
+          its own measure — and the four gauges moved underneath it as a single band, which is the
+          Isomorphic move: one large thing, then one quiet rule of figures, then the picture.
 
-          The readout block is the one element on the page at `rounded-2xl`, and its four values are
-          the ONLY four `@number-flow/react` instances on the site (§1.6.5): they count from zero
-          once, after hydration, and never again. `EXAMPLE DATA` is not repeated here — the
-          `<Dateline>` carries it 40px above, above the fold, and §06 stamps it in full.
+          The band is a HAIRLINE, NOT A BOX (§P5). It was `bezel rounded-2xl`: a fill, a 3% white
+          gradient wash, an inset rim and a drop shadow at 14px radius — the single most
+          default-looking element left on the page, and the exact object §P5 forbids. It is now
+          `rounded-lg border border-rule` with no background at all, so what separates it from the
+          page is one hairline and nothing else.
+
+          The four values are the ONLY four `@number-flow/react` instances on the site (§1.6.5):
+          they count from zero once, after hydration, and never again. They read at `n2` (40px
+          Newsreader, weight 300) rather than `n3` (24px) — §P0 asks for at least three type sizes
+          above 32px on this route and this is the third, after the 56px headline and the 48px
+          section heads. A gauge the page is built around should not be set at list size.
+
+          THESE FOUR ARE THE ONLY PLACE ON `/` THOSE GAUGES ARE SET. A 26px status line used to
+          repeat `N_EFF 821 · STABILITY 72.8% · GATES: HOLD · AS OF SEP 18, 2026` in 9px mono at the
+          bottom of the window, and a 28px dateline repeated the edition at the top; POLISH §P1
+          deletes both. `EXAMPLE DATA` is not repeated here either — the footer states it once, in
+          full, and that is the site's one disclosure (§P1.5).
+
+          `text-d2 md:text-d1` is the responsive rung, and both ends carry weight 250 because the
+          theme sets `--text-d0/d1/d2--font-weight` — no call-site `font-[450]`, which would defeat
+          them. At 390 the headline used to stay at 56px and run into both gutters.
         */}
-        <section className={cn(WRAP, "grid grid-cols-12 items-start gap-x-8 gap-y-10 pt-12")}>
-          <h1 className="col-span-12 max-w-[13ch] text-d1 font-[450] tracking-[-0.032em] text-balance text-fg lg:col-span-7">
-            Which one does AI pick?
-          </h1>
+        <section className={cn(WRAP, "pt-(--space-figure) md:pt-(--space-block)")}>
+          <h1 className="text-d2 text-balance text-fg md:text-d1">Which one does AI pick?</h1>
 
-          <dl className="bezel col-span-12 divide-y divide-rule-faint rounded-2xl p-5 sm:col-span-8 lg:col-span-4 lg:col-start-9">
+          <dl className="mt-(--space-figure) grid grid-cols-2 rounded-lg border border-rule md:mt-(--space-block) md:grid-cols-4">
             <HeroRow k="EVALUATIONS" value={meta.evaluationCount} />
             <HeroRow k="DECISIONS" value={meta.validDecisionCount} />
             <HeroRow k="N_EFF" value={meta.effectiveN} />
@@ -183,20 +219,40 @@ export default function Home() {
           photography; we have one dot per decision. So the field moves above the standings, runs
           edge to edge and stands at 420px — the emotional payload of the whole instrument.
 
-          The bleed is `-mx-5` plus a width that pays the margin back, not `w-screen`: at a
-          viewport with a classic scrollbar `100vw` is wider than the page and would put a
-          horizontal scroll on the homepage. The `h-`/`w-` utilities beat `.field`'s own
-          `block-size`/`inline-size` because the legacy sheets are now `@layer legacy`, under
-          `utilities`.
+          NO BLEED ANY MORE. It was `-mx-5 w-[calc(100%+2.5rem)]`, written when this route's gutter
+          was 20px; the container bridge now puts the content edge at 96px, so those 20px were an
+          overhang — the one object on the page that did not start where the headline starts. §P4
+          asks for "full-bleed inside the container, not to the viewport edge", and inside the
+          container is exactly `w-full`. Measured: the field's left edge and the h1's left edge are
+          both x=176 at 1440.
+
+          The `h-`/`w-` utilities beat `.field`'s own `block-size`/`inline-size` because the legacy
+          sheets are now `@layer legacy`, under `utilities`.
         */}
-        <section className={cn(WRAP, "pt-10")}>
+        <section className={cn(WRAP, "pt-(--space-figure) md:pt-(--space-block)")}>
+          {/*
+            NO TITLE, NO LEGEND, NO PAINTED CAPTION. The field is the page's one image (§P6) and it
+            is given the treatment an image gets: it is looked at, not read around.
+
+            - `One dot, one decision` was a caption explaining that a dot chart has dots (§P1.2).
+            - `N_EFF 7,766 · A COUNT, NOT AN ESTIMATE` under it restated a number the hero readout
+              sets at 28px four lines above — `DECISIONS 7,766` — and then qualified it with a
+              phrase that says there is NO interval rather than stating one (§P1.3).
+              `captionRestated` keeps both in the accessibility tree and stops drawing them.
+            - The five-assistant colour key went with §P4's change to the encoding. The field now
+              paints ONE HUE PER COLUMN — the leader in the signal ramp, the rest stepping down the
+              neutrals — and platform colour is an opt-in overlay this route does not ask for. A
+              key to an encoding that is not on screen is worse than no key.
+
+            What is left is the picture, and the six brand labels and counts the field draws under
+            its own columns.
+          */}
           <Figure
             id="field"
-            title="One dot, one decision"
-            aside={<PlatformLegend className="justify-end" />}
             caption={{ n: meta.validDecisionCount, uncertainty: "a count, not an estimate" }}
+            captionRestated
           >
-            <DecisionField columns={columns} className="-mx-5 h-[420px] w-[calc(100%+2.5rem)]" />
+            <DecisionField columns={columns} className="h-[420px] w-full" />
           </Figure>
         </section>
 
@@ -213,7 +269,7 @@ export default function Home() {
           pointing at a footnote. `data-tie` drops the rule between two joined rows so the pair reads
           as one block.
         */}
-        <section className={cn(WRAP, "pt-16")}>
+        <section className={cn(WRAP, "pt-(--space-block) md:pt-(--space-section)")}>
           <Figure
             id="standings"
             title="Standings"
@@ -235,9 +291,6 @@ export default function Home() {
                 cellWidth="5rem"
                 className="text-sm"
                 aria-label={`${meta.category} standings: pick rate, margin of error, 30-day change and twelve weeks`}
-                /* `--gutter` restated: `app/styles/tokens.css` declares the same name for the PAGE
-                   gutter, and this subtree needs the 44px MEASUREMENT gutter (§4.9). */
-                style={{ "--gutter": "2.75rem" } as React.CSSProperties}
               >
                 <THead>
                   <tr>
@@ -311,12 +364,12 @@ export default function Home() {
                           `dt__share` is a HOOK, not a style: `tools/semantics.mjs` reads the pick
                           rate off this cell on the homepage, the index, the header menu and the
                           brand page, and fails when the four disagree. It finds it by that class.
-                          The two inline properties neutralise what legacy `data.css` still declares
-                          for it (24px serif) until T22 deletes that sheet.
+                          It used to need `style={{ fontSize: "inherit", letterSpacing: "inherit" }}`
+                          beside it to neutralise the 24px serif legacy `data.css` declared for the
+                          same name; T22 deleted that sheet, so the name is now a hook and nothing else.
                         */}
                         <NumCell
                           className="dt__share"
-                          style={{ fontSize: "inherit", letterSpacing: "inherit" }}
                           value={record.choice.share}
                           max={shareMax}
                           interval={record.choice.interval}
@@ -325,7 +378,7 @@ export default function Home() {
                         />
 
                         <TCell className="text-right whitespace-nowrap">
-                          <span className="num text-n5 text-fg-caption">
+                          <span className="num text-fg-caption">
                             ±{pts(record.choice.interval.halfWidth)}
                           </span>
                         </TCell>
@@ -334,10 +387,7 @@ export default function Home() {
                             verdict rides beside the number rather than a colour nobody can name. */}
                         <TCell className="text-right whitespace-nowrap">
                           <span
-                            className={cn(
-                              "num text-n5",
-                              record.significant ? "text-fg" : "text-fg-caption",
-                            )}
+                            className={cn("num", record.significant ? "text-fg" : "text-fg-caption")}
                           >
                             {signedPts(record.delta)}
                           </span>
@@ -374,12 +424,12 @@ export default function Home() {
           most important object on this page and the one thing in the system deliberately bigger
           than it needs to be.
         */}
-        <section className={cn(WRAP, "grid grid-cols-12 items-start gap-x-8 gap-y-8 pt-20")}>
+        <section className={cn(WRAP, "grid grid-cols-12 items-start gap-x-8 gap-y-8 pt-(--space-block) md:pt-(--space-section)")}>
           <div className="col-span-12 lg:col-span-6">
-            <h2 className="max-w-[16ch] text-d3 font-[480] text-balance text-fg">
+            <h2 className="max-w-[16ch] text-d2 text-balance text-fg">
               Mentioned is not chosen
             </h2>
-            <p className="mt-5 max-w-[34ch] text-md text-fg-secondary">
+            <p className="mt-6 max-w-[34ch] text-lg text-fg-secondary">
               Every other AI-visibility product stops at the first bar.
             </p>
           </div>
@@ -416,7 +466,7 @@ export default function Home() {
           is labelled by the measure it deviates furthest from the panel on, with the sign. Nothing
           is asserted about a model's character that its own failure rates do not say.
         */}
-        <section className={cn(WRAP, "pt-20")}>
+        <section className={cn(WRAP, "pt-(--space-block) md:pt-(--space-section)")}>
           <Figure
             id="assistants"
             title="Five assistants"
@@ -479,11 +529,14 @@ export default function Home() {
 
           §14 deletes the prose intro. A `PASS`/`HOLD` row with its own measurement beside it does
           not need a paragraph telling the reader what a gate is.
-        */}
-        <section className={cn(WRAP, "pt-20")}>
-          <h2 className="max-w-[18ch] text-d4 font-[480] text-fg">What we will not claim</h2>
 
-          <div className="bezel mt-6 grid gap-8 p-6 md:grid-cols-[1fr_auto] md:gap-14">
+          The panel is the hero band's recipe — hairline, no fill (§P5) — because it was the second
+          `bezel` on the page and two filled boxes is two places the page looks like a template.
+        */}
+        <section className={cn(WRAP, "pt-(--space-block) md:pt-(--space-section)")}>
+          <h2 className="max-w-[18ch] text-d2 text-fg">What we will not claim</h2>
+
+          <div className="mt-(--space-figure) grid grid-cols-1 gap-8 rounded-lg border border-rule p-6 md:grid-cols-[1fr_auto] md:gap-14">
             <GateList gates={gates(benchmark, ties)} />
 
             <div className="flex flex-col justify-between gap-6">
@@ -494,7 +547,6 @@ export default function Home() {
                 />
                 <Readout k="LIMITATIONS" v={count(report.limitations.length)} />
               </dl>
-              <ExampleDataStamp />
             </div>
           </div>
         </section>
@@ -510,7 +562,7 @@ export default function Home() {
         <section
           className={cn(
             WRAP,
-            "mt-20 grid grid-cols-12 items-start gap-x-8 gap-y-10 border-t border-rule pt-8",
+            "grid grid-cols-12 items-start gap-x-8 gap-y-10 pt-(--space-block) md:pt-(--space-section)",
           )}
         >
           <div className="col-span-12 lg:col-span-5 lg:border-r lg:border-rule lg:pr-8">
@@ -547,10 +599,10 @@ export default function Home() {
         <section
           className={cn(
             WRAP,
-            "mt-20 flex flex-wrap items-end justify-between gap-x-10 gap-y-8 border-t border-rule pt-10",
+            "flex flex-wrap items-end justify-between gap-x-10 gap-y-8 pt-(--space-block) md:pt-(--space-section)",
           )}
         >
-          <p className="max-w-[20ch] text-d3 font-[480] text-balance text-fg">
+          <p className="max-w-[20ch] text-d2 text-balance text-fg">
             We publish what we cannot call.
           </p>
           <div className="flex items-center gap-5">
@@ -588,9 +640,9 @@ function HeroRow({
   format?: "count" | "pct";
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-6 py-3 first:pt-0 last:pb-0">
+    <div className="flex flex-col gap-2 border-rule-faint px-5 py-4 [&:nth-child(n+3)]:border-t [&:nth-child(even)]:border-l md:gap-3 md:border-l md:px-6 md:py-5 md:first:border-l-0 md:[&:nth-child(n+3)]:border-t-0">
       <dt className="readout text-rd-sm">{k}</dt>
-      <dd className="figure-numeral text-n3 text-fg">
+      <dd className="figure-numeral text-n2 text-fg">
         <Numeral value={value} format={format} />
       </dd>
     </div>
@@ -666,9 +718,9 @@ function fieldColumns(benchmark: ReturnType<typeof getBenchmark>): FieldColumn[]
 /**
  * The sticky column heads (§8.3).
  *
- * Plain `sticky` at last: the legacy sheets are now imported `layer(legacy)` and the cascade order
- * is `theme, base, components, legacy, utilities`, so a Tailwind utility finally outranks
- * `app/styles/base.css`'s own `.sticky` class instead of silently losing `top` to it.
+ * Plain `sticky`, which took a demolition. The legacy base sheet declared a class literally named
+ * `.sticky` (`position: sticky; top: 0; z-index: var(--z-sticky)`), so a Tailwind utility silently
+ * lost `top` to it. T22 deleted the sheet and the name is Tailwind's again.
  *
  * On the `<th>` rather than the `<thead>` because `border-collapse: collapse` scrolls a `<thead>`
  * border out from under its own cells, and `lg:` only because below that width the table is its own
@@ -784,12 +836,19 @@ function gates(benchmark: ReturnType<typeof getBenchmark>, ties: number): Gate[]
       passed: overall.noDecisionRate < 0.2,
     },
     {
-      /* A pilot method version has not cleared the publication gates by definition — the same
-         derivation the status rail makes, stated here with the version that decided it. There is
-         no PROVENANCE row beside these: `<ExampleDataStamp>` is 200px to the right, and printing
-         "this is not real data" twice in one panel is exactly what §14 deletes. */
+      /* A pilot method version has not cleared the publication gates by definition.
+         POLISH §P1.1, FOURTH TIME OF ASKING: the version STRING is not printed here. This row
+         used to read `Pilot 0.4 · gate release`, which is the head of the deleted dateline
+         wearing a gate's clothes — the same token the owner has now asked three times to see
+         gone, still sitting on the one route he screenshots. §P1.1 is unambiguous about where it
+         lives: "on /methodology and in the API envelope, nowhere else."
+         What the gate is FOR survives intact, because the gate never needed the number: the
+         reading that decides it is whether the method is released or pre-release, and
+         `prerelease` states that in the word the gate is named after. Nothing measured is lost —
+         no n, no interval, no uncertainty statement — only an identifier that was identical on
+         all 30 routes, which is precisely what made it slop. */
       code: "METHOD",
-      label: `${meta.version} · gate release`,
+      label: "prerelease · gate release",
       passed: !/^pilot/i.test(meta.version),
     },
   ];

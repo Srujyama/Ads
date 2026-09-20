@@ -13,11 +13,29 @@ import { TickLabel, ValueAxis, type PlotFrame } from "./Plot";
  * THE HOUSE STYLE IT ENFORCES, so no caller has to remember it:
  *   · bar radius at the VALUE END ONLY, 0 at the origin (§7.2) — hence `barPath`, not `<rect rx>`
  *   · 10px in a table row, 20px in a figure (`BAR_H_ROW` / `BAR_H_FIGURE`)
- *   · interval drawn on the bar as a `--graphic` span between a 1px `--fg` cap pair. Never a
+ *   · interval drawn on the bar, **in the bar's own ink**, between a 1px `--fg` cap pair. Never a
  *     whisker above it: a whisker floats off the quantity it belongs to.
- *   · reference tick 2px `--fg`, overhanging the bar 2px top and bottom so it reads as a gauge
+ *   · reference tick 2px `--fg`, overhanging the bar 3px top and bottom so it reads as a gauge
  *     needle rather than as a segment boundary (the `<Measure>` grammar, §4.8)
  *   · `value: null` → `<Unmeasured>` at the FULL width of the track, labelled. Never a zero.
+ *
+ * ## THE INTERVAL IS THE BAR'S OWN INK — a deviation from the letter of §7.2, measured
+ *
+ * §7.2 spells the interval as "a 1px `--fg` cap pair + a `--graphic` span", and that span was
+ * wrong in both directions at once. On a NEUTRAL bar the span is `--graphic` drawn over a
+ * `--graphic` bar: invisible, so the only interval a reader could see was two hairline caps. On an
+ * ACCENT bar it is a grey block sitting on the end of a green one — and that is exactly what the
+ * owner read on `/brands/asics`: *"a green bar plus an unexplained grey segment"*, five times.
+ *
+ * The span now takes `BAR_FILL[tone]`, so it is the same ink as the quantity it qualifies: the bar
+ * runs solid to the estimate and continues past it, at 45% height, to the top of the interval. One
+ * object with a soft end, which is what an interval on an estimate IS — never a second, foreign
+ * segment the reader has to account for. The caps stay `--fg` and now stop at the band's own
+ * height, so the ONLY vertical that overhangs the track is the reference needle: a baseline reads
+ * as a baseline because nothing else in the track is shaped like it.
+ *
+ * `PlatformSplit` is the only caller that passes an interval; `FunnelRail` and `StabilityDist`
+ * pass none, so this changes one figure on the site and it was the one that was misreading.
  *
  * A Server Component, and it must stay one: `@visx/scale` carries no client directive and calls no
  * hooks, so the geometry is computed in the RSC pass and the route ships zero JS for it.
@@ -106,7 +124,8 @@ export function barPath(
 
 export type BulletTone = "accent" | "neutral" | "quiet";
 
-const BAR_FILL: Record<BulletTone, string> = {
+/** Exported so a legend key can be drawn in the SAME ink as the mark it explains, never a copy. */
+export const BAR_FILL: Record<BulletTone, string> = {
   /* The subject, or a value clear of its reference. */
   accent: "var(--accent)",
   /* Everything else. §7.2: hue is never spent on rank — position and length carry it. */
@@ -175,36 +194,39 @@ export function BulletTrack({
       <path d={barPath(0, y, trackWidth, height, BAR_R)} fill="var(--rule)" />
       {barWidth > 0 && <path d={barPath(0, y, barWidth, height, BAR_R)} fill={BAR_FILL[tone]} />}
       {interval && hi > lo && (
-        /* The interval reads as a BAND ACROSS the bar, not as a second segment of it. Drawn at
-           full bar height it is a third grey the same size as the bar, and a 5-up small multiple
-           becomes three stacked greys and two white verticals that nobody can parse — looked at,
-           at 390px, before it was changed. At 45% of the height, with its caps the same height as
-           the band, the interval is one object sitting on the quantity it qualifies, and the only
-           full-height vertical left in the track is the reference needle. */
+        /* The interval is the BAR CONTINUING, thinner, to the top of its range — not a band laid
+           across it in another colour. Drawn at full bar height it is a second block the same size
+           as the bar, and a 5-up small multiple becomes three stacked greys and two white verticals
+           that nobody can parse — looked at, at 390px, before it was changed. At 45% of the height,
+           in the bar's own ink, between two caps of exactly that height, it is one quantity with a
+           soft end, and the only vertical that overhangs the track is the reference needle. */
         <g data-interval="95">
           <rect
             x={lo}
             y={y + height * 0.275}
             width={hi - lo}
             height={height * 0.45}
-            fill="var(--graphic)"
+            fill={BAR_FILL[tone]}
           />
-          <rect x={lo} y={y + height * 0.275 - 1} width={1} height={height * 0.45 + 2} fill="var(--fg)" />
+          <rect x={lo} y={y + height * 0.275} width={1} height={height * 0.45} fill="var(--fg)" />
           <rect
             x={hi - 1}
-            y={y + height * 0.275 - 1}
+            y={y + height * 0.275}
             width={1}
-            height={height * 0.45 + 2}
+            height={height * 0.45}
             fill="var(--fg)"
           />
         </g>
       )}
       {refX !== null && (
+        /* 3px of overhang, not 2. The needle is the one mark in the track that is not a quantity,
+           and it has to be unmistakable at a glance against the interval caps beside it: those are
+           1px and stop at 45% height, this is 2px and stands proud of the track at both ends. */
         <rect
           x={Math.min(refX, trackWidth - 2)}
-          y={y - 2}
+          y={y - 3}
           width={2}
-          height={height + 4}
+          height={height + 6}
           fill="var(--fg)"
           data-reference="baseline"
         />

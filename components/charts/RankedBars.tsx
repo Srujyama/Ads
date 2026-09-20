@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { scaleLinear } from "@visx/scale";
 import { pct } from "@/lib/format";
+import { TAP_SELF } from "@/components/ui/tapTarget";
 
 /**
  * `RankedBars` — the workhorse figure (DESIGN-SYSTEM.md §7.2, §7.4).
@@ -119,7 +120,9 @@ export function RankedBars({
   const markCarriesMeaning = marked > 0 && marked < rows.length;
 
   return (
-    /* `grid-cols-1` is not redundant: app/styles/base.css still owns the bare `.grid` class and
+    /* `grid-cols-1` is not redundant: it pins the single column to `minmax(0,1fr)` so a long
+       label cannot blow the track out to its own min-content. Until T22 a second reason applied —
+       the legacy base sheet owned a class literally named `.grid` and
        gives it `repeat(var(--cols, 2), minmax(0, 1fr))`. Layering legacy under Tailwind's
        utilities only settles the properties a utility actually sets — `grid` sets `display` and
        nothing else — so without a template of our own the legacy one applied and five rows laid
@@ -137,7 +140,7 @@ export function RankedBars({
             {row.href ? (
               <Link
                 href={row.href}
-                className="interactive rounded-xs underline decoration-transparent underline-offset-2 hover:decoration-current"
+                className={`interactive rounded-xs underline decoration-transparent underline-offset-2 hover:decoration-current ${TAP_SELF}`}
               >
                 {row.label}
               </Link>

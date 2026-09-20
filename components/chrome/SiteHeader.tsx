@@ -57,17 +57,14 @@ export function SiteHeader({ current, inSection }: { current?: string; inSection
     <header
       className={cn(
         /*
-         * `[position:sticky]`, not `sticky`, and this is not a style preference.
-         *
-         * `app/styles/base.css` declares a class literally named `.sticky` — `position: sticky;
-         * top: 0; z-index: var(--z-sticky)` — and the legacy sheets are unlayered and imported
-         * last, so that rule outranks every Tailwind utility no matter how specific. Writing
-         * `sticky` here put the masthead on `z-index: 10` under a dateline the token system says
-         * is 40, and nothing in these class lists could have said otherwise. The arbitrary
-         * property never matches `.sticky`, so the token wins. T22 deletes the legacy sheets and
-         * this can go back to `sticky`.
+         * `sticky`, and it took a demolition to be able to write it. The legacy base sheet
+         * declared a class literally named `.sticky` — `position: sticky; top: 0; z-index:
+         * var(--z-sticky)` — unlayered and imported last, so it outranked every Tailwind utility
+         * no matter how specific: writing `sticky` here put the masthead on `z-index: 10` under a
+         * dateline the token system says is 40, and nothing in these class lists could have said
+         * otherwise. This read `[position:sticky] top-0` until T22 deleted that sheet.
          */
-        "[position:sticky] top-0 h-(--header-h) border-b border-transparent",
+        "sticky top-0 h-(--header-h) border-b border-transparent",
         /* One above the dateline: the masthead is the top layer, and its panels have to be able
            to paint over the 28px strip directly under it. Same DOM order, same stacking context,
            so without the +1 the later sibling wins and a panel opens *behind* the dateline. */
@@ -142,6 +139,38 @@ export function SiteHeader({ current, inSection }: { current?: string; inSection
           <MobileNav className="lg:hidden" groups={mobileGroups()} />
         </div>
       </div>
+
+      {/*
+        THE PHONE'S NAVIGATION WITHOUT JAVASCRIPT.
+
+        Below 62rem the desktop nav is `display: none` and every remaining route out of the
+        masthead is inside `MobileNav`, a Radix drawer that opens on a click handler. With
+        scripting off that button does nothing, so the header offered exactly one destination —
+        the wordmark — on a phone. `tools/semantics.mjs --only nojs` measures it as a ratio
+        against the desktop header for that reason: it is not a hypothetical, it is what a
+        locked-down browser, a failed bundle or a bot actually gets.
+
+        `<noscript>` is the whole fix and it costs nothing: the parser drops the contents when
+        scripting is on, so this ships as inert text to every real reader and as a real list of
+        links to the one who needs it. `lg:hidden` keeps it out of the way in the one case where
+        scripting is off AND the viewport is wide enough that the desktop nav is already painted.
+      */}
+      <noscript>
+        <nav aria-label="Sections" className="lg:hidden">
+          <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-rule-faint px-5 py-2">
+            {NAV.map((entry) => (
+              <li key={entry.id}>
+                <NextLink href={entry.href} className="text-sm text-fg-secondary">
+                  {entry.label}
+                </NextLink>
+              </li>
+            ))}
+            <li>
+              <NextLink href="/dashboard" className="text-sm text-fg-secondary">Dashboard</NextLink>
+            </li>
+          </ul>
+        </nav>
+      </noscript>
     </header>
   );
 }

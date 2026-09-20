@@ -1,5 +1,5 @@
 import NextLink from "next/link";
-import { Panel } from "@/components/ui/Panel";
+import { Panel } from "@/components/dashboard/Panel";
 import { Badge } from "@/components/ui/Badge";
 import { Table, TCaption, TCell, TH, THead, TRow } from "@/components/ui/Table";
 import { FloorGauge } from "@/components/instrument/FloorGauge";
@@ -136,7 +136,12 @@ export default function DashboardAlerts() {
               <NextLink
                 href={alert.href}
                 className={cn(
-                  "interactive relative flex items-center justify-between gap-4",
+                  /* Stacked below `sm`: side by side, the `min-w-0` text block was measured at
+                     120px against the 361px its readout needs, so `EVERY ASSISTANT · EVERY
+                     SCENARIO · 4 WEEKS · FLOOR ±1.9` clipped before the floor — an uncertainty
+                     statement lost to a layout, which the polish brief forbids outright. */
+                  "interactive relative flex flex-col items-start gap-1.5",
+                  "sm:flex-row sm:items-center sm:justify-between sm:gap-4",
                   "border-b border-rule-faint px-[var(--pad,1rem)] py-2.5 last:border-b-0 hover:bg-hover",
                 )}
               >
@@ -146,9 +151,11 @@ export default function DashboardAlerts() {
                 {alert.severity === "flag" && (
                   <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-xs bg-flag" />
                 )}
-                <div className="min-w-0">
+                <div className="w-full min-w-0 sm:w-auto">
                   <span className="block truncate text-sm text-fg">{alert.title}</span>
-                  <span className="readout mt-0.5 block truncate text-rd-xs">{alert.strata}</span>
+                  <span className="readout mt-0.5 block truncate text-rd-xs max-sm:overflow-visible max-sm:whitespace-normal">
+                    {alert.strata}
+                  </span>
                 </div>
                 {alert.gauge ? (
                   <FloorGauge

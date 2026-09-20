@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SHEET } from "@/app/platforms/_sheet";
@@ -9,7 +8,6 @@ import { RankGutter } from "@/components/instrument/RankGutter";
 import { Readout } from "@/components/instrument/Readout";
 import { TCell, TH, THead, TRow, Table } from "@/components/ui/Table";
 import { count, pct, pts } from "@/lib/format";
-import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
 import { getReports, reportCadence } from "@/lib/reports";
 import { EDITION_BASIS, Reading } from "./_basis";
 
@@ -51,13 +49,14 @@ export default function ReportsArchive() {
   return (
     <PageShell residue={{ kind: "corpus" }}>
       <div className={SHEET}>
-        <h1 className="text-d1 font-[450] text-fg">Every edition</h1>
+        <h1 className="text-d1 text-fg">Every edition</h1>
 
         {/* The hairline box grid (§14.3): 1px-outlined rectangles butted edge to edge, drawn by the
             gap over a `--rule` ground rather than by four borders that would double at every seam.
-            `grid-cols-1` is not redundant — app/styles/base.css still owns the bare `.grid` class
-            and pins `grid-template-columns` on it, and layering only settles the properties a
-            utility actually sets. */}
+            `grid-cols-1` states the base case rather than leaving it to the implicit column: a
+            grid with no template sizes its one column to its content's min-content, which a wide
+            table blows out. Until T22 it was load-bearing for a second reason — the legacy base
+            sheet owned a class literally named `.grid` and pinned a 2-column template on it. */}
         <div className="mt-10 grid grid-cols-1 gap-px border-y border-rule bg-rule lg:grid-cols-4">
           <Link
             href={`/reports/${current.period}`}
@@ -111,11 +110,6 @@ export default function ReportsArchive() {
               />
               <Readout
                 className="justify-between border-t border-rule-faint pt-2"
-                k="Method"
-                v={cadence.methodVersions.join(" → ")}
-              />
-              <Readout
-                className="justify-between border-t border-rule-faint pt-2"
                 k="Revisions"
                 v="None"
               />
@@ -130,22 +124,12 @@ export default function ReportsArchive() {
             title="Editions of the Running Index"
             caption={{
               n: current.effectiveN,
-              uncertainty: `95% cluster bootstrap over scenarios (${DEFAULT_DRAWS} draws) · detection floor ±${pts(floorLo, 2)}–${pts(floorHi, 2)} pts across the archive`,
+              uncertainty: "95% interval",
               note: "One cycle was captured. Every earlier edition is reconstructed backwards from it, hatched here, and must not be cited as a past measurement.",
             }}
           >
             <div className="relative max-lg:scroll-aware-x max-lg:overflow-x-auto">
-              {/*
-                `--gutter` is restated on the table: app/styles/tokens.css declares a PAGE gutter of
-                the same name on `:root` and loads after the Tailwind layers, so `w-(--gutter)`
-                resolves to 16px on a phone and the rank numerals collide with the edition column.
-                T22 deletes that sheet and this line becomes a no-op.
-              */}
-              <Table
-                cellWidth="5rem"
-                className="text-sm"
-                style={{ "--gutter": "2.75rem" } as CSSProperties}
-              >
+              <Table cellWidth="5rem" className="text-sm">
                 <caption className="sr-only">
                   Every edition, newest first, with the brand it ranked first, how many changes it
                   called, how many adjacent pairs it could not separate, its effective sample size,
@@ -194,7 +178,7 @@ export default function ReportsArchive() {
                             <strong className="font-medium text-fg">{report.label}</strong>
                           </Link>
                           <span className="readout mt-0.5 block whitespace-nowrap text-rd-xs">
-                            {report.dates} · {report.methodVersion}
+                            {report.dates}
                           </span>
                         </TCell>
 

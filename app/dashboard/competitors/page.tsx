@@ -1,5 +1,5 @@
 import NextLink from "next/link";
-import { Panel } from "@/components/ui/Panel";
+import { Panel } from "@/components/dashboard/Panel";
 import { NumCell, Table, TCaption, TCell, TH, THead, TRow } from "@/components/ui/Table";
 import { FloorGauge } from "@/components/instrument/FloorGauge";
 import { RankedBars } from "@/components/charts/RankedBars";
@@ -90,11 +90,16 @@ export default function DashboardCompetitors() {
       </Panel>
 
       <Panel title="Head to head" meta="CONTESTED DECISIONS ONLY · BOTH ON THE SHORTLIST" flush>
-        <div className="max-lg:scroll-aware-x max-lg:overflow-x-auto">
+        {/* `relative`: `sr-only` is `position: absolute`, and a static `overflow-x: auto` wrapper
+            is not a containing block — so every screen-reader span in this table resolved against
+            an ancestor OUTSIDE the scrollport, escaped its clip, laid out at its static position
+            beside a 610px table and pushed the document 49px sideways at 390. Measured with
+            `node tools/audit.mjs --mobile`. The spans stay; the scroller becomes their containing
+            block and clips them. */}
+        <div className="relative max-lg:scroll-aware-x max-lg:overflow-x-auto">
           <Table cellWidth="4.5rem">
             <TCaption>
-              Shares within each contest. A third brand takes the rest, so the pair never reads as a
-              two-horse race.
+              Shares within each contest · a third brand takes the rest
             </TCaption>
             <THead>
               <TRow>

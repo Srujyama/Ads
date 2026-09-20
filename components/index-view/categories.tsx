@@ -1,3 +1,5 @@
+import { Badge } from "@/components/ui/Badge";
+
 /**
  * The categories the instrument is pointed at, and the ones it is not.
  *
@@ -9,7 +11,7 @@
  * **It is no longer rendered on `/index`.** The §14 copy budget (binding, overrides §8) names that
  * row as its first example — five badges, four of them saying `NOT YET MEASURED`, above a paragraph
  * explaining what the filter does — and `/index` answers one question, which is what AI picks in
- * the category that is running. `<Dateline>` states that category on every route. The roster stays
+ * the category that is running, which the caption under its table states. The roster stays
  * here, exported, because the two pages whose question it *is* still ask it.
  *
  * ## The one thing that must never be added to this file
@@ -33,25 +35,24 @@ export const PLANNED_CATEGORIES = [
 /**
  * The live category and the planned ones, as badges.
  *
- * Returned as a fragment rather than wrapped, because the two call sites that need a flex wrapper
- * already draw one: `IndexFilters` puts its controls inside `.chip-group`, and so does every other
- * surface that shows the roster.
+ * Returned as a fragment rather than wrapped, because every call site that needs a flex wrapper
+ * already draws one.
  *
- * `.flag--sig` is the system's "this is the one" outline and `.flag--watch` is its dashed variant,
- * so the live and the planned differ in border style — and, because border style alone is not a
- * legible difference at 13px, each badge also says in words which it is. That suffix is the part
- * that has to survive a screenshot crop.
+ * `accent` is the system's one meaning for chosen/called/**measured** (§2.6), so the live category
+ * takes it and the planned ones take `outline` with a dashed rim. Tone alone is not a legible
+ * difference at badge size, so each one also says in words which it is — and that suffix is the
+ * part that has to survive a screenshot crop.
  */
 export function CategoryFlags({ live }: { live: string }) {
   return (
     <>
-      <span className="flag flag--sig" aria-current="true">
+      <Badge tone="accent" aria-current="true">
         {live} · measuring now
-      </span>
+      </Badge>
       {PLANNED_CATEGORIES.map((name) => (
-        <span className="flag flag--watch" key={name}>
+        <Badge tone="outline" className="border-dashed" key={name}>
           {name} · not yet measured
-        </span>
+        </Badge>
       ))}
     </>
   );

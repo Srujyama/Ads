@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SHEET } from "@/app/platforms/_sheet";
@@ -11,7 +10,6 @@ import { Readout } from "@/components/instrument/Readout";
 import { NumCell, TCell, TH, THead, TRow, Table } from "@/components/ui/Table";
 import { pct, pts } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
-import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
 
 export const metadata: Metadata = {
   title: "Movers—what changed, and what is too close to call",
@@ -91,7 +89,7 @@ export default function MoversPage() {
   return (
     <PageShell inSection="index" residue={{ kind: "corpus" }}>
       <div className={SHEET}>
-        <h1 className="text-d1 font-[450] text-fg">What moved</h1>
+        <h1 className="text-d1 text-fg">What moved</h1>
 
         {/* The hairline box grid (§14.3): three readings where three paragraphs were. */}
         <div className="mt-10 grid grid-cols-1 gap-px border-y border-rule bg-rule sm:grid-cols-3">
@@ -121,7 +119,7 @@ export default function MoversPage() {
             title="Every change against its own floor"
             caption={{
               n: meta.effectiveN,
-              uncertainty: `95% cluster bootstrap over scenarios (${DEFAULT_DRAWS} draws) on the paired difference · detection floor ±${pts(floorLo, 2)} to ±${pts(floorHi, 2)} pts, per brand`,
+              uncertainty: "95% interval",
               note: "A bar short of its own ticks moved by less than this panel can resolve — not by nothing. And a change is not a cause: a pick rate shifts with the catalogue, the price, the documentation or one assistant drifting.",
             }}
           >
@@ -136,17 +134,7 @@ export default function MoversPage() {
                 Measured with playwright, not guessed.
               */}
               <div className="relative max-lg:scroll-aware-x max-lg:overflow-x-auto">
-              {/*
-                `--gutter` is restated on the table: app/styles/tokens.css declares a PAGE gutter of
-                the same name on `:root` and loads after the Tailwind layers, so `w-(--gutter)`
-                resolves to 16px on a phone and the numerals collide with the brand column. T22
-                deletes that sheet and this line becomes a no-op.
-              */}
-              <Table
-                cellWidth="5rem"
-                className="text-sm"
-                style={{ "--gutter": "2.75rem" } as CSSProperties}
-              >
+                <Table cellWidth="5rem" className="text-sm">
                 <caption className="sr-only">
                   Every brand&apos;s 30-day change in pick rate, ordered by how close the change came
                   to that brand&apos;s own detection floor, with the current pick rate, its 95%
@@ -259,8 +247,7 @@ export default function MoversPage() {
             title="Thinnest leads"
             caption={{
               n: meta.effectiveN,
-              uncertainty:
-                "no interval on the gap: a difference between two cluster shares, each of which carries one",
+              uncertainty: "no interval",
               note: "Where the top two brands are closest is where a real change would surface first. It is a reading of this cycle's gaps, not a forecast.",
             }}
           >

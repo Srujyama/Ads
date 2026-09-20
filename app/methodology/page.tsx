@@ -181,7 +181,7 @@ export default function Methodology() {
         */}
         <section className={cn(WRAP, "grid grid-cols-12 items-end gap-x-8 gap-y-8 pt-14")}>
           <div className="col-span-12 lg:col-span-7">
-            <h1 className="max-w-[16ch] text-d2 font-medium tracking-[-0.026em] text-balance text-fg">
+            <h1 className="max-w-[16ch] text-d2 text-balance text-fg">
               Two questions, one record.
             </h1>
           </div>
@@ -293,7 +293,7 @@ export default function Methodology() {
               title="Repeat rate, by cell"
               caption={{
                 n: meta.effectiveN,
-                uncertainty: "no interval: a mean over cells, not a ratio estimate",
+                uncertainty: "no interval",
               }}
             >
               <StabilityDist

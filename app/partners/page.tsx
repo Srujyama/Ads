@@ -112,7 +112,7 @@ export default function PartnersPage() {
         */}
         <section className={cn(WRAP, "grid grid-cols-12 items-end gap-x-8 gap-y-8 pt-14")}>
           <div className="col-span-12 lg:col-span-7">
-            <h1 className="max-w-[14ch] text-d2 font-medium tracking-[-0.026em] text-balance text-fg">
+            <h1 className="max-w-[14ch] text-d2 text-balance text-fg">
               Your data never moves.
             </h1>
             <p className="mt-5 max-w-[42ch] text-md text-fg-secondary">
@@ -164,7 +164,7 @@ export default function PartnersPage() {
         <section className={cn(WRAP, "pt-20")} id="ladder">
           <h2 className="text-d4 font-medium text-fg">Four levels</h2>
           <div className="scroll-aware-x mt-6 max-lg:overflow-x-auto">
-            <table className="w-full border-collapse text-left">
+            <table role="table" className="w-full border-collapse text-left">
               <caption className="sr-only">
                 What moves out of your systems at each level, and who has to approve it
               </caption>

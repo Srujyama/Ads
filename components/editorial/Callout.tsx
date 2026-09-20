@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
  *
  * ## Why this is no longer a panel
  *
- * It rendered `.callout` from `app/styles/editorial.css`: a filled, rimmed box on `--bg-hover`.
+ * It rendered `.callout` from the legacy editorial sheet: a filled, rimmed box on `--bg-hover`.
  * T4's audit found it was by then *"the only opaque surface left on a public page"* and read out of
  * family, and §8.6 bans a filled surface on the editorial routes outright — **no bezels, hairline
  * rules and whitespace**. A caveat is not an object; it is a sentence that must not be skipped.

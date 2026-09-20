@@ -7,8 +7,14 @@ import type { Interval } from "@/lib/metrics";
  *
  * It is deliberately **not** six flat stat cards. `docs/18-anti-slop.md` bans that shape by name as
  * the hero-metric template, and the dashboard shipped it anyway — six `.score__cell` plates, each
- * with its own border, each carrying a 48px numeral. This is one `bezel` divided by hairlines: the
+ * with its own border, each carrying a 48px numeral. This is ONE object divided by hairlines: the
  * reading changes per cell, the object does not.
+ *
+ * **It is a hairline outline with no fill, not a `bezel`** — the same `rounded-lg border border-rule`
+ * every public readout resolves to (POLISH §P5). It was a `bezel`, and in the dark edition that made
+ * the strip a filled slab four steps lighter than the page while `/` and `/brands/[slug]` drew the
+ * identical anatomy as a hairline box. See `components/dashboard/Panel.tsx` for the measurement and
+ * the argument; this is the same change to the same grammar.
  *
  * **The value is 17–24px, not 48px.** A share cell draws through `<Measure>` (§4.8) — value, 3px
  * track, the 95% interval under it, and the interval stated in words for a screen reader — which
@@ -46,8 +52,10 @@ export function MetricStrip({ cells, className }: { cells: MetricCell[]; classNa
     /* One strip, and below `--rail-min` it is its own scroller rather than a wrapping grid: a
        wrapped row turns the hairlines into a plaid and loses the "one instrument, six readings"
        reading the shape exists for. */
-    <div className={cn("bezel scroll-aware-x overflow-x-auto", className)}>
-      <dl className="relative z-[3] flex w-full">
+    <div
+      className={cn("scroll-aware-x overflow-x-auto rounded-lg border border-rule", className)}
+    >
+      <dl className="flex w-full">
         {cells.map((cell) => (
           <div
             key={cell.label}

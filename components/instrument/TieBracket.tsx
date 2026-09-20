@@ -4,16 +4,36 @@ import clsx from "clsx";
  * The drafting brace that joins two or more adjacent ranks whose intervals overlap
  * (DESIGN-SYSTEM.md §4.8).
  *
- *     01  Hoka     ┐
- *     02  Nike     ┘ ──  TOO CLOSE TO CALL · INTERVALS OVERLAP BY 0.8 PTS
+ *     02  Nike     ├
+ *                  │ 5.0 PTS
+ *     03  Hoka     ├
  *
  * Not a footnote. Not an asterisk. Geometry — and it carries words, which is why it stays the
  * primary channel and the plotted `plus-lighter` glow stays the redundant one.
  *
- * Placement: the bracket is absolutely positioned, so it goes inside the joined group's FIRST
- * row, in a cell that is `relative` (the gutter cell), and it spans `rows × --row-h`
- * downward from that row's top edge. The caller also sets `data-tie` on each joined `<tr>`,
- * which is what drops the row rule between them so they read as one block (§8.3).
+ * ## WHY THE SPINE RUNS CENTRE-TO-CENTRE, NOT EDGE-TO-EDGE (POLISH P5.4)
+ *
+ * It used to be an L — `M0 8 H6 V92 H0`, a spine with two stubs turning LEFT and a third stub
+ * poking right at the midpoint — drawn across the full `rows × --row-h` block. Two things went
+ * wrong with that on the running page, and both are why the owner read it as an artifact rather
+ * than as a claim:
+ *
+ *  1. **A chain of three ranks drew two full-block braces that overlapped on the shared row.**
+ *     `/index` has exactly that — Nike·Hoka at 5.0 pts and Hoka·ASICS at 2.9 — so the middle row
+ *     carried two spines, two corners and two stubs inside an 11px lane. It read as a broken
+ *     parenthesis, not as two links.
+ *  2. **The left-turning stubs pointed away from the rows they mark**, into the page gutter, and
+ *     the top one landed on the header rule.
+ *
+ * Now the spine spans **centre of the first tied row → centre of the last**, with one short cap at
+ * each end turning RIGHT, toward the rank it marks. Two consequences, both wanted: a cap lands on
+ * every tied row, and in a chain the two braces meet exactly at the shared row's cap, so three
+ * ranks read as one continuous linked run with a reading at each junction. The gap label is
+ * `readout text-rd-xs` (`--fg-caption`, set by `.readout` itself) centred on the spine, which puts
+ * it in the seam between the two rows it belongs to and clear of both rows' text.
+ *
+ * Placement: absolutely positioned, so it goes inside the joined group's FIRST row, in a cell that
+ * is `relative` (the gutter cell). The caller also sets `data-tie` on each joined `<tr>`.
  */
 export function TieBracket({
   rows,
@@ -21,6 +41,7 @@ export function TieBracket({
   name,
   className,
 }: {
+  /** How many adjacent ranks the brace joins. Two is the common case. */
   rows: number;
   /** The visible reading beside the brace — a number and its unit, not a sentence (§14). */
   note: string;
@@ -37,42 +58,48 @@ export function TieBracket({
   name?: string;
   className?: string;
 }) {
+  /* One row cannot be tied to itself; a chain of n ranks has n-1 row-pitches between its ends. */
+  const spans = Math.max(1, rows - 1);
+
   return (
     <div
-      className={clsx(
-        "pointer-events-none absolute top-0 left-0 z-1 flex items-center gap-2",
-        className,
-      )}
-      style={{ height: `calc(var(--row-h) * ${rows})` }}
+      className={clsx("pointer-events-none absolute left-0 z-1 flex items-center", className)}
+      style={{
+        top: "calc(var(--row-h, 2.75rem) / 2)",
+        height: `calc(var(--row-h, 2.75rem) * ${spans})`,
+      }}
     >
       <svg
         aria-hidden={name ? undefined : true}
         role={name ? "img" : undefined}
-        width="11"
+        width="9"
         height="100%"
-        viewBox="0 0 11 100"
+        viewBox="0 0 9 100"
         preserveAspectRatio="none"
         className="block shrink-0 overflow-visible"
       >
         {name && <title>{name}</title>}
-        {/* Down the left of the joined rows, then one stub out to the words. `non-scaling-stroke`
-            is what keeps the hairline a hairline while the viewBox is stretched vertically. */}
+        {/* The svg is 9px wide against a 9-unit viewBox, so x is 1:1 and the caps stay 4.5px
+            however far the box is stretched vertically. `non-scaling-stroke` is what keeps the
+            hairline a hairline while y is stretched to the row pitch. */}
         <path
-          d="M0 8 H6 V92 H0"
-          fill="none"
-          stroke="var(--graphic)"
-          strokeWidth="1"
-          vectorEffect="non-scaling-stroke"
-        />
-        <path
-          d="M6 50 H11"
+          d="M6 0 H1.5 V100 H6"
           fill="none"
           stroke="var(--graphic)"
           strokeWidth="1"
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <span className="readout text-rd-xs whitespace-nowrap">{note}</span>
+      {/* The reading starts on the BRAND column's own left edge — `--gutter` plus the table's 12px
+          cell padding, less the 9px the svg already spent — so it lines up with the names it is
+          about instead of landing five pixels off the rank numerals it is not about. An `8px` flex
+          gap put it exactly there: inside the rank lane, nearly but not quite aligned to it, which
+          is the kind of near-miss that makes a dense surface look assembled rather than set. */}
+      <span
+        className="readout ml-[calc(var(--gutter,2.75rem)+0.75rem-9px)] text-rd-xs whitespace-nowrap"
+      >
+        {note}
+      </span>
     </div>
   );
 }

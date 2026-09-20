@@ -57,7 +57,14 @@ const helper = createColumnHelper<typeof features, LedgerRecord>();
  * produce two different orders of the same rows.
  */
 const columns = helper.columns([
-  helper.accessor("asked", { header: "Asked", enableSorting: false }),
+  /* The accessor matches what the cell DRAWS — the scenario and the budget — not `record.asked`.
+     The prompt clause left the row (POLISH §P1), and a global filter that matches text no row
+     shows would return rows a reader cannot see the reason for. */
+  helper.accessor((row) => `${row.situation} · ${row.budget}`, {
+    id: "asked",
+    header: "Asked",
+    enableSorting: false,
+  }),
   helper.accessor("platform", {
     id: "assistant",
     header: "Assistant",
@@ -73,12 +80,23 @@ const columns = helper.columns([
     header: "Pick",
     enableSorting: false,
   }),
-  helper.accessor((row) => (row.checked === 0 ? "not checked" : `${row.met}/${row.checked}`), {
-    id: "met",
-    header: "Met",
-    sortFn: (a, b) => SORT_FN.met(a.original, b.original),
-  }),
-  helper.accessor("date", {
+  /* What the cell DRAWS, breach included: `0/1 Budget exceeded` is reachable by typing either
+     half, and a global filter that matched text no row shows would return rows a reader cannot
+     see the reason for. */
+  helper.accessor(
+    (row) =>
+      row.checked === 0
+        ? "not checked"
+        : `${row.met}/${row.checked}${row.breach ? ` ${row.breach}` : ""}`,
+    {
+      id: "met",
+      header: "Met",
+      sortFn: (a, b) => SORT_FN.met(a.original, b.original),
+    },
+  ),
+  /* `time`, not `date`: the date left the cell for the figure's caption (`LedgerCells`), and the
+     accessor follows the mark. */
+  helper.accessor("time", {
     id: "when",
     header: "When",
     sortFn: (a, b) => SORT_FN.when(a.original, b.original),
@@ -95,12 +113,16 @@ export function LedgerGrid({
   query,
   sort,
   uncertainty,
+  window: windowNote,
 }: {
   records: LedgerRecord[];
   /** Owned by `LedgerBoard`, because the input that sets it is rendered before this chunk loads. */
   query: string;
   sort: LedgerSort;
   uncertainty: string;
+  /** The capture window the rows came from — stated here too, so a screenshot of the live view
+      carries it exactly as a screenshot of the server-rendered one does. */
+  window: string;
 }) {
   const table = useTable({
     features,
@@ -118,7 +140,7 @@ export function LedgerGrid({
   return (
     <Table cellWidth="4rem" className="text-sm">
       <TCaption>
-        {`N ${rows.length} of ${records.length} in view · live filter “${query.trim()}” · ${uncertainty}`}
+        {`N ${rows.length} of ${records.length} in view · ${windowNote} · live filter “${query.trim()}” · ${uncertainty}`}
       </TCaption>
       <THead sticky>
         {table.getHeaderGroups().map((group) => (

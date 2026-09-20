@@ -5,6 +5,7 @@ import NextLink from "next/link";
 import * as Nav from "@radix-ui/react-navigation-menu";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { POP_FIGURE, POP_ITEM, POP_PAD, POP_RULE, POP_SURFACE } from "@/components/ui/surfaces";
 import { NAV_LINK, type NavState } from "./NavLinks";
 
 /**
@@ -44,6 +45,29 @@ export function NavMenu({ children, className }: { children: ReactNode; classNam
   );
 }
 
+/**
+ * The 1px section rule, as a real element rather than `NAV_LINK`'s `::after`.
+ *
+ * `NAV_LINK` draws it as `after:absolute after:inset-x-2.5 after:-bottom-px after:h-px`, so its
+ * `top` is `auto` — but Chrome reports the USED value for the insets of a positioned box, and
+ * `getComputedStyle(el, "::after").top` on a 52px trigger comes back "52px", not "auto". Every
+ * tool that asks whether a pseudo-element fills its element therefore concludes that this
+ * hairline is the ground under the label, and `tools/contrast.mjs` asks exactly that on purpose
+ * (the masthead's own light is a `::before`). The current section's trigger scored #f2f3f5 on
+ * #5ef58b — 1.27:1, the worst pair on the site, for a rule that never touches a glyph.
+ *
+ * A real span answers with its geometry instead of its computed style: 1px tall at the bottom of
+ * a 52px box, nowhere near the label, and `pointer-events-none` so it stays out of the hit test.
+ * Recolouring was never an option — §2.6 makes this the one chromatic mark in the bar, and
+ * nothing on the signal ramp clears 4.5:1 against `--fg` anyway (signal-400 is 1.27:1).
+ */
+function SectionRule({ state }: { state?: NavState }) {
+  if (state?.["data-section"] !== "true") return null;
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-x-2.5 -bottom-px h-px bg-accent" />
+  );
+}
+
 /** A section with nothing behind it: the trigger is the destination. */
 export function NavMenuLink({
   href,
@@ -57,8 +81,10 @@ export function NavMenuLink({
   return (
     <Nav.Item data-nav-item className="relative">
       <Nav.Link asChild active={state?.["aria-current"] === "page"}>
-        <NextLink href={href} className={NAV_LINK} {...state}>
+        {/* `after:hidden` retires NAV_LINK's pseudo rule; `<SectionRule>` paints it for real. */}
+        <NextLink href={href} className={cn(NAV_LINK, "after:hidden")} {...state}>
           {label}
+          <SectionRule state={state} />
         </NextLink>
       </Nav.Link>
     </Nav.Item>
@@ -84,13 +110,14 @@ export function NavMenuPanel({
 }) {
   return (
     <Nav.Item data-nav-item className="relative">
-      <Nav.Trigger className={cn(NAV_LINK, "gap-1 group")} {...state}>
+      <Nav.Trigger className={cn(NAV_LINK, "gap-1 group after:hidden")} {...state}>
         {label}
+        <SectionRule state={state} />
         <ChevronDown
           aria-hidden
           size={12}
           strokeWidth={1.75}
-          className="text-graphic transition-transform duration-[160ms] ease-snap group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+          className="text-graphic transition-transform duration-[120ms] ease-out group-data-[state=open]:rotate-180 motion-reduce:transition-none"
         />
       </Nav.Trigger>
       <Nav.Content
@@ -99,16 +126,23 @@ export function NavMenuPanel({
            * Start-aligned, not centred. A 288px panel centred on a 70px trigger hangs 109px past
            * the trigger on each side, and for the first item in the bar that put its left edge at
            * -22px — off the screen, measured by `tools/ux.mjs --only menu`. Aligned to the item
-           * and pulled 4px left, the panel's first row of text sits directly under the trigger's
-           * label (10px of trigger padding against 6px of panel padding plus 8px of row padding).
+           * and pulled 4px left, the panel's first row of text sits EXACTLY under the trigger's
+           * label: -4px of offset + 4px of `POP_PAD` + 10px of row inset = the trigger's own 10px
+           * of `NAV_LINK` padding. Change `POP_PAD` and this `-left-1` has to move with it.
            *
            * The padding IS the gap: `pt-2` keeps the 8px between bar and panel hit-testable, so
            * the pointer never crosses dead space on its way down.
            */
           "absolute top-full -left-1 z-(--z-header) pt-2",
-          "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-1",
+          /* The overlay language's entrance, POLISH §P3: 120ms, opacity and a 4px RISE (the panel
+             comes UP into place, it does not drop), `--ease-out`, no scale. Same three values as
+             the dropdown, the palette and the tooltip — a masthead panel that arrived differently
+             from a menu was one of the five languages this pass collapses. */
+          "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-1",
           "data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
-          "duration-[180ms] ease-snap motion-reduce:animate-none",
+          /* `!`: the `data-[state=open]` selector outspecifies a bare media query, so a plain
+             `motion-reduce:animate-none` loses and reduce-motion still animates. See surfaces.ts. */
+          "duration-[120ms] ease-out motion-reduce:animate-none!",
         )}
       >
         {/*
@@ -117,9 +151,7 @@ export function NavMenuPanel({
           a 22rem min-width, `visibility: hidden` and a transform — which outranks every utility
           here and put the panel 180px left of its own trigger. The audit hooks onto the attribute.
         */}
-        <div data-nav-panel className="bezel w-72 rounded-xl p-1.5 shadow-[var(--shadow-pop)]">
-          {children}
-        </div>
+        <div data-nav-panel className={cn("w-72", POP_SURFACE, POP_PAD)}>{children}</div>
       </Nav.Content>
     </Nav.Item>
   );
@@ -144,13 +176,15 @@ export function NavMenuRow({
     <Nav.Link asChild>
       <NextLink
         href={href}
+        /* A row here is a real anchor, not a Radix menu item, so it keeps the link cursor and
+           takes its highlight from `:hover`/`:focus-visible` rather than `data-highlighted`. */
         className={cn(
-          "interactive flex h-8 items-center justify-between gap-4 rounded-sm px-2",
-          "text-sm text-fg-secondary hover:bg-hover hover:text-fg focus-visible:bg-hover",
+          POP_ITEM,
+          "cursor-pointer justify-between hover:bg-hover hover:text-fg focus-visible:bg-hover",
         )}
       >
         <span className="truncate">{label}</span>
-        {figure ? <span className="num text-xs tabular-nums text-fg-faint">{figure}</span> : null}
+        {figure ? <span className={POP_FIGURE}>{figure}</span> : null}
       </NextLink>
     </Nav.Link>
   );
@@ -158,5 +192,5 @@ export function NavMenuRow({
 
 /** A hairline between two runs of rows. Never a heading: the masthead has no sections. */
 export function NavMenuSeparator() {
-  return <div role="separator" className="my-1.5 h-px bg-rule-faint" />;
+  return <div role="separator" className={POP_RULE} />;
 }

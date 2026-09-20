@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Figure } from "@/components/charts/Figure";
-import { HatchDefs } from "@/components/charts/HatchDefs";
 import { RankedBars } from "@/components/charts/RankedBars";
 import { Breadcrumb } from "@/components/chrome/Breadcrumb";
 import { PageShell } from "@/components/chrome/PageShell";
@@ -10,7 +9,6 @@ import { PlatformDot } from "@/components/instrument/PlatformDot";
 import { Readout } from "@/components/instrument/Readout";
 import { REASON_LABEL, REASON_OWNER, count, pct } from "@/lib/format";
 import { getBenchmark, getPlatformRecord } from "@/lib/metrics";
-import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
 import { room } from "../_room";
 import { BASIS_LABEL, basisValue, temperaments } from "../_temperament";
 import { SHEET, RIGHT_CELL } from "../_sheet";
@@ -80,38 +78,37 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
         {...room(platform.id)}
         className={SHEET}
       >
-        <HatchDefs />
 
         <Breadcrumb
           trail={[{ label: "Assistants", href: "/platforms" }, { label: platform.name }]}
         />
 
-        <header className="mt-8 grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <header className="mt-8 grid grid-cols-1 items-end gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div>
             <p className="readout flex flex-wrap items-center gap-x-3 gap-y-1 text-rd-sm">
               <PlatformDot id={platform.id} size={8} />
               <span>{platform.surface}</span>
-              <span className="ident normal-case">{platform.modelSnapshot}</span>
-              {/*
-                docs/01 forbids presenting a platform-level reading as model-version attribution,
-                and this is the one page that prints the snapshot string — so the disclaimer is
-                beside it rather than in a caption further down. Four words, because §3.4 refuses a
-                sentence in monospace; the full sentence is the `title`, which is not rendered text
-                and costs nothing against §14.
-              */}
-              <span title="An observed surface label. It is not a claim about the model version behind the assistant.">
-                Not a model version
-              </span>
+              {/* POLISH §P1.1: the model snapshot (`observed-snapshot-08-2026`) is not printed.
+                  It is one string, identical on all five assistants and every run, and it lives
+                  on `/methodology` and in the API envelope. The four-word disclaimer that sat
+                  beside it existed only because it was here, so it goes with it — and with it the
+                  third of five differently-worded "named, not the model behind it" lines. The
+                  surface is the observation and it is still stated, above. */}
             </p>
 
-            <h1 className="mt-3 text-d2 font-[450] text-fg">{platform.name}</h1>
+            <h1 className="mt-3 text-d2 text-fg">{platform.name}</h1>
 
             <p className="readout mt-4 text-rd-lg text-accent">
               {tag.term} · {BASIS_LABEL[tag.basis]} {pct(basisValue(record, tag.basis))}
             </p>
           </div>
 
-          <dl className="bezel rounded-2xl px-5 py-4">
+          {/* Hairline, no fill, 8px (POLISH P5 and P3). It was `bezel rounded-2xl`: a filled,
+              gradient-veiled, shadow-cast card at a radius (`--radius-2xl`) the system has since
+              DELETED, standing beside type already stripped back to rules and air - two grammars
+              on one screen. The reasoning is written out once, at the same panel in
+              `app/brands/[slug]/page.tsx`. Every row and every number below is unchanged. */}
+          <dl className="rounded-lg border border-rule px-5 py-4">
             <div className="flex items-baseline justify-between gap-3 border-b border-rule-faint pb-3">
               <dt className="readout text-rd-sm">No answer</dt>
               <dd className="num text-n2 text-fg">{pct(record.noDecisionRate)}</dd>
@@ -137,14 +134,14 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
         <hr className="mt-12 border-0 border-t border-rule" />
 
         {/* --- Fig. 1 + Fig. 2 — the gap is the hairline ----------------------- */}
-        <div className="mt-px grid gap-px bg-rule lg:grid-cols-2">
+        <div className="mt-px grid grid-cols-1 gap-px bg-rule lg:grid-cols-2">
           <div className="bg-page py-8 lg:pr-8">
             <Figure
               id="picks"
               title={`What ${platform.name} picks`}
               caption={{
                 n: record.effectiveN,
-                uncertainty: `95% cluster bootstrap over scenarios, ${DEFAULT_DRAWS} draws`,
+                uncertainty: "95% interval",
                 note: "× is this assistant's rate against the five-assistant rate.",
               }}
             >
@@ -170,7 +167,7 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
               aside={<BasisBadge basis="implied" />}
               caption={{
                 n: record.decisionCount,
-                uncertainty: "no interval — a weight, not a rate",
+                uncertainty: "no interval",
               }}
             >
               <RankedBars
@@ -193,7 +190,7 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
             title={`Why ${platform.name} picks what it picks`}
             caption={{
               n: record.decisionCount,
-              uncertainty: "no interval: a reason share, not a rate",
+              uncertainty: "no interval",
               note: "Read from the decisions, never from asking the assistant to explain itself.",
             }}
           >

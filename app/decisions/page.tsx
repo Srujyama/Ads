@@ -32,7 +32,7 @@ function one(value: string | string[] | undefined): string | undefined {
  * The stream is a capture log, not an estimate — and that is an uncertainty statement, which is
  * why it is stated rather than left out. §14.2: the copy budget never cuts one.
  */
-const UNCERTAINTY = "no interval: single records, not a ratio estimate";
+const UNCERTAINTY = "no interval";
 
 export async function generateMetadata({
   searchParams,
@@ -58,7 +58,7 @@ export async function generateMetadata({
 
   return {
     title: "Decisions—every test we ran",
-    description: `Every test behind the ${meta.category.toLowerCase()} numbers: what the shopper asked, which assistant answered, what it picked, and whether the pick met what was asked. The refusals and the bad picks sit in the same list as the wins. ${count(meta.evaluationCount)} tests, version ${meta.version}. Example data.`,
+    description: `Every test behind the ${meta.category.toLowerCase()} numbers: what the shopper asked, which assistant answered, what it picked, and whether the pick met what was asked. The refusals and the bad picks sit in the same list as the wins. ${count(meta.evaluationCount)} tests. Example data.`,
     alternates: { canonical },
   };
 }
@@ -89,9 +89,18 @@ export async function generateMetadata({
  * ## The client-JS shape
  *
  * `LedgerStream` is a Server Component: the table, its ordering and its four filters are rendered
- * on the server and every view is a URL. `LedgerBoard` is a small client shell that adds one input,
- * and only when a reader types does `next/dynamic` fetch the TanStack grid. §10.3c gives this route
- * 18 KB gz and a headless table library is most of that budget; on load, none of it is requested.
+ * on the server and every view is a URL. `LedgerBoard` is a small client shell that draws the ONE
+ * filter region — the server-rendered facets come through it as a prop, so they keep costing no
+ * JavaScript — and owns the single free-text input. Only when a reader types does `next/dynamic`
+ * fetch the TanStack grid. §10.3c gives this route 18 KB gz and a headless table library is most
+ * of that budget; on load, none of it is requested.
+ *
+ * ## The filter region (POLISH, filter-regions)
+ *
+ * The route shipped TWO filter mechanisms 150px apart — eleven chips in three shapes, then a
+ * specimen quote, then a second free-text box with its own label and its own readout — across five
+ * horizontal hairlines. It is one region now: five assistant chips of one anatomy, three selects,
+ * the free-text box promoted onto the same line, a Clear, and **one** rule at the top of it.
  */
 export default async function DecisionsPage({ searchParams }: { searchParams: Search }) {
   const raw = await searchParams;
@@ -137,6 +146,16 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
 
   const share = (value: number) => (inScope.length === 0 ? "—" : pct(value / inScope.length, 1));
 
+  /* THE CAPTURE WINDOW, ONCE — and once means once.
+     `LedgerCells` used to print `Sep 17, 2026` on every row; measured across every reachable view
+     (`?brand=`, `?platform=`, `?outcome=`, `?cluster=`, `?sort=`) all sixty rows carry the SAME
+     date, because the window is the first 60 matching records in capture order. Sixty copies of
+     one date is not data, it is the slop the owner has named three times. The date is a parameter
+     of the figure, so it is stated where §14 puts a figure's parameters — in its caption — and it
+     is computed from the rows actually on screen, so a window that ever spans two days says so
+     rather than going quietly wrong. */
+  const captured = captureWindow(records);
+
   return (
     <PageShell current="decisions">
       <div
@@ -144,7 +163,7 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
         className="mx-auto w-full max-w-(--container-wide) px-5 pt-10 pb-20"
       >
         {/* Two words at d1, weight 450. The table under it is the argument. */}
-        <h1 className="text-d1 font-[450] text-fg">Every decision</h1>
+        <h1 className="text-d1 text-fg">Every decision</h1>
 
         {/* §14.3's hairline box grid: four outlined rectangles butted edge to edge, no fill, no
             shadow. Each is a count, a share of the view, and the counting rule that count obeys —
@@ -181,57 +200,74 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Se
           />
         </dl>
 
-        <LedgerFilters
-          query={query}
-          platforms={platforms.map((item) => ({ id: item.id, name: item.name }))}
-          clusters={clusters.map((item) => ({ id: item.id, name: item.name }))}
-          brands={brands.map((item) => ({ id: item.id, name: item.name }))}
-          className="mt-8 border-y border-rule-faint"
-        />
+        {/* ONE FILTER REGION, ONE ROW, ONE RULE (POLISH, filter-regions).
+            `LedgerBoard` draws the region — the four facet controls above, the free-text box that
+            used to sit 150px below them behind two hairlines of its own, and the Clear that used
+            to sit under the table. The specimen quote that stood between the two mechanisms is
+            gone: it was one scenario's 17-word prompt printed between two filter controls, and
+            every row already links to its own verbatim question on its record page, which is where
+            a citation resolves it. */}
+        <LedgerBoard
+          filters={
+            <LedgerFilters
+              query={query}
+              platforms={platforms.map((item) => ({ id: item.id, name: item.name }))}
+              clusters={clusters.map((item) => ({ id: item.id, name: item.name }))}
+              brands={brands.map((item) => ({ id: item.id, name: item.name }))}
+            />
+          }
+          clearHref={filtered ? "/decisions" : undefined}
+          records={records}
+          sort={query.sort}
+          uncertainty={UNCERTAINTY}
+          window={captured}
+          shown={records.length}
+        >
+          {records.length === 0 ? (
+            /* A real answer about the data rather than an error: this combination was never run. */
+            <p className="readout text-rd">
+              No test matches.{" "}
+              <Link href="/decisions" className="text-accent">
+                Clear
+              </Link>
+            </p>
+          ) : (
+            <div className="relative max-lg:scroll-aware-x max-lg:overflow-x-auto">
+              <LedgerStream
+                records={records}
+                sort={query.sort}
+                sortHref={(sort) => decisionsHref({ ...query, sort })}
+                caption={
+                  /* The figure's parameters: what is on screen, out of what, captured when, in
+                     what order, and what the table is not. Fifteen tokens in place of the two
+                     paragraphs that used to sit under it — and the sample size survives the cut,
+                     as §14 requires. */
+                  `N ${count(records.length)} of ${count(matches)} matching · ${captured} · by ${SORT_LABEL[
+                    query.sort
+                  ].toLowerCase()} · ${UNCERTAINTY}`
+                }
+              />
+            </div>
+          )}
+        </LedgerBoard>
 
-        {records.length === 0 ? (
-          /* A real answer about the data rather than an error: this combination was never run. */
-          <p className="readout mt-8 text-rd">
-            No test matches.{" "}
-            <Link href="/decisions" className="text-accent">
-              Clear
-            </Link>
-          </p>
-        ) : (
-          <div className="mt-6">
-            <LedgerBoard
-              records={records}
-              sort={query.sort}
-              uncertainty={UNCERTAINTY}
-              shown={records.length}
-            >
-              <div className="max-lg:scroll-aware-x max-lg:overflow-x-auto">
-                <LedgerStream
-                  records={records}
-                  sort={query.sort}
-                  sortHref={(sort) => decisionsHref({ ...query, sort })}
-                  caption={
-                    /* The figure's parameters: what is on screen, out of what, in what order, and
-                       what the table is not. Twelve tokens in place of the two paragraphs that
-                       used to sit under it — and the sample size survives the cut, as §14 requires. */
-                    `N ${count(records.length)} of ${count(matches)} matching · by ${SORT_LABEL[
-                      query.sort
-                    ].toLowerCase()} · ${UNCERTAINTY}`
-                  }
-                />
-              </div>
-            </LedgerBoard>
-          </div>
-        )}
-
-        {filtered && records.length > 0 && (
-          <p className="readout mt-4 text-rd-xs">
-            <Link href="/decisions">Clear filters</Link>
-          </p>
-        )}
       </div>
     </PageShell>
   );
+}
+
+/**
+ * The span the rows on screen were captured in, as one date or a range.
+ *
+ * Read off `at` (ISO 8601) rather than off the rendered halves, so the ordering is the timestamp's
+ * and not the label's, and formatted with the same `shortDate` every row used to print.
+ */
+function captureWindow(records: { at: string; date: string }[]): string {
+  if (records.length === 0) return "no window";
+  const ordered = [...records].sort((a, b) => a.at.localeCompare(b.at));
+  const first = ordered[0]!.date;
+  const last = ordered[ordered.length - 1]!.date;
+  return first === last ? first : `${first} – ${last}`;
 }
 
 /**

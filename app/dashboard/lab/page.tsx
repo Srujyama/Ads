@@ -1,5 +1,4 @@
-import { Panel } from "@/components/ui/Panel";
-import { Badge } from "@/components/ui/Badge";
+import { Panel } from "@/components/dashboard/Panel";
 import { NumCell, Table, TCaption, TCell, TH, THead, TRow } from "@/components/ui/Table";
 import { FloorGauge } from "@/components/instrument/FloorGauge";
 import { DashboardShell, DEMO_BRAND_SLUG } from "@/components/dashboard/DashboardShell";
@@ -21,6 +20,29 @@ import { getBenchmark, getBrandRecord, getExperiments } from "@/lib/metrics";
  * closing "what we would actually do" paragraph. The effect is a `<FloorGauge>` now (§4.8) — the
  * delta drawn against the smallest change this panel could have called, with the accent EARNED by
  * clearing the floor rather than spent on a direction.
+ *
+ * ## The four experiments said the same twelve words four times
+ *
+ * This route measured 126 prose words against §14's budget of 50, and none of it was argument —
+ * it was one method sentence and one estimand clause, restated once per experiment:
+ *
+ * | restated 4× | words each | now |
+ * |---|---|---|
+ * | `N_EFF 821 · 95% PAIRED INTERVAL ON THE DIFFERENCE · SAME SCENARIOS IN BOTH ARMS` | 12 | the shell's `note`, once, above all four |
+ * | `Change in pick rate · against the smallest change callable here` | 10 | `sr-only`, and now names its own experiment |
+ * | `What happens to each brand's pick rate when …` | 8 | the `dt` — `Pick rate when` — which is where a column header belongs |
+ * | `COMPLETE` | 1 | deleted: all four are, always, so it was never a status |
+ *
+ * **Nothing about the measurement is gone.** The 95% paired interval is still stated in words
+ * before anything it governs, every table still carries its own `95% interval` column, every table
+ * still has a caption naming it for a screen reader — a better one, because it now says which
+ * experiment — and the per-experiment line that says whether OUR interval excludes zero is
+ * untouched. What went is four verbatim copies of one sentence (POLISH §P1: the cut is *labels
+ * about the data*, never the data's own error terms).
+ *
+ * The estimand edit is the one string change this task was granted in `lib/`: four literals in
+ * `lib/metrics/experiments.ts` lost a shared eight-word prefix. No number, seed, threshold or line
+ * of logic in that file was touched.
  */
 export default function DashboardLab() {
   const { meta } = getBenchmark();
@@ -35,7 +57,11 @@ export default function DashboardLab() {
   const biggest = [...called].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0];
 
   return (
-    <DashboardShell current="lab" title="What if we changed something">
+    <DashboardShell
+      current="lab"
+      title="What if we changed something"
+      note={`N_EFF ${count(meta.effectiveN)} · 95% PAIRED INTERVAL ON THE DIFFERENCE · SAME SCENARIOS IN BOTH ARMS · EFFECTS DRAWN AGAINST THE SMALLEST CHANGE CALLABLE HERE`}
+    >
       <MetricStrip
         cells={[
           { label: "Tests", figure: count(experiments.length) },
@@ -60,20 +86,17 @@ export default function DashboardLab() {
         );
 
         return (
-          <Panel
-            key={experiment.id}
-            title={experiment.name}
-            meta={`N_EFF ${count(meta.effectiveN)} · 95% PAIRED INTERVAL ON THE DIFFERENCE · SAME SCENARIOS IN BOTH ARMS`}
-            action={<Badge tone="accent">COMPLETE</Badge>}
-          >
+          <Panel key={experiment.id} title={experiment.name}>
             {/* The preregistration, and NOT a `<DL>`: that primitive right-aligns its `dd` and
                 sets it `num`, which is right for a spec block of figures and wrong for three
                 sentences — a 20-word estimand set flush right wraps into a ragged left edge
                 nobody can read. Same hairline rhythm, same `readout` key, prose set left to a
                 measure. */}
-            <dl className="border-t border-rule-faint">
+            {/* No `border-t`: the panel head already draws one 10px above this, and two hairlines
+                that close together read as a mistake rather than as a rhythm. */}
+            <dl>
               {[
-                { k: "Measured", v: experiment.estimand },
+                { k: "Pick rate when", v: experiment.estimand },
                 { k: "Changed", v: experiment.treatment },
                 { k: "Against", v: experiment.control },
               ].map((row) => (
@@ -81,7 +104,7 @@ export default function DashboardLab() {
                   key={row.k}
                   className="flex flex-col gap-0.5 border-b border-rule-faint py-2 sm:flex-row sm:items-baseline sm:gap-6"
                 >
-                  <dt className="readout shrink-0 text-rd sm:w-24">{row.k}</dt>
+                  <dt className="readout shrink-0 text-rd sm:w-32">{row.k}</dt>
                   <dd className="max-w-[52ch] text-sm text-fg-secondary">{row.v}</dd>
                 </div>
               ))}
@@ -89,9 +112,14 @@ export default function DashboardLab() {
 
             <div className="max-lg:scroll-aware-x max-lg:overflow-x-auto">
               <Table cellWidth="4.5rem" className="mt-3">
-                <TCaption>
-                  Change in pick rate when this one thing changed, against the smallest change this
-                  panel could have called.
+                {/* `sr-only`, not deleted: a `<caption>` is the table's accessible name and four
+                    tables on one route need four of them. It was printing a tenth restatement of
+                    the panel head it sits under, so it keeps the job assistive tech needs and
+                    loses the visible line — and it now names its own experiment, which the shared
+                    wording never did. */}
+                <TCaption className="sr-only">
+                  {experiment.name} — change in each brand&rsquo;s pick rate, against the smallest
+                  change this test could have called
                 </TCaption>
                 <THead>
                   <TRow>

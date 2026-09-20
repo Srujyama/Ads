@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
  * ## Why this is here rather than in `components/research/`
  *
  * `ArticleFigure` draws the same seven figures in the legacy `ChartFrame`, which is `.chart__frame`
- * from `app/styles/data.css` — a filled, rimmed panel. §8.6 forbids a panel on an editorial route,
+ * from the legacy data sheet — a filled, rimmed panel. §8.6 forbids a panel on an editorial route,
  * and §3.7 asks for the article's figures to be numbered `<Figure>`s so the piece can be cited:
  * *"Fig. 3"* in the rail, a `FigureRegister` at the foot, and one CSS counter behind both.
  *

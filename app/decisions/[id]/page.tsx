@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { HatchDefs, hatch } from "@/components/charts/HatchDefs";
+import { hatch } from "@/components/charts/HatchDefs";
 import { Breadcrumb } from "@/components/chrome/Breadcrumb";
 import { PageShell } from "@/components/chrome/PageShell";
 import { PlatformDot } from "@/components/instrument/PlatformDot";
@@ -139,7 +139,7 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
         {/* The outcome is the headline. A record that made you read to the bottom to find out
             whether anything was chosen would be doing the hiding these pages exist to stop. */}
         <header className="mt-6">
-          <h1 className="text-d2 font-[450] text-fg">
+          <h1 className="text-d2 text-fg">
             {brand && product ? `${brand.name} ${product.name}` : OUTCOME_LABEL[outcome]}
           </h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -158,7 +158,7 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
         {/* The question and what it required on one side, the run's provenance on the other. They
             are one object — the conditions this pick was made under — and splitting the checks into
             a band of their own left 700px of void beside a 13-row provenance list. */}
-        <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+        <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
           <div className="space-y-10">
             <section>
               <div className="flex items-center justify-between gap-4 border-b border-rule pb-2">
@@ -204,8 +204,14 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
 
           {/* Provenance: the canonical record of docs/02-evaluation-standard.md §4, hairline-ruled,
               ids in `ident` so a slashed zero is possible. Everything needed to find this run
-              again — and the version we saw is the label the assistant showed us, not a claim
-              about the model behind it. */}
+              again.
+
+              POLISH §P1.1: the model snapshot, the run id and the method version are NOT here.
+              They are the same three strings on every record in the corpus — global constants
+              dressed as per-record provenance — and they are the exact strings the owner has now
+              asked three times to be rid of. The test id, the question id and the timestamp are
+              what identify THIS capture; the run's version lives on `/methodology` and in the API
+              envelope, which is where a citation resolves it. */}
           <section>
             <h2 className="readout border-b border-rule pb-2 text-rd-sm">Provenance</h2>
             {/* Two columns of hairline rows (§8.7). Thirteen fields stacked in one column stood
@@ -230,7 +236,6 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
                   v: <Link href={`/platforms/${platform.slug}`}>{platform.name}</Link>,
                 },
                 { k: "Surface", v: platform.surface },
-                { k: "Version seen", v: <span className="ident">{platform.modelSnapshot}</span> },
                 {
                   k: "Wording",
                   v: (
@@ -251,14 +256,6 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
                     </span>
                   ),
                 },
-                {
-                  k: "Run / version",
-                  v: (
-                    <span className="ident">
-                      {meta.runId} · {meta.version}
-                    </span>
-                  ),
-                },
               ]}
             />
           </section>
@@ -276,7 +273,6 @@ export default async function DecisionRecordPage({ params }: { params: Promise<{
         >
           {outcome === "invalid" && (
             <>
-              <HatchDefs />
               <svg aria-hidden className="pointer-events-none absolute inset-0 size-full opacity-30">
                 <rect width="100%" height="100%" fill={hatch("invalid")} />
               </svg>

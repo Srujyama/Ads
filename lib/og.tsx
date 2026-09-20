@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
  * reference rendering and are left untouched.
  */
 
-// The tokens from app/styles/tokens.css, restated as literals. Satori resolves colours at render
+// The tokens from app/globals.css, restated as literals. Satori resolves colours at render
 // time and has no access to the stylesheet, so the palette cannot be referenced from there.
 // Blue is the only colour: BLUE is the filled-control blue, used here as a fill behind white type.
 export const GROUND = "#000000";

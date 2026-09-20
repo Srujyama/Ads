@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/Link";
 import { count, pct } from "@/lib/format";
 
 /**
@@ -101,7 +101,7 @@ export function StackedPair({
             />
             <span className="text-sm text-fg">
               {segment.href ? (
-                <Link href={segment.href} className="link-quiet">
+                <Link href={segment.href}>
                   {segment.name}
                 </Link>
               ) : (

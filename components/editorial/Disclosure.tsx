@@ -8,8 +8,10 @@ import type { ReactNode } from "react";
  * and eleven envelope fields are `ident` cells in a box grid, which is smaller on the page than
  * the closed `<summary>` rows that used to hide the paragraphs about them.
  *
- * Kept because `components/index.ts` (outside T19's scope) re-exports it; it draws `.disclosure`
- * from `app/styles/editorial.css`, so T22 removes both together.
+ * Kept because `components/index.ts` re-exports it and §6.5 does not list it for deletion. T22
+ * took its `.disclosure` rules out of the legacy editorial sheet and wrote them here as
+ * utilities; what opens out is still `bezel`, one radius rung down because it is nested inside
+ * the row that revealed it.
  */
 /**
  * A row you can open.
@@ -37,12 +39,12 @@ export function Disclosure({
   children: ReactNode;
 }) {
   return (
-    <details className="disclosure">
-      <summary className="disclosure__summary">
+    <details className="border-b border-rule [&[open]>summary]:font-[590]">
+      <summary className="interactive cursor-pointer py-3 text-md text-fg marker:text-fg-caption hover:text-accent hover:marker:text-accent">
         {summary}
-        {note && <span className="disclosure__note">{note}</span>}
+        {note && <span className="ms-3 text-sm font-normal text-fg-caption">{note}</span>}
       </summary>
-      <div className="disclosure__body">{children}</div>
+      <div className="bezel mt-2 mb-4 rounded-sm px-6 py-4">{children}</div>
     </details>
   );
 }

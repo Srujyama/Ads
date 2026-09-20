@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import clsx from "clsx";
 import Link from "next/link";
 import { indexLabel, pct } from "@/lib/format";
 import type { PlatformShare } from "@/lib/metrics";
 import { PlatformDot } from "@/components/instrument/PlatformDot";
-import { BAR_H_FIGURE, BulletTrack, axisMax, bulletScale } from "./BulletTrack";
+import { TAP_SELF } from "@/components/ui/tapTarget";
+import { BAR_FILL, BAR_H_FIGURE, BAR_R, BulletTrack, axisMax, barPath, bulletScale } from "./BulletTrack";
 import { NoDataTrack } from "./HatchDefs";
 import { Plot } from "./Plot";
 
@@ -30,7 +32,10 @@ import { Plot } from "./Plot";
 const W = 220;
 /* The same track, authored for a stacked row rather than a column. */
 const W_WIDE = 420;
-const PAD = 2;
+/* 3, not 2: the baseline needle stands 3 user units proud of the track at both ends, and a 2-unit
+   margin clipped the last unit of it against the svg edge. The needle is the mark this figure is
+   built around — it is not allowed to be the one thing the frame cuts. */
+const PAD = 3;
 
 export function PlatformSplit({
   splits,
@@ -64,7 +69,7 @@ export function PlatformSplit({
 
   return (
     <div>
-      {/* `gap-0` is not redundant: app/styles/base.css still owns the bare `.grid` class and gives
+      {/* `gap-0` is not redundant. Until T22 the legacy base sheet owned a class literally named `.grid` and gave
           it `gap: var(--space-5)`. Layering legacy under Tailwind only settles the properties a
           utility actually sets, and `grid` sets `display` alone — so without this the five
           multiples carried a 20px gutter on top of their own padding and, stacked on a phone,
@@ -107,7 +112,7 @@ export function PlatformSplit({
                   scrolling. Same marks, same order, less air. */}
               <div className="flex items-baseline justify-between gap-3 lg:block">
                 {linkPlatforms ? (
-                  <Link href={`/platforms/${split.platform.slug}`} className="interactive block">
+                  <Link href={`/platforms/${split.platform.slug}`} className={clsx("interactive inline-block", TAP_SELF)}>
                     {name}
                   </Link>
                 ) : (
@@ -139,13 +144,91 @@ export function PlatformSplit({
         })}
       </div>
 
-      {/* The tick is grammar, so it is taught once, in the figure, rather than left to a deck the
-          figure may not be rendered beneath. */}
-      <p className="readout mt-3 text-rd-xs">
-        Tick — pick rate across all assistants <span className="num">{pct(baseline)}</span> ·
-        band — 95% interval
-      </p>
+      {/* THE KEY, DRAWN WITH THE MARKS IT NAMES.
+          It was two phrases of mono — "TICK — PICK RATE ACROSS ALL ASSISTANTS 17.3% · BAND — 95%
+          INTERVAL" — 10px, below five gauges, naming marks the reader then had to find. The owner
+          read the result as "a green bar plus an unexplained grey segment", which is what a legend
+          made of words alone earns. Each item now carries the mark itself, at the size and in the
+          ink it is drawn at above, so the mapping is seen rather than parsed — and the first item
+          states the track's own extent, which nothing on this figure said before: the track is not
+          "the rest of the bar", it is 0 to the figure's shared maximum, and a bar at half the track
+          is half of THAT. Same word count as the line it replaces. */}
+      <dl className="readout mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-rd-xs">
+        <KeyItem mark={<TrackMark />}>
+          Track — 0 to <span className="num">{pct(max, 0)}</span>
+        </KeyItem>
+        <KeyItem mark={<IntervalMark />}>95% interval</KeyItem>
+        <KeyItem mark={<NeedleMark />}>
+          <span className="num">{pct(baseline)}</span> across all assistants
+        </KeyItem>
+      </dl>
     </div>
+  );
+}
+
+/* ── The key's three marks ──────────────────────────────────────────────────────────────────
+ * Drawn from `barPath` and `BAR_FILL` — the chart's own geometry and the chart's own ink, so a
+ * swatch cannot drift away from the mark it stands for. 26×14 user units at 26px wide: the track
+ * is the same 10:1-ish proportion as the real one and the needle keeps its overhang.
+ */
+const KEY_W = 26;
+const KEY_H = 10;
+const KEY_Y = 2;
+
+function KeyItem({ mark, children }: { mark: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      <dt className="flex shrink-0 items-center" aria-hidden>
+        {mark}
+      </dt>
+      <dd className="text-fg-caption">{children}</dd>
+    </div>
+  );
+}
+
+function KeySvg({ children }: { children: ReactNode }) {
+  return (
+    /* `aria-hidden` on the svg itself, not only on the <dt> that wraps it: the swatch is a
+       decoration for the <dd> beside it, which carries the whole meaning in words. An
+       ancestor's aria-hidden does hide it from a real screen reader, but nothing reading the
+       element in isolation — `tools/semantics.mjs`, a browser a11y panel — can tell, and a
+       decorative graphic that has to be inferred from its parent is a claim, not a fact. */
+    <svg aria-hidden width={KEY_W} height={KEY_H + KEY_Y * 2} viewBox={`0 0 ${KEY_W} ${KEY_H + KEY_Y * 2}`}>
+      <path d={barPath(0, KEY_Y, KEY_W, KEY_H, BAR_R)} fill="var(--rule)" />
+      {children}
+    </svg>
+  );
+}
+
+/** The whole track, with a bar across part of it. */
+function TrackMark() {
+  return (
+    <KeySvg>
+      <path d={barPath(0, KEY_Y, KEY_W * 0.45, KEY_H, BAR_R)} fill={BAR_FILL.neutral} />
+    </KeySvg>
+  );
+}
+
+/** The bar continuing, thinner, to the top of its range, between two caps. */
+function IntervalMark() {
+  const lo = KEY_W * 0.34;
+  const hi = KEY_W * 0.78;
+  return (
+    <KeySvg>
+      <path d={barPath(0, KEY_Y, KEY_W * 0.55, KEY_H, BAR_R)} fill={BAR_FILL.neutral} />
+      <rect x={lo} y={KEY_Y + KEY_H * 0.275} width={hi - lo} height={KEY_H * 0.45} fill={BAR_FILL.neutral} />
+      <rect x={lo} y={KEY_Y + KEY_H * 0.275} width={1} height={KEY_H * 0.45} fill="var(--fg)" />
+      <rect x={hi - 1} y={KEY_Y + KEY_H * 0.275} width={1} height={KEY_H * 0.45} fill="var(--fg)" />
+    </KeySvg>
+  );
+}
+
+/** The needle: 2px of `--fg` standing proud of the track at both ends. */
+function NeedleMark() {
+  return (
+    <KeySvg>
+      <rect x={KEY_W * 0.55} y={0} width={2} height={KEY_H + KEY_Y * 2} fill="var(--fg)" />
+    </KeySvg>
   );
 }
 

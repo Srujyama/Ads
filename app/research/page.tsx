@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { PageShell } from "@/components/chrome/PageShell";
 import { Link } from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
-import { count } from "@/lib/format";
-import { getBenchmark } from "@/lib/metrics";
 import { articles } from "@/lib/research";
 
 /**
@@ -29,28 +27,14 @@ export const metadata: Metadata = {
 const WRAP = "mx-auto w-full max-w-(--container-shell) px-5";
 
 export default function ResearchIndex() {
-  const { meta } = getBenchmark();
-
   return (
     <PageShell current="research">
       <div className="pb-20">
-        <section className={cn(WRAP, "grid grid-cols-12 items-end gap-x-8 gap-y-8 pt-14")}>
-          <h1 className="col-span-12 max-w-[14ch] text-d2 font-medium tracking-[-0.026em] text-balance text-fg lg:col-span-7">
-            What we found.
-          </h1>
-
-          <dl className="readout col-span-12 divide-y divide-rule-faint border-t border-rule text-rd-sm sm:col-span-8 lg:col-span-4 lg:col-start-9">
-            {[
-              ["PIECES", String(articles.length)],
-              ["N_EFF", count(meta.effectiveN)],
-              ["METHOD", meta.version],
-            ].map(([term, value]) => (
-              <div className="flex items-baseline justify-between gap-4 py-2.5" key={term}>
-                <dt className="text-fg-caption">{term}</dt>
-                <dd className="text-right tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
+        {/* POLISH §P1: the PIECES / N_EFF / METHOD readout that sat beside this heading was three
+            numbers, none of them about the four articles listed below — and one of them was the
+            method version. Deleted; the heading stands alone. */}
+        <section className={cn(WRAP, "pt-14")}>
+          <h1 className="max-w-[14ch] text-d2 text-balance text-fg">What we found.</h1>
         </section>
 
         {/*

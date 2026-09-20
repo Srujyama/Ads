@@ -3,11 +3,16 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { POP_SURFACE } from "./surfaces";
+import { POP_MOTION, POP_SURFACE } from "./surfaces";
 import { IconButton } from "./IconButton";
 
 /**
- * Dialog — DESIGN-SYSTEM.md §6.1, §4.2, §4.12.
+ * Dialog — POLISH.md §P3, DESIGN-SYSTEM.md §6.1, §4.12.
+ *
+ * The overlay language at its largest: the same 8px panel, `--rule` hairline and `--shadow-pop` as
+ * a 176px dropdown, because a modal is not a different kind of object, only a bigger one. The
+ * entrance is the same 120ms rise too — the old 220ms `zoom-in-98` was a 2% scale on a 544px box,
+ * which is 11px of width materialising, and POLISH refuses the scale outright.
  *
  * The scrim is `--surface-scrim` — a solid 72% ink, NOT a blur. §4.12 names the complete
  * `backdrop-filter` inventory (masthead, readout rail, sticky thead) and §0.1 refuses
@@ -31,8 +36,8 @@ export function DialogContent({
       <DialogPrimitive.Overlay
         className={cn(
           "fixed inset-0 z-[var(--z-overlay)] bg-[var(--surface-scrim)]",
-          "duration-[220ms] ease-snap data-[state=open]:animate-in data-[state=open]:fade-in-0",
-          "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none",
+          "duration-[120ms] ease-out data-[state=open]:animate-in data-[state=open]:fade-in-0",
+          "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none!",
         )}
       />
       <DialogPrimitive.Content
@@ -40,15 +45,12 @@ export function DialogContent({
           "fixed top-1/2 left-1/2 z-[var(--z-dialog)] w-[min(34rem,calc(100vw-2rem))]",
           "max-h-[85svh] -translate-x-1/2 -translate-y-1/2 overflow-y-auto",
           POP_SURFACE,
-          "duration-[220ms] ease-snap data-[state=open]:animate-in data-[state=open]:fade-in-0",
-          "data-[state=open]:zoom-in-98 data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
-          "motion-reduce:animate-none",
+          POP_MOTION,
           className,
         )}
         {...props}
       >
-        {/* z-[3] clears bezel's rim (z 2) and interior wash (z 1). */}
-        <div className="relative z-[3] flex flex-col gap-4 p-[var(--pad,1rem)]">
+        <div className="flex flex-col gap-4 p-[var(--pad,1rem)]">
           {children}
           {showClose ? (
             <DialogPrimitive.Close asChild>

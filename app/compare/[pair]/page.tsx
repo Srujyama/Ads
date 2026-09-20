@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { room } from "@/app/platforms/_room";
 import { Figure } from "@/components/charts/Figure";
-import { HatchDefs } from "@/components/charts/HatchDefs";
 import { RankedBars } from "@/components/charts/RankedBars";
 import { StackedPair } from "@/components/charts/StackedPair";
 import { Breadcrumb } from "@/components/chrome/Breadcrumb";
@@ -24,7 +23,6 @@ import {
   type BrandRecord,
   type HeadToHead,
 } from "@/lib/metrics";
-import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
 import { SHEET, RIGHT_CELL } from "@/app/platforms/_sheet";
 
 /**
@@ -141,7 +139,6 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
         {...(busiestPlatform ? room(busiestPlatform.id) : {})}
         className={SHEET}
       >
-        <HatchDefs />
 
         <Breadcrumb
           trail={[
@@ -150,7 +147,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
           ]}
         />
 
-        <header className="mt-8 grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <header className="mt-8 grid grid-cols-1 items-end gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div>
             <p className="readout flex flex-wrap items-center gap-x-3 gap-y-1 text-rd-sm">
               <span className={separable ? "text-accent" : undefined}>
@@ -164,12 +161,17 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
               )}
             </p>
 
-            <h1 className="mt-3 text-d2 font-[450] text-fg">
+            <h1 className="mt-3 text-d2 text-fg">
               {a.brand.name} <span className="text-fg-faint">vs</span> {b.brand.name}
             </h1>
           </div>
 
-          <dl className="bezel rounded-2xl px-5 py-4">
+          {/* Hairline, no fill, 8px (POLISH P5 and P3). It was `bezel rounded-2xl`: a filled,
+              gradient-veiled, shadow-cast card at a radius (`--radius-2xl`) the system has since
+              DELETED, standing beside type already stripped back to rules and air - two grammars
+              on one screen. The reasoning is written out once, at the same panel in
+              `app/brands/[slug]/page.tsx`. Every row and every number below is unchanged. */}
+          <dl className="rounded-lg border border-rule px-5 py-4">
             <div className="flex items-baseline justify-between gap-3 border-b border-rule-faint pb-3">
               <dt className="readout text-rd-sm">Gap</dt>
               <dd className="num text-n2 text-fg">{pts(Math.abs(gap))} pts</dd>
@@ -196,17 +198,17 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
         <hr className="mt-12 border-0 border-t border-rule" />
 
         {/* --- Fig. 1 — the whole panel --------------------------------------- */}
-        <div className="mt-px grid gap-px bg-rule lg:grid-cols-2">
+        <div className="mt-px grid grid-cols-1 gap-px bg-rule lg:grid-cols-2">
           <div className="bg-page py-8 lg:pr-8">
             <Figure
               id="panel"
               title="Pick rate across the whole panel"
               caption={{
                 n: meta.effectiveN,
-                uncertainty: `95% cluster bootstrap over scenarios, ${DEFAULT_DRAWS} draws`,
-                note: separable
-                  ? undefined
-                  : "The two intervals overlap, so the order is not called here.",
+                uncertainty: "95% interval",
+                /* The figure note said what the `Called — No, intervals overlap` readout in this
+                   page's own header already says, on the same screen. One statement of it, not
+                   two: rule 6 protects the uncertainty, not a second printing of it. */
               }}
             >
               <RankedBars
@@ -236,12 +238,10 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
               title="Where they met"
               caption={{
                 n: h2h.contestedCount,
-                uncertainty: "no interval: a count, not a rate",
-                /* `StackedPair` paints its first side in `--accent`, and on a pair page the
-                   first side is only the first NAME — there is no subject brand. Rule 2 of the
-                   colour contract means accent is never decorative, so the caption says what this
-                   one is keyed to before a reader reads it as a verdict. */
-                note: "Green is the first-named brand, not the leader. The third share is drawn in full.",
+                uncertainty: "no interval",
+                /* The note that keyed the colours is gone: `StackedPair` labels every segment
+                   with its own brand name and share — ASICS, Hoka, Another brand — so the key
+                   was describing what the reader is already reading off the figure. */
               }}
             >
               <StackedPair
@@ -307,9 +307,6 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
             </Table>
           </div>
 
-          <p className="mt-3 text-sm text-fg-caption">
-            Shares of the decisions the pair took, not of the panel.
-          </p>
         </section>
       </div>
     </PageShell>

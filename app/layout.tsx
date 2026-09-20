@@ -79,12 +79,16 @@ export const viewport: Viewport = {
  */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    /* No `data-scroll-behavior` attribute, because there is no smooth scrolling to declare. That
-       attribute is how you tell Next's router that an animated scroll is intentional; while the
-       CSS said `smooth` and the attribute was missing, the router animated its own scroll-to-top,
-       measured mid-animation, and left you at an arbitrary offset — clicking a brand in the index
-       landed halfway down the brand page. base.css explains why the CSS went rather than the
-       attribute arriving. */
+    /* No `data-scroll-behavior` in the server HTML, and that is deliberate rather than an
+       oversight: whether this document scrolls smoothly is a post-hydration decision
+       (`prefers-reduced-motion`, and `/dashboard/*` opting out), so `SmoothScrollAfterLoad` owns
+       the attribute and the matching inline style together — and pins that style back to `auto`
+       for the two frames in which the browser restores a history scroll offset, which is the
+       whole reason Back no longer animates you in from the top of the page. Declaring `smooth`
+       statically here would put that bug back on every route before a line of JS ran. The
+       attribute still has to exist once JS is up: it is how Next's router tells our animation
+       from its own scroll-to-top, and without it the router measured mid-animation and left you
+       halfway down a brand page. Measurements are in that component. */
     <html lang="en" className={fontVariables} suppressHydrationWarning>
       <body>
         {/* One paint server for the whole document: a chart that draws a null value

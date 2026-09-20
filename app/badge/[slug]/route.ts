@@ -23,7 +23,7 @@ import { pct } from "@/lib/format";
 // The gates have not passed. This flips to true only when they do, and nothing else changes.
 const PUBLICATION_GATES_PASSED = false;
 
-// The tokens from app/styles/tokens.css, restated as literals: an SVG served from a route has no
+// The tokens from app/globals.css, restated as literals: an SVG served from a route has no
 // stylesheet to read, and it is embedded on someone else's page, so it must carry its own ground
 // and never inherit a colour. Blue is the only colour. The stamp at the foot inverts to the light
 // grey with the ground colour as its ink — a warning line set in blue on near-white would fail

@@ -4,12 +4,14 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { POP_SURFACE } from "./surfaces";
 
 /**
- * Toaster — DESIGN-SYSTEM.md §6.1, §4.2. One of the seven things allowed to cast `--shadow-pop`.
+ * Toaster — POLISH.md §P3, DESIGN-SYSTEM.md §6.1, §4.2. One of the seven things allowed to cast
+ * `--shadow-pop`.
  *
  * `unstyled: true` is deliberate: sonner ships its own light/dark palette, and this system has
  * exactly one theme switch (`[data-theme]`, §2.3). Letting sonner theme itself would put a second,
- * unmeasured colour system on the page. Every toast surface here is a `bezel` reading the same
- * tokens as every other panel, so a toast in the light edition needs no branch.
+ * unmeasured colour system on the page. Every toast surface here is `POP_SURFACE` — the same 8px
+ * panel, `--rule` hairline and `--shadow-pop` as the dropdown and the palette — reading the same
+ * tokens as every other overlay, so a toast in the light edition needs no branch.
  *
  * `error` takes `--flag`, which means the instrument caught a failure — never "down" (§2.6 rule 4).
  */

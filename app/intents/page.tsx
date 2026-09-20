@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Figure } from "@/components/charts/Figure";
-import { HatchDefs } from "@/components/charts/HatchDefs";
 import { IntentGrid } from "@/components/charts/IntentGrid";
 import { RankedBars } from "@/components/charts/RankedBars";
 import { PageShell } from "@/components/chrome/PageShell";
@@ -48,9 +47,8 @@ export default function IntentsPage() {
   return (
     <PageShell inSection="index" residue={{ kind: "corpus" }}>
       <div className={SHEET}>
-        <HatchDefs />
 
-        <h1 className="text-d1 font-[450] text-fg">{clusters.length} shopping scenarios</h1>
+        <h1 className="text-d1 text-fg">{clusters.length} shopping scenarios</h1>
 
         {/* --- Fig. 1 — the matrix -------------------------------------------- */}
         <div className="mt-12">
@@ -59,8 +57,7 @@ export default function IntentsPage() {
             title="Pick rate in every scenario"
             caption={{
               n: meta.effectiveN,
-              uncertainty: "no interval drawn here; each cell carries one",
-              note: "Rows are scenarios, columns are brands; every cell is a link.",
+              uncertainty: "no interval",
             }}
           >
             <div className="max-lg:scroll-aware-x max-lg:overflow-x-auto">
@@ -76,7 +73,7 @@ export default function IntentsPage() {
             title="Best scenario against worst"
             caption={{
               n: meta.effectiveN,
-              uncertainty: "no interval: a distance between two shares",
+              uncertainty: "no interval",
             }}
           >
             <RankedBars

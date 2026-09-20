@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { HatchDefs } from "@/components/charts/HatchDefs";
 import { Breadcrumb } from "@/components/chrome/Breadcrumb";
 import { PageShell } from "@/components/chrome/PageShell";
 import { Callout } from "@/components/editorial/Callout";
@@ -82,7 +81,6 @@ export default async function ResearchArticle({
         {/* The paint server for every hatched region on this route, in a 0×0 svg: the funnel's
             `Bought` stage asks for `url(#hatch-unmeasured)`, and an unresolved fill paints as an
             empty track on the article titled "Being mentioned is not being chosen". */}
-        <HatchDefs />
 
         <div className={cn(WRAP, "pt-8")}>
           <Breadcrumb trail={[{ label: "Research", href: "/research" }, { label: article.title }]} />
@@ -123,7 +121,7 @@ export default async function ResearchArticle({
 
           {/* THE FIELD. H1, lede at 38ch, then body at the 62ch measure. */}
           <div className="min-w-0">
-            <h1 className="max-w-[20ch] text-d2 font-medium tracking-[-0.026em] text-balance text-fg">
+            <h1 className="max-w-[20ch] text-d2 text-balance text-fg">
               {article.title}
             </h1>
             <p className="mt-6 max-w-[38ch] text-lg leading-[1.45] text-fg-secondary">

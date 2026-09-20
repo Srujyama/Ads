@@ -43,7 +43,7 @@ export function MentionSplit({
   return (
     <div
       className={cn(
-        "grid gap-y-8 md:grid-cols-2 md:gap-y-0 md:divide-x md:divide-rule",
+        "grid grid-cols-1 gap-y-8 md:grid-cols-2 md:gap-y-0 md:divide-x md:divide-rule",
         className,
       )}
     >

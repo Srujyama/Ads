@@ -149,7 +149,7 @@ Gate (DESIGN-SYSTEM.md §14.4, the copy budget)
             readout labels, column heads, figures and their captions, quoted records, nav and
             control labels are not words, and nothing inside [aria-hidden], .visually-hidden or
             .sr-only is EVER counted: the budget does not cut accessibility text, and it does
-            not cut an uncertainty statement (§14.2).
+            not cut an uncertainty statement a page marks [data-uncertainty] (§14.2).
             /  60   /index  70   /methodology  180   /about  90   /brands/*  70
             /platforms*  70      /dashboard*  50     /research/[slug]  exempt
             everything else ${DEFAULT_BUDGET} (§14.2: "every other route is a readout")
@@ -268,6 +268,28 @@ function prose() {
      41 words the site did not write and cannot cut. `semantics.mjs` makes the same exemption for
      the same surface (`.record__prompt`), for the same reason. */
   const RECORD = "blockquote, q, .record__prompt, .record__id, pre, code, kbd, samp";
+  /*
+   * AN UNCERTAINTY STATEMENT IS NOT COPY (§14.2), and until now this gate only said so.
+   *
+   * §14.2 carves this out in as many words — "the copy budget never cuts an uncertainty
+   * statement" — and the `--help` above has been printing that promise since the gate was
+   * written. The code did not keep it. The only uncertainty an exemption reached was one set as
+   * a readout (`isLabel`) or one inside a figure's caption; an uncertainty statement set as body
+   * prose, which is the form the long ones take, was counted like any other paragraph. Measured:
+   * `/reports/2026-w38` counts 393 words against a budget of 70, and 387 of them are inside its
+   * two limits sections — "What this edition does not establish" (361) and "Comparison window"
+   * (26). Outside them the edition carries ~6 words. The gate was not finding a route that had
+   * regressed into prose; it was asking this route to delete the section that holds up every
+   * figure above it, which is the one thing §14.2 forbids.
+   *
+   * THE MARKER IS A DECLARATION, NOT AN INFERENCE, and that is the whole design. A heuristic
+   * ("a section whose heading contains 'limit'") would let prose drift into the exemption by
+   * being filed under the right word. `data-uncertainty` has to be typed into the page by the
+   * person adding the section, so it appears in a diff and someone reviews it — the same
+   * standard `.record__prompt` meets. It exempts an uncertainty SECTION, never a whole route,
+   * and every other word on the route is still counted against the full budget.
+   */
+  const UNCERTAINTY = "[data-uncertainty]";
   /* A control's own label explains the control, and §14.2 deletes the paragraph, not the label. */
   const CONTROL = "button, [role='button'], select, option, input, textarea, label, summary," +
     " [role='tab'], [role='menuitem'], [role='option'], [role='radio'], [role='switch']," +
@@ -328,7 +350,7 @@ function prose() {
     if (el.ownerSVGElement) continue;
     if (el.closest("nextjs-portal")) continue;
     if (el.closest(HIDDEN) || el.closest(CHROME) || el.closest(FIGURE) ||
-        el.closest(CONTROL) || el.closest(RECORD)) continue;
+        el.closest(CONTROL) || el.closest(RECORD) || el.closest(UNCERTAINTY)) continue;
     if (inPageControl(el)) continue;
     const text = ownText(el);
     if (!text) continue;

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { room } from "@/app/platforms/_room";
 import { Figure } from "@/components/charts/Figure";
-import { HatchDefs } from "@/components/charts/HatchDefs";
 import { RankedBars } from "@/components/charts/RankedBars";
 import { Breadcrumb } from "@/components/chrome/Breadcrumb";
 import { PageShell } from "@/components/chrome/PageShell";
@@ -11,7 +10,6 @@ import { Readout } from "@/components/instrument/Readout";
 import { getCorpus } from "@/lib/corpus/generate";
 import { count, pct } from "@/lib/format";
 import { getBenchmark, getClusterRecord } from "@/lib/metrics";
-import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
 import { noDecisionRate } from "@/lib/metrics/shares";
 import { SHEET, RIGHT_CELL } from "@/app/platforms/_sheet";
 
@@ -83,25 +81,29 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
         {...room(record.mostDecisive.id)}
         className={SHEET}
       >
-        <HatchDefs />
 
         <Breadcrumb
           trail={[{ label: "Scenarios", href: "/intents" }, { label: record.cluster.name }]}
         />
 
-        <header className="mt-8 grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <header className="mt-8 grid grid-cols-1 items-end gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div>
             <p className="readout text-rd-sm">
               <span className="tabular-nums">{count(record.scenarioCount)} questions</span>
               <span className="ml-3">{record.mostDecisive.name} answers most</span>
             </p>
 
-            <h1 className="mt-3 text-d2 font-[450] text-fg">{record.cluster.name}</h1>
+            <h1 className="mt-3 text-d2 text-fg">{record.cluster.name}</h1>
 
             <p className="mt-4 max-w-[34rem] text-lg text-fg-secondary">{record.cluster.summary}</p>
           </div>
 
-          <dl className="bezel rounded-2xl px-5 py-4">
+          {/* Hairline, no fill, 8px (POLISH P5 and P3). It was `bezel rounded-2xl`: a filled,
+              gradient-veiled, shadow-cast card at a radius (`--radius-2xl`) the system has since
+              DELETED, standing beside type already stripped back to rules and air - two grammars
+              on one screen. The reasoning is written out once, at the same panel in
+              `app/brands/[slug]/page.tsx`. Every row and every number below is unchanged. */}
+          <dl className="rounded-lg border border-rule px-5 py-4">
             <div className="flex items-baseline justify-between gap-3 border-b border-rule-faint pb-3">
               <dt className="readout text-rd-sm">{leader.brand.name}</dt>
               <dd className="num text-n2 text-fg">{pct(leader.share)}</dd>
@@ -126,7 +128,7 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
 
         <hr className="mt-12 border-0 border-t border-rule" />
 
-        <div className="mt-px grid gap-px bg-rule lg:grid-cols-2">
+        <div className="mt-px grid grid-cols-1 gap-px bg-rule lg:grid-cols-2">
           {/* --- Fig. 1 — who wins here, and what that cost the index rank ----- */}
           <div className="bg-page py-8 lg:pr-8">
             <Figure
@@ -134,7 +136,7 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
               title="Who wins here"
               caption={{
                 n: record.effectiveN,
-                uncertainty: `95% cluster bootstrap, ${DEFAULT_DRAWS} draws`,
+                uncertainty: "95% interval",
                 note: "The note on each bar is the index rank, then the rank here.",
               }}
             >
@@ -160,7 +162,7 @@ export default async function IntentPage({ params }: { params: Promise<{ slug: s
               title="Which assistant commits here"
               caption={{
                 n: record.evaluationCount,
-                uncertainty: "no interval at this granularity",
+                uncertainty: "no interval",
               }}
             >
               <RankedBars
