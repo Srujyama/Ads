@@ -1,110 +1,89 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import Link from "next/link";
+import { useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Menu } from "lucide-react";
+import { IconButton } from "@/components/ui/IconButton";
 
 export type NavLink = { label: string; href: string; note?: string };
 export type NavGroup = { title: string; links: NavLink[] };
 
 /**
- * Navigation for narrow screens.
+ * Navigation below 62rem — the trigger, and nothing else.
  *
- * Below 62rem the desktop nav is hidden, and until now nothing replaced it — on a phone the only
- * reachable links were the wordmark and one call to action. Everything else on the site was
- * unreachable, which is not a styling problem, it is a broken site.
+ * It was a `<details>`/`<summary>` pair and a `.sheet`, which was the right call against the
+ * `useState` + `useEffect` + `AnimatePresence` version before it and is still the wrong shape for
+ * this: a disclosure is not a layer. It could not trap focus, so tabbing out of the open sheet
+ * walked into the page underneath it; it locked scroll with `html:has(.mnav[open])`; and Escape
+ * was three hand-written lines because `<details>` has no dismissal of its own. vaul is a Radix
+ * dialog with a sheet's physics, so focus, Escape, the scroll lock, the drag-to-dismiss and
+ * `aria-modal` all come from the primitive.
  *
- * Opens as a full sheet rather than a dropdown, because the link list is long enough that a
- * dropdown would scroll inside a scrolling page.
+ * ### Why the sheet is not in this file (§10.3c)
+ *
+ * `vaul` and the dialog stack under it are **24.2 KB gz**, measured on the built output, and this
+ * component is in the masthead — so that was 24.2 KB on all 30 routes, 24 of which have an 18 KB
+ * ceiling for *everything*. It was the single largest item on the site's client-JS bill and it is
+ * for a sheet that, above 62rem, is never opened at all.
+ *
+ * So the sheet is `MobileNavSheet`, behind `next/dynamic`. What stays here is the button, the open
+ * state and the pathname watch: about 600 bytes. The import is armed by `onPointerDown` and
+ * `onFocus` rather than by the click, so the fetch starts on contact and the module is generally
+ * resolved before the finger lifts; `open` is already `true` when it arrives, so the sheet mounts
+ * open and the interaction reads as instant. `ssr: false` because nothing renders until it does.
+ *
+ * It closes on navigation by watching the pathname rather than by a click handler on each link,
+ * because a link is not the only thing that can change the route. That comparison happens during
+ * render, not in an effect: `useEffect(() => setOpen(false), [pathname])` paints the drawer once
+ * at the new route before closing it, and React's `react-hooks/set-state-in-effect` rule rejects
+ * it. Adjusting state during render is the documented replacement — React discards this render
+ * and re-runs the component immediately, so the open drawer never reaches the screen.
  */
-export function MobileNav({ groups }: { groups: NavGroup[] }) {
+const MobileNavSheet = dynamic(
+  () => import("./MobileNavSheet").then((m) => m.MobileNavSheet),
+  { ssr: false },
+);
+
+export function MobileNav({ groups, className }: { groups: NavGroup[]; className?: string }) {
   const pathname = usePathname();
-  const reduced = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const [armed, setArmed] = useState(false);
+  const [openedAt, setOpenedAt] = useState(pathname);
 
-  /*
-   * Openness is derived from the route rather than synchronised to it.
-   *
-   * Opening records the path it was opened on, so the moment a link changes the route the sheet is
-   * closed by definition — no effect, no cascading render, and no chance of it being left covering
-   * the page it just navigated to.
-   */
-  const [openedAt, setOpenedAt] = useState<string | null>(null);
-  const open = openedAt !== null && openedAt === pathname;
-  const setOpen = (next: boolean) => setOpenedAt(next ? pathname : null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      // The state setter is stable; `setOpen` is a fresh closure each render.
-      if (event.key === "Escape") setOpenedAt(null);
-    };
-    document.addEventListener("keydown", onKey);
-    // The page behind must not scroll while a full-screen sheet is over it.
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-    };
-  }, [open]);
+  if (pathname !== openedAt) {
+    setOpenedAt(pathname);
+    setOpen(false);
+  }
 
   return (
     <>
-      <button
-        type="button"
-        className="navburger"
+      <IconButton
+        size="sm"
+        variant="ghost"
+        label="Menu"
+        className={className}
+        aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls="mobile-nav"
-        onClick={() => setOpen(!open)}
+        /* Contact, not click: the sheet's chunk starts downloading a whole interaction early. */
+        onPointerDown={() => setArmed(true)}
+        onFocus={() => setArmed(true)}
+        onClick={() => {
+          setArmed(true);
+          setOpen(true);
+        }}
       >
-        <span className="navburger__box" aria-hidden="true">
-          <span data-open={open || undefined} />
-          <span data-open={open || undefined} />
-        </span>
-        {open ? "Close" : "Menu"}
-      </button>
+        <Menu aria-hidden size={16} strokeWidth={1.5} />
+      </IconButton>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id="mobile-nav"
-            className="sheet"
-            initial={reduced ? false : { opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            transition={{ type: "spring", stiffness: 260, damping: 30 }}
-          >
-            <nav className="sheet__inner" aria-label="Site">
-              {groups.map((group, groupIndex) => (
-                <div className="sheet__group" key={group.title}>
-                  <p className="sheet__title">{group.title}</p>
-                  <ul>
-                    {group.links.map((link, linkIndex) => (
-                      <motion.li
-                        key={link.href}
-                        initial={reduced ? false : { opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{
-                          type: "spring",
-                          stiffness: 300,
-                          damping: 30,
-                          delay: reduced ? 0 : 0.04 + groupIndex * 0.05 + linkIndex * 0.03,
-                        }}
-                      >
-                        <Link href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
-                          <span>{link.label}</span>
-                          {link.note && <em>{link.note}</em>}
-                        </Link>
-                      </motion.li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {armed ? (
+        <MobileNavSheet
+          groups={groups}
+          open={open}
+          onOpenChange={setOpen}
+          pathname={pathname}
+        />
+      ) : null}
     </>
   );
 }

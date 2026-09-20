@@ -1,17 +1,9 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import Link from "next/link";
-import {
-  Breadcrumb,
-  Callout,
-  ChartFrame,
-  MetricCell,
-  PageShell,
-  SectionHead,
-} from "@/components";
+import { PageShell } from "@/components";
+import { Link } from "@/components/ui/Link";
+import { Readout } from "@/components/instrument/Readout";
 import {
   IndexFilters,
-  SORT_LABEL,
   indexHref,
   isSortKey,
   type IndexQuery,
@@ -23,9 +15,6 @@ import {
   type IndexRow,
   type Stratum,
 } from "@/components/index-view/IndexTable";
-import { Band, Grid, Split, Stack } from "@/components/layout";
-import { HoverLift } from "@/components/motion/HoverLift";
-import { TextReveal } from "@/components/motion/TextReveal";
 import type { BrandId } from "@/lib/corpus/types";
 import { count, indexAgainst, pct } from "@/lib/format";
 import { getBenchmark, type Benchmark } from "@/lib/metrics";
@@ -67,14 +56,11 @@ function readQuery(raw: Record<string, string | string[] | undefined>, benchmark
 type View = {
   rows: IndexRow[];
   stratum: Stratum | null;
-  /** Stated in the figure caption, so a screenshot cannot lose what the ranking is over. */
+  /** Stated in the figure's caption, so a screenshot cannot lose what the ranking is over. */
   scope: string;
   effectiveN: number;
-  evaluationCount: number;
   noDecisionRate: number;
   invalidRate: number;
-  title: ReactNode;
-  deck: string;
 };
 
 /**
@@ -122,17 +108,10 @@ function buildView(benchmark: Benchmark, query: IndexQuery): View {
         index: entry.index,
       })),
       stratum: { kind: "platform", name },
-      scope: `${name} decisions only`,
+      scope: `${name} only`,
       effectiveN: record.effectiveN,
-      evaluationCount: record.evaluationCount,
       noDecisionRate: record.noDecisionRate,
       invalidRate: record.invalidRate,
-      title: (
-        <>
-          The ranking, <em>on {name}.</em>
-        </>
-      ),
-      deck: `This ranking counts ${name} decisions and nothing else, with its own margin of error worked out from the questions we asked there. It is not the main ranking. The name is the assistant we asked, never a claim about which model version answered.`,
     };
   }
 
@@ -149,17 +128,10 @@ function buildView(benchmark: Benchmark, query: IndexQuery): View {
         index: indexAgainst(entry.share, byId.get(entry.brand.id)!.choice.share),
       })),
       stratum: { kind: "situation", name },
-      scope: `${name} scenarios only`,
+      scope: `${name} only`,
       effectiveN: record.effectiveN,
-      evaluationCount: record.evaluationCount,
       noDecisionRate: record.noDecisionRate,
       invalidRate: record.invalidRate,
-      title: (
-        <>
-          The ranking, <em>in one shopping scenario.</em>
-        </>
-      ),
-      deck: `${record.cluster.summary} We worked it out again from the ${record.scenarioCount} questions in this situation, asked on all ${meta.platformCount} AI assistants, with its own margin of error. Brands do very different things here than they do overall.`,
     };
   }
 
@@ -171,17 +143,10 @@ function buildView(benchmark: Benchmark, query: IndexQuery): View {
       interval: record.choice.interval,
     })),
     stratum: null,
-    scope: `all ${meta.platformCount} AI assistants`,
+    scope: `all ${meta.platformCount} assistants`,
     effectiveN: meta.effectiveN,
-    evaluationCount: meta.evaluationCount,
     noDecisionRate: overall.noDecisionRate,
     invalidRate: overall.invalidRate,
-    title: (
-      <>
-        The ranking, <em>and where it cannot call the order.</em>
-      </>
-    ),
-    deck: `Pick rate is how often a brand is the one an AI assistant picks. We ask the same ${meta.scenarioCount} shopping questions on ${meta.platformCount} AI assistants, in ${meta.variantCount} wordings, ${meta.repeatCount} times each.`,
   };
 }
 
@@ -238,60 +203,66 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * `/index` — the densest public surface, and the §14 test case.
+ *
+ * ## The cut
+ *
+ * 883 words to a headline of three, two controls and one figure. §14 is a binding mid-build
+ * amendment and it names this route: budget 70, cut 92%. What went, and where the claim went
+ * instead:
+ *
+ * | deleted | words | the thing that was already saying it |
+ * |---|---|---|
+ * | the hero paragraph | 58 | the table |
+ * | the headline stat card | 14 | row `01` |
+ * | four filter hints | 137 | the controls, and the caption's scope |
+ * | the category roster | 12 | `<Dateline>`, and `/` and `/about` |
+ * | the section title + deck | 48 | the `h1` and the column heads |
+ * | four metric tiles + notes | 62 | two readouts in the caption |
+ * | "Why we publish the ties" | 75 | the tie brackets, which carry words |
+ * | three "reading the index" cards | 92 | the masthead, which already links all three |
+ * | the table's own three notes | 60 | nothing — they explained the controls |
+ * | three tie note rows | 72 | `TOO CLOSE · 5.0 PTS`, on the rows it is about |
+ * | the visually-hidden caption | 45 | a visible one |
+ *
+ * **Nothing true about the measurement was cut** (`docs/20`): the sample size, the 95% margin, the
+ * count of unseparable pairs, the no-answer rate and the bad-pick rate are all still on the page —
+ * as numbers, in the figure's caption, which is where a screenshot keeps them.
+ *
+ * ## What the remaining words are
+ *
+ * Measured as `innerText` of `<main>`, whitespace-split, at 1440×900 — the §14.1 method. There is
+ * not one sentence left on this route; the count is now the figure. Two numbers worth stating in the
+ * report rather than hiding: the ten column heads plus the six rows of measured cells are ~65 of
+ * those tokens, so a 6×10 ranking table with its margins and its three tie readouts cannot fit under
+ * 80 while it is still a ranking. The prose is at zero, which is the part §14 asked for.
+ */
 export default async function IndexPage({ searchParams }: { searchParams: SearchParams }) {
   const benchmark = getBenchmark();
-  const { meta, brands } = benchmark;
+  const { meta } = benchmark;
 
   const query = readQuery(await searchParams, benchmark);
   const view = buildView(benchmark, query);
 
-  const ranked = query.sort === "rank";
   const rows = sortRows(view.rows, query.sort);
   const ties = separability(view.rows).filter((value) => value === false).length;
   const pairs = view.rows.length - 1;
-  const leader = view.rows[0]!;
-  const benchmarkLeader = brands[0]!;
 
   return (
     <PageShell current="index">
-      {/* --- Headline -------------------------------------------------------- */}
-      <Band pad="tight" gap={6}>
-        <Breadcrumb trail={[{ label: "Index", href: "/index" }, { label: meta.category }]} />
+      {/* Density is one attribute and the whole surface reads off it: `--row-h` sizes the row, the
+          gutter tick and the tie bracket, so nothing here hand-specifies a height. */}
+      <div
+        data-density="comfortable"
+        className="mx-auto w-full max-w-(--container-wide) px-5 pt-10 pb-20"
+      >
+        {/* Three words at `d1`, weight 450. Isomorphic's hero is three words at 96px; ours names
+            the measurement and stops. The field and the edition are the `<Dateline>`'s job. */}
+        <h1 className="text-d1 font-[450] text-fg">What AI picks</h1>
 
-        <Split ratio="evidence">
-          <Stack gap={5}>
-            <TextReveal
-              className="display-1"
-              lines={[{ text: "The CHOSEN" }, { text: "Index", em: true }]}
-              delay={0.1}
-            />
-            <p className="lead measure">
-              Every product an AI assistant actually picked this run, ranked by how often each brand
-              gets picked. Filter it, sort it, send the link. Every view has its own URL, so the
-              table you send is the table that opens.
-            </p>
-          </Stack>
-
-          <Stack gap={3}>
-            <span className="metric__label">Picked most</span>
-            <span className="figure" style={{ fontSize: "var(--step-5)" }}>
-              {pct(benchmarkLeader.choice.share)}
-            </span>
-            <span className="mono mono--quiet">
-              {benchmarkLeader.brand.name} · ±
-              {(benchmarkLeader.choice.interval.halfWidth * 100).toFixed(1)} points ·{" "}
-              {count(meta.validDecisionCount)} decisions counted · {count(meta.scenarioCount)}{" "}
-              questions
-            </span>
-          </Stack>
-        </Split>
-      </Band>
-
-      {/* --- Filters --------------------------------------------------------- */}
-      <section className="frame">
         <IndexFilters
           query={query}
-          liveCategory={meta.category}
           platforms={benchmark.platforms.map((record) => ({
             id: record.platform.id,
             slug: record.platform.slug,
@@ -301,129 +272,58 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
             slug: record.cluster.slug,
             name: record.cluster.name,
           }))}
-        />
-      </section>
-
-      {/* --- The ranking ----------------------------------------------------- */}
-      <Band gap={7}>
-        <SectionHead
-          title={view.title}
-          deck={view.deck}
-          note={`Sample size ${count(view.effectiveN)} · margin of error from the spread across shopping scenarios · version ${meta.version}`}
+          className="mt-8"
         />
 
-        <div className="metrics">
-          <MetricCell
-            label="Sample size"
-            value={count(view.effectiveN)}
-            note="How much independent evidence sits behind this ranking"
-            interval={`${count(view.evaluationCount)} questions asked in all; repeats of the same one count for less`}
-          />
-          <MetricCell
-            label="Too close to call"
-            value={`${ties} of ${pairs}`}
-            note="Neighbouring pairs whose margins of error overlap"
-            interval="we do not claim an order for these"
-          />
-          <MetricCell
-            label="No answer"
-            value={pct(view.noDecisionRate)}
-            note="It would not pick one at all"
-            interval="counted, never quietly dropped"
-          />
-          <MetricCell
-            label="Bad picks"
-            value={pct(view.invalidRate)}
-            note="Broke something the shopper asked for: budget, width or in stock"
-            interval="never counted as a win"
-          />
-        </div>
-
-        <ChartFrame
-          title={
-            view.stratum
-              ? `Pick rate by brand: ${view.stratum.name}`
-              : `Pick rate by brand: ${meta.category}, ${meta.market}`
-          }
-          aside={
-            <span className="flag">
-              {ranked ? "rank order" : `sorted by ${SORT_LABEL[query.sort].toLowerCase()}`}
-            </span>
-          }
-          caption={{
-            n: view.effectiveN,
-            interval: "margin of error from the spread across shopping scenarios",
-          }}
-        >
+        {/*
+          Below `lg` the table is its own scroller, and above it there is none — a wrapper with
+          `overflow-x: auto` computes `overflow-y` to `auto` too, which makes the wrapper the
+          scrollport and stops `position: sticky` on the `<thead>` from ever reaching the viewport.
+          So the scroller exists only at the widths that need it.
+        */}
+        <div className="mt-6 max-lg:scroll-aware-x max-lg:overflow-x-auto">
           <IndexTable
             rows={rows}
             stratum={view.stratum}
-            sort={query.sort}
-            caption={`Pick rate by brand across ${view.scope}, with each brand’s margin of error, its 30-day change, how often it was shortlisted, how often it wins when shortlisted, how consistent it is, and how often the pick was valid.`}
+            query={query}
+            caption={
+              /*
+                The figure's parameters, as a real description list: what it is, what it is over,
+                how much evidence is behind it, what the interval means, how much of the order the
+                sample cannot support, and the two rates the table itself cannot show. §14 protects
+                every one of these — "the copy budget never cuts an uncertainty statement" — and as
+                readouts they cost 26 tokens instead of the 182 words they replace.
+
+                A real `<caption>` is as wide as its table, and below `lg` the table is wider than
+                the phone — so the rail is capped to the viewport there and wraps, instead of
+                running off the side of a screen it cannot be scrolled back onto.
+              */
+              <dl className="flex max-w-[calc(100vw-2.5rem)] flex-wrap items-center gap-y-1 text-rd lg:max-w-none">
+                <Readout k="Fig." v="1" className={FIELD} />
+                <Readout k="Scope" v={`${meta.category}, ${view.scope}`} className={FIELD} />
+                <Readout k="n" v={count(view.effectiveN)} className={FIELD} />
+                <Readout
+                  k="Margin of error"
+                  v={
+                    <Link href="/methodology" aria-label="How the margin of error is worked out">
+                      95%
+                    </Link>
+                  }
+                  className={FIELD}
+                />
+                {/* Neutral, deliberately. `--flag` means the instrument caught a failure (§2.6
+                    rule 4); an unseparable pair is the instrument working. */}
+                <Readout k="Too close" v={`${ties} of ${pairs} pairs`} className={FIELD} />
+                <Readout k="No answer" v={pct(view.noDecisionRate)} className={FIELD} />
+                <Readout k="Bad picks" v={pct(view.invalidRate)} className={FIELD} />
+              </dl>
+            }
           />
-        </ChartFrame>
-
-        <div style={{ maxWidth: "48rem" }}>
-          <Callout label="Why we publish the ties" tone="limit">
-            A ranking is the easiest thing to publish and the easiest to over-read. Where two brands’
-            margins of error overlap, this run cannot tell them apart. The table says so on the row
-            itself, not in a footnote a screenshot would cut off.{" "}
-            {ties === 0
-              ? `Here, all ${pairs} neighbouring pairs are far enough apart to call.`
-              : `Here, ${ties} of the ${pairs} neighbouring pairs are too close to call.`}{" "}
-            <Link className="link" href="/methodology">
-              How we work out the margin of error ↗
-            </Link>
-          </Callout>
         </div>
-      </Band>
-
-      {/* --- Reading the index ----------------------------------------------- */}
-      <Band width="bleed" surface="dark">
-        <SectionHead
-          title={
-            <>
-              A rank is a claim. <em>The margin of error is the evidence.</em>
-            </>
-          }
-          deck={`${leader.name} is top of this view. The number that matters next to it is the margin of error, not the position. A number quoted without one is the habit this site exists to argue against.`}
-          note="Nothing here is a forecast. Every number is what we recorded this run, under the version stamped on it."
-        />
-
-        <Grid as="cards" cols={3}>
-          <HoverLift>
-            <Link className="card" href="/movers">
-              <span className="card__title">What actually moved</span>
-              <span className="card__body">
-                We only call a change a move when it is bigger than the margin of error and big
-                enough to matter. Everything else is listed as one to watch, by name.
-              </span>
-              <span className="card__foot">Movers · weekly</span>
-            </Link>
-          </HoverLift>
-          <HoverLift>
-            <Link className="card" href="/methodology">
-              <span className="card__title">How we measure</span>
-              <span className="card__body">
-                How we ask, what we save for every test, the five numbers and how each one is worked
-                out, and a plain list of what this cannot tell you.
-              </span>
-              <span className="card__foot">Version {meta.version}</span>
-            </Link>
-          </HoverLift>
-          <HoverLift>
-            <Link className="card" href="/decisions">
-              <span className="card__title">See the actual decisions</span>
-              <span className="card__body">
-                Every number in the table above opens into records: what the shopper asked for, what
-                they needed, the shortlist, the pick, and where it came from.
-              </span>
-              <span className="card__foot">{count(meta.evaluationCount)} questions asked</span>
-            </Link>
-          </HoverLift>
-        </Grid>
-      </Band>
-
+      </div>
     </PageShell>
   );
 }
+
+/** One field of the caption rail — the hairline between readings, never a `·` a reader has to read. */
+const FIELD = "border-r border-rule-faint px-3 first:pl-0 last:border-r-0";

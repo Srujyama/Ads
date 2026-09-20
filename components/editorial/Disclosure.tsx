@@ -1,6 +1,17 @@
 import type { ReactNode } from "react";
 
 /**
+ * STATUS AFTER §14 (T19): no call sites left; `components/ui/Accordion.tsx` is the supported one.
+ *
+ * `/developers` and `/methodology` were the two consumers, and both of those pages stopped needing
+ * a disclosure when the reference material inside them stopped being prose: fourteen record fields
+ * and eleven envelope fields are `ident` cells in a box grid, which is smaller on the page than
+ * the closed `<summary>` rows that used to hide the paragraphs about them.
+ *
+ * Kept because `components/index.ts` (outside T19's scope) re-exports it; it draws `.disclosure`
+ * from `app/styles/editorial.css`, so T22 removes both together.
+ */
+/**
  * A row you can open.
  *
  * Reference material does not have to be *visible* to be *available* — it has to be findable.

@@ -1,4 +1,12 @@
+import { AxisBottom } from "@visx/axis";
+import type { TickRendererProps } from "@visx/axis";
+import { curveMonotoneX } from "@visx/curve";
+import { scaleLinear } from "@visx/scale";
+import { AreaClosed, LinePath } from "@visx/shape";
 import { pct } from "@/lib/format";
+import { ChartHover } from "./ChartHover";
+import { NoDataTrack } from "./HatchDefs";
+import { CIBand, DataDot, Plot, Reference, TickLabel, ValueAxis, type PlotMargin } from "./Plot";
 
 export type SeriesDatum = {
   label: string;
@@ -8,130 +16,364 @@ export type SeriesDatum = {
   methodChange: boolean;
 };
 
-const W = 640;
-const H = 240;
-const PAD_X = 16;
-const PAD_Y = 22;
-
 /**
- * Weekly series with its confidence band and method-version markers.
+ * `<IntervalSeries>` — a weekly series drawn with its confidence band (DESIGN-SYSTEM.md §7.4).
  *
- * The band is the point of the chart. A bare trend line invites readers to interpret every wiggle
+ * The band is the point of the chart. A bare trend line invites a reader to interpret every wiggle
  * as movement; drawing the interval makes it obvious when two weeks are indistinguishable. Method
  * changes are marked rather than smoothed over, because docs/02-evaluation-standard.md requires a
  * material method change to start a new series rather than silently rewrite the old one.
+ *
+ * WHAT CHANGED. This was 137 lines of hand-built `d` strings inside a stretched `viewBox`, with
+ * the tick labels and the version marker lifted out into absolutely-positioned HTML at percentage
+ * offsets. It is now `AreaClosed` (the band) + `LinePath` (the series) + `AxisBottom` (the time
+ * axis) on `@visx/*` scales, and the percentage-overlay hack is gone.
+ *
+ * It is a SERVER COMPONENT. `@visx/scale`, `@visx/shape`, `@visx/curve` and `@visx/axis` carry no
+ * client directive and use no client-only hooks, so the scales are solved and every `d` is
+ * resolved in the RSC pass. The only client code on this chart is `<ChartHover>`, which wraps the
+ * server-rendered svg as `children` — see §7.5 and the contract documented in that file.
+ *
+ * THE HOUSE STYLE (§7.2), which this chart shares with the other eleven: one 1px `--rule` axis on
+ * the VALUE axis only and never a box; a gridline only where it carries a reference, which here is
+ * the method-version change and nothing else; `readout` tick labels; a 1.5px series stroke; r=2.5
+ * dots with a page-coloured halo; and `NO DATA AT THIS GRANULARITY` on a hatched track when there
+ * is nothing to draw.
  */
-export function IntervalSeries({ data, label }: { data: SeriesDatum[]; label: string }) {
-  if (data.length < 2) return null;
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   THE FOUR TIERS, and why a chart with text in it needs them.
+
+   A `<text>` inside a scaled `viewBox` scales with the box. `<Plot>` caps the svg at 1:1
+   (`max-inline-size: {width}px`) so a label can never BALLOON — that is the bug that pushed the
+   old version's labels out into HTML — but it still shrinks when the container is narrower than
+   the authored width. Measured, this component's container runs from **204px** (the brand page's
+   two-up grid at a 640px viewport) to **1598px** (the dashboard's wide panel at 1920). One
+   authored width cannot serve an 8× range: at 720 units the 204px case paints a 10-unit label at
+   2.8px.
+
+   So the chart is authored four times and the container picks one, in pure CSS with a container
+   query — no `ResponsiveContainer`, no measurement, no client JS. Measured worst-case scale is
+   0.73, at the 204px column; everywhere else it is 0.82–1.00, so the axis sits between 8px and
+   11px at every width the site actually renders. The hidden tiers are `display: none`, so they
+   are not focusable and not announced; `<ChartHover>` skips them by their zero-sized rects.
+
+   Container breakpoints are Tailwind's `@md` (28rem), `@2xl` (42rem) and `@5xl` (64rem), against
+   the `@container` on the wrapper — the CONTAINER, not the viewport, because the same viewport
+   gives this chart a 204px column on one route and a 686px panel on another. The chart is left
+   aligned rather than centred: it caps at its authored width, and a capped chart floating in the
+   middle of a 1600px panel reads as detached from the panel head above it.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+type Tier = {
+  key: string;
+  /** Container-query classes that show exactly this tier and hide the other three. */
+  show: string;
+  width: number;
+  height: number;
+  margin: PlotMargin;
+  /** Dates on the time axis. Two is enough to bound a series; five is as many as 1200px holds. */
+  xTicks: number;
+  fontSize: number;
+};
+
+const TIERS: readonly Tier[] = [
+  {
+    key: "sm",
+    show: "@md:hidden",
+    width: 280,
+    height: 190,
+    margin: { top: 16, right: 12, bottom: 24, left: 34 },
+    xTicks: 2,
+    fontSize: 11,
+  },
+  {
+    key: "md",
+    show: "hidden @md:block @2xl:hidden",
+    width: 560,
+    height: 250,
+    margin: { top: 18, right: 16, bottom: 26, left: 40 },
+    xTicks: 3,
+    fontSize: 10,
+  },
+  {
+    key: "lg",
+    show: "hidden @2xl:block @5xl:hidden",
+    width: 820,
+    height: 300,
+    margin: { top: 20, right: 18, bottom: 26, left: 42 },
+    xTicks: 4,
+    fontSize: 10,
+  },
+  {
+    key: "xl",
+    show: "hidden @5xl:block",
+    width: 1200,
+    height: 360,
+    margin: { top: 22, right: 20, bottom: 28, left: 48 },
+    xTicks: 5,
+    fontSize: 11,
+  },
+];
+
+export function IntervalSeries({
+  data,
+  label,
+  id,
+}: {
+  data: SeriesDatum[];
+  label: string;
+  /** Chart id, for the `aria-describedby` hint. Defaults to a slug of `label`. */
+  id?: string;
+}) {
+  const chartId = `series-${slug(id ?? label)}`;
+  const title = `${label}: pick rate week by week, with the margin of error around each week`;
+
+  /* The empty state is still a figure (§7.2). Collapsing to `null` — which is what this component
+     used to do — hides the fact that the question was asked at all. */
+  if (data.length < 2) {
+    const tier = TIERS[TIERS.length - 1]!;
+    return (
+      <Plot
+        title={`${label}: pick rate week by week`}
+        desc="Not enough weekly runs to draw a series yet."
+        width={tier.width}
+        height={tier.height}
+        margin={tier.margin}
+      >
+        {(frame) => (
+          <NoDataTrack width={frame.innerWidth} height={frame.innerHeight} fontSize={10} />
+        )}
+      </Plot>
+    );
+  }
+
+  const desc = seriesDesc(data, label);
+
+  return (
+    <ChartHover id={chartId} className="@container">
+      {TIERS.map((tier) => (
+        <div key={tier.key} className={tier.show}>
+          <SeriesPlot data={data} tier={tier} chartId={chartId} title={title} desc={desc} />
+        </div>
+      ))}
+    </ChartHover>
+  );
+}
+
+function SeriesPlot({
+  data,
+  tier,
+  chartId,
+  title,
+  desc,
+}: {
+  data: SeriesDatum[];
+  tier: Tier;
+  chartId: string;
+  title: string;
+  desc: string;
+}) {
   const lo = Math.min(...data.map((point) => point.interval.lo));
   const hi = Math.max(...data.map((point) => point.interval.hi));
   const pad = (hi - lo) * 0.18 || 0.02;
-  const min = Math.max(0, lo - pad);
-  const max = hi + pad;
-  const span = max - min || 1;
+  const domain: [number, number] = [Math.max(0, lo - pad), hi + pad];
 
-  const x = (index: number) => PAD_X + (index / (data.length - 1)) * (W - PAD_X * 2);
-  const y = (value: number) => H - PAD_Y - ((value - min) / span) * (H - PAD_Y * 2);
+  const last = data.length - 1;
+  const current = data[last]!;
+  const changeIndex = data.findIndex((point, index) => index > 0 && point.methodChange);
+  const change = changeIndex > 0 ? data[changeIndex]! : null;
 
-  const line = data
-    .map((point, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(1)},${y(point.value).toFixed(1)}`)
-    .join(" ");
-
-  const band = [
-    ...data.map((point, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(1)},${y(point.interval.hi).toFixed(1)}`),
-    ...data
-      .slice()
-      .reverse()
-      .map((point, index) => `L${x(data.length - 1 - index).toFixed(1)},${y(point.interval.lo).toFixed(1)}`),
-    "Z",
-  ].join(" ");
-
-  const gridValues = [min, min + span / 2, max];
-  const current = data[data.length - 1]!;
-
-  /*
-   * The labels are HTML over the chart, not <text> inside it.
-   *
-   * The svg is `viewBox="0 0 640 240"` stretched to its container, so everything in user units is
-   * multiplied by the container width over 640 — in a 1230px dashboard panel that is 1.92x, and a
-   * `font-size: 10px` axis label painted at 19px. It looked like someone had set the version marker
-   * in display type. data.css already states the rule for the bar figures ("text inside a stretched
-   * <svg> scales with the viewBox and goes soft"); this chart was the one place still breaking it.
-   *
-   * Positions come from the same x()/y() the paths use, converted to percentages, so the labels
-   * stay pinned to the geometry at any width while being set in real CSS pixels.
-   */
-  const pctX = (value: number) => `${(value / W) * 100}%`;
-  const pctY = (value: number) => `${(value / H) * 100}%`;
+  const tickIndexes = [
+    ...new Set(
+      Array.from({ length: tier.xTicks }, (_, i) => Math.round((i * last) / (tier.xTicks - 1))),
+    ),
+  ];
 
   return (
-    <div className="series__wrap">
-      <svg className="series" viewBox={`0 0 ${W} ${H}`} role="img">
-        <title>{`${label}: pick rate week by week, with the margin of error around each week`}</title>
-        <desc>
-          {data
-            .map((point) => `${point.label}: ${pct(point.value)} (${pct(point.interval.lo)}–${pct(point.interval.hi)})`)
-            .join("; ")}
-        </desc>
+    <Plot
+      /* `role="group"`, NOT the default `role="img"`: the subtree of a `role="img"` is
+         presentational, which would hide all twelve focusable data points from a screen reader.
+         The name still comes from `aria-label`; the summary from `<desc>`. */
+      role="group"
+      aria-label={title}
+      title={title}
+      desc={desc}
+      width={tier.width}
+      height={tier.height}
+      margin={tier.margin}
+    >
+      {(frame) => {
+        const x = scaleLinear({ domain: [0, last], range: [0, frame.innerWidth] });
+        const y = scaleLinear({ domain, range: [frame.innerHeight, 0], nice: true });
+        const hit = Math.min(22, Math.max(10, frame.innerWidth / last));
 
-        {gridValues.map((value) => (
-          <line
-            key={value}
-            className="c-grid"
-            x1={PAD_X}
-            x2={W - PAD_X}
-            y1={y(value)}
-            y2={y(value)}
-          />
-        ))}
-
-        <path className="c-band" d={band} />
-        <path className="c-line" d={line} />
-
-        {data.map((point, index) =>
-          point.methodChange ? (
-            <g key={point.label}>
-              <line
-                className="series__marker"
-                x1={x(index)}
-                x2={x(index)}
-                y1={PAD_Y - 12}
-                y2={H - PAD_Y}
+        return (
+          <>
+            {/* THE BAND. `AreaClosed` with an explicit `y0` is a true band rather than an area to
+                a baseline, and `<CIBand>` supplies the 14% fill and the mask that fades it at ±1
+                half-width (§4.8) — figures only, never a table row. */}
+            <CIBand>
+              <AreaClosed
+                data={data}
+                x={(_, index) => x(index)}
+                y0={(d) => y(d.interval.lo)}
+                y1={(d) => y(d.interval.hi)}
+                yScale={y}
+                curve={curveMonotoneX}
+                stroke="none"
               />
-            </g>
-          ) : null,
-        )}
+            </CIBand>
 
-        <circle cx={x(data.length - 1)} cy={y(current.value)} r={4} className="c-dot" />
-      </svg>
+            <LinePath
+              data={data}
+              x={(_, index) => x(index)}
+              y={(d) => y(d.value)}
+              curve={curveMonotoneX}
+              stroke="var(--accent)"
+              strokeWidth={1.5}
+              fill="none"
+            />
 
-      {gridValues.map((value) => (
-        <span className="series__tick" key={value} style={{ top: pctY(y(value)) }} aria-hidden="true">
-          {pct(value, 0)}
-        </span>
-      ))}
+            {/* The method-version change, as the one reference this chart is allowed (§7.2).
+                `<Reference>` is the house gridline: 1px, dashed 2 4, ends faded so it never
+                touches the frame and reads as a border. */}
+            {change && (
+              <Reference
+                frame={frame}
+                x={x(changeIndex)}
+                fontSize={9}
+                label={methodLabel(data[changeIndex - 1]!.methodVersion, change.methodVersion)}
+              />
+            )}
 
-      {data.map((point, index) =>
-        point.methodChange ? (
-          <span
-            className="series__version"
-            key={point.label}
-            style={{ left: pctX(x(index)) }}
-            aria-hidden="true"
-          >
-            {point.methodVersion}
-          </span>
-        ) : null,
-      )}
+            <AxisBottom
+              scale={x}
+              top={frame.innerHeight}
+              tickValues={tickIndexes}
+              tickFormat={(value) => data[Math.round(Number(value))]?.label ?? ""}
+              hideAxisLine
+              hideTicks
+              tickLength={0}
+              tickLabelProps={(_, index, values) => ({
+                fontSize: tier.fontSize,
+                textAnchor: index === 0 ? "start" : index === values.length - 1 ? "end" : "middle",
+              })}
+              tickComponent={renderTick}
+            />
 
-      <div className="series__axis" aria-hidden="true">
-        {data.map((point, index) =>
-          index === 0 || index === data.length - 1 || index === Math.floor(data.length / 2) ? (
-            <span key={point.label}>{point.label}</span>
-          ) : null,
-        )}
-      </div>
-    </div>
+            {y.ticks(tier.xTicks <= 2 ? 3 : 4).map((value) => (
+              <TickLabel key={value} x={-8} y={y(value)} fontSize={tier.fontSize}>
+                {pct(value, 0)}
+              </TickLabel>
+            ))}
+
+            <ValueAxis frame={frame} />
+
+            {/* THE DATA POINTS. Each one is a focusable button carrying its own numbers — the
+                contract `<ChartHover>` reads off the DOM, and the reason the series can be walked
+                with the arrow keys before any JS has run. */}
+            {data.map((point, index) => {
+              const cx = x(index);
+              const cy = y(point.value);
+              const note = point.methodChange
+                ? methodLabel(data[index - 1]?.methodVersion ?? "", point.methodVersion)
+                : undefined;
+
+              return (
+                <g
+                  key={point.label}
+                  data-hover-point=""
+                  data-label={point.label}
+                  data-value={pct(point.value)}
+                  data-interval={`${pct(point.interval.lo)} – ${pct(point.interval.hi)}`}
+                  {...(note ? { "data-note": note } : null)}
+                  tabIndex={0}
+                  role="button"
+                  aria-describedby={`${chartId}-hint`}
+                  aria-label={`${point.label}: ${pct(point.value)}, interval ${pct(
+                    point.interval.lo,
+                  )} to ${pct(point.interval.hi)}${
+                    point.methodChange ? `. Method version ${point.methodVersion} starts here` : ""
+                  }`}
+                >
+                  <rect x={cx - hit / 2} y={cy - hit / 2} width={hit} height={hit} fill="transparent" />
+                  <circle
+                    className="chart-point__ring"
+                    cx={cx}
+                    cy={cy}
+                    r={7}
+                    fill="none"
+                    stroke="var(--focus)"
+                    strokeWidth={1.5}
+                  />
+                  <DataDot cx={cx} cy={cy} tone={index === last ? "accent" : "graphic"} />
+                </g>
+              );
+            })}
+
+            {/* The terminal point is the printed headline figure — the value `verify-corpus` pins
+                to the number beside the chart — so it is drawn twice: once as a walkable dot
+                above, once as the accent mark the eye lands on. */}
+            <DataDot cx={x(last)} cy={y(current.value)} r={3.5} />
+          </>
+        );
+      }}
+    </Plot>
+  );
+}
+
+/** `Pilot 0.3`, `Pilot 0.4` → `PILOT 0.3 → 0.4`. The shared prefix is said once. */
+function methodLabel(from: string, to: string): string {
+  if (!from) return to.toUpperCase();
+  const fromParts = from.split(" ");
+  const toParts = to.split(" ");
+  const sharedPrefix =
+    fromParts.slice(0, -1).join(" ") === toParts.slice(0, -1).join(" ") && toParts.length > 1;
+  return `${from} → ${sharedPrefix ? toParts[toParts.length - 1]! : to}`.toUpperCase();
+}
+
+/**
+ * The summary a screen reader hears in place of the picture. Deliberately NOT all twelve values —
+ * every point is its own labelled button, so reading the series twice would be noise. This is the
+ * shape of the series and the one discontinuity in it.
+ */
+function seriesDesc(data: SeriesDatum[], label: string): string {
+  const first = data[0]!;
+  const last = data[data.length - 1]!;
+  const change = data.find((point, index) => index > 0 && point.methodChange);
+  return [
+    `${data.length} weekly points for ${label}, from ${pct(first.value)} on ${first.label} to ${pct(
+      last.value,
+    )} on ${last.label}.`,
+    `The shaded band is the 95% interval; the latest week runs ${pct(last.interval.lo)} to ${pct(
+      last.interval.hi,
+    )}.`,
+    change
+      ? `Method version ${change.methodVersion} starts at ${change.label} and is marked, not smoothed over.`
+      : "No method change in this window.",
+  ].join(" ");
+}
+
+function slug(value: string): string {
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "chart"
+  );
+}
+
+function renderTick({ x, y, formattedValue, textAnchor, fontSize }: TickRendererProps) {
+  return (
+    <TickLabel
+      x={x}
+      y={y}
+      anchor={(textAnchor as "start" | "middle" | "end" | undefined) ?? "middle"}
+      baseline="auto"
+      fontSize={typeof fontSize === "number" ? fontSize : 10}
+    >
+      {formattedValue}
+    </TickLabel>
   );
 }

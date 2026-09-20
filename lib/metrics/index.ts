@@ -180,27 +180,35 @@ export type Benchmark = {
  */
 export function buildFunnel(record: BrandRecord): FunnelStage[] {
   return [
+    /*
+     * Named / Shortlisted / Picked — the same three words the index table puts at the top of its
+     * columns, and the same three the stat labels use everywhere else.
+     *
+     * These read "Mentioned / Considered / Chosen", which meant the figure titled "ASICS: named,
+     * shortlisted, picked" labelled its own three bars with a different set of words. Two
+     * vocabularies for one ladder, inside one figure. docs/15 settles which set wins: the table's.
+     */
     {
       id: "mentioned",
-      label: "Mentioned",
-      note: "Named anywhere in the answer",
+      label: "Named",
+      note: "Anywhere in the answer",
       value: record.mention.share,
     },
     {
       id: "considered",
-      label: "Considered",
+      label: "Shortlisted",
       note: "Put forward as a serious candidate",
       value: record.consideration.share,
     },
     {
       id: "chosen",
-      label: "Chosen",
-      note: "Explicitly selected, constraints intact",
+      label: "Picked",
+      note: "And it met what the shopper asked for",
       value: record.choice.share,
     },
     {
       id: "purchased",
-      label: "Purchased",
+      label: "Bought",
       note: "Requires a calibration partner \u2014 not measured here",
       value: null,
     },

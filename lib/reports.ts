@@ -234,9 +234,15 @@ function intervalWidening(week: number): number {
 function instrumentAt(week: number, isCurrent: boolean, effectiveN: number): InstrumentReading[] {
   const { meta, overall } = getBenchmark();
   const captureBasis: ReadingBasis = isCurrent ? "measured" : "carried";
+  /*
+   * Only the reconstructed cycles need a note about where the reading came from. On the measured
+   * cycle it said "counted over N evaluations in run X" on every row — the run id five times under
+   * one table, on a page whose masthead and footer each carry it once already.
+   */
   const captureNote = isCurrent
-    ? `Counted over ${meta.evaluationCount.toLocaleString("en-US")} evaluations in run ${meta.runId}.`
-    : `A property of a capture. The reconstruction does not vary it by cycle, so run ${meta.runId}'s measurement is carried here rather than re-derived.`;
+    ? ""
+    : "A property of a capture. The reconstruction does not vary it by cycle, so this row carries the measured cycle's reading rather than re-deriving it.";
+  const withCapture = (base: string) => (captureNote ? `${base} ${captureNote}` : base);
 
   return [
     {
@@ -246,7 +252,7 @@ function instrumentAt(week: number, isCurrent: boolean, effectiveN: number): Ins
       format: "rate",
       interval: overall.noDecisionInterval,
       basis: captureBasis,
-      note: `Share of live evaluations where the surface declined to commit to one product. ${captureNote}`,
+      note: withCapture("Share of the tests we ran where the assistant would not pick one product."),
     },
     {
       key: "invalid",
@@ -255,7 +261,9 @@ function instrumentAt(week: number, isCurrent: boolean, effectiveN: number): Ins
       format: "rate",
       interval: overall.invalidInterval,
       basis: captureBasis,
-      note: `Share of explicit selections that breached a stated budget, width, surface or availability constraint. Counted against the instrument, never as a win. ${captureNote}`,
+      note: withCapture(
+        "Share of clear picks that broke a budget, width, running-surface or availability requirement the shopper stated. Counted against the instrument, never as a win.",
+      ),
     },
     {
       key: "stability",
@@ -264,16 +272,16 @@ function instrumentAt(week: number, isCurrent: boolean, effectiveN: number): Ins
       format: "rate",
       interval: null,
       basis: captureBasis,
-      note: `How often the modal winner repeats across ${overall.stabilityCells.toLocaleString("en-US")} repeated cells. Published without an interval because it is a direct proportion over the cells themselves, not an estimate resampled from them.`,
+      note: `How often the modal winner repeats across ${overall.stabilityCells.toLocaleString("en-US")} repeated cells.`,
     },
     {
       key: "provider-failure",
-      label: "Provider failure rate",
+      label: "Failed run rate",
       value: overall.providerFailureRate,
       format: "rate",
       interval: null,
       basis: captureBasis,
-      note: `Evaluations lost to the surface itself rather than to a decision. Excluded from every denominator and reported separately so a bad capture night cannot look like hedging.`,
+      note: `Tests lost to the assistant itself rather than to a decision it made. Left out of every total and reported on their own, so a bad capture night cannot be mistaken for an assistant refusing to answer.`,
     },
     {
       key: "effective-n",
@@ -283,7 +291,7 @@ function instrumentAt(week: number, isCurrent: boolean, effectiveN: number): Ins
       interval: null,
       basis: isCurrent ? "measured" : "implied",
       note: isCurrent
-        ? `Independent information behind the headline after the design effect for repeated runs of one buyer situation. Far below the raw ${meta.evaluationCount.toLocaleString("en-US")} evaluations, and deliberately so.`
+        ? `Independent information behind the headline once repeated runs of one shopping scenario are accounted for. Far below the raw ${meta.evaluationCount.toLocaleString("en-US")} evaluations, and deliberately so.`
         : `Implied by this cycle's interval width under the standard 1/√n relation, not counted. It is the sample this cycle's intervals imply, not a tally of evaluations.`,
     },
   ];
@@ -320,7 +328,7 @@ function deriveCounterfactual(leader: Brand, isCurrent: boolean): ReportCounterf
   const chosen = byLeader ?? byMovement;
 
   const selection = byLeader
-    ? `Selected by rule: of the ${experiments.length} preregistered interventions, this is the one with the largest significant effect on ${leader.name}, the brand leading this edition.`
+    ? `Selected by rule: of the ${experiments.length} changes we decided on before looking, this is the one with the largest real effect on ${leader.name}, the brand leading this edition.`
     : `Selected by rule: no intervention moved ${leader.name} significantly this cycle, so this edition reports the intervention that moved the table most overall.`;
 
   return {
@@ -517,32 +525,32 @@ function buildReport(week: number, weeks: number): Report {
   const dates = dateRange(windowStart, cycleEnd);
 
   const methodNote: string[] = [
-    `This edition is published under ${methodVersion}. Every figure on the page carries that label because a figure without its method version is not reproducible.`,
+    `This edition is published under ${methodVersion}. Quote any figure from it with that label: the same question measured under a different version is a different number.`,
     spansMethodChange && changeOn
       ? `A method change falls inside the comparison window: ${priorVersion} was in force when the window opened and ${methodVersion} took effect on ${longDate(changeOn)}. Part of any movement reported in this edition is the method moving rather than the measurement. Nothing in the called list should be read as a market change on its own.`
-      : `No method change falls inside this edition's comparison window—${methodVersion} was in force at both ends—so the four-week change reported here is like-for-like.`,
+      : `No method change falls inside this edition's comparison window—${methodVersion} was in force at both ends — so the four-week change reported here is like-for-like.`,
     `A material method change starts a new series rather than rewriting the old one. Figures published under ${seriesVersions[0]} are left as published and are not restated under ${seriesVersions[seriesVersions.length - 1]}, which is why the series carries a visible marker rather than a smoothed line.`,
     `Across the ${weeks} weeks this edition draws on, the series carries ${seriesVersions.join(" and ")}.`,
   ];
 
   const limitations: string[] = [
     isCurrent
-      ? `The standings in this edition are the live run: the final point of every series is the corpus figure itself. The cycle it is measured against is not. ${priorIso.year} week ${priorIso.week} is reconstructed backwards from this run rather than independently captured, so the four-week change reported here is a change against a modelled baseline, not against a second capture.`
+      ? `The standings in this edition are the live run: the final point of every series is the published figure itself. The cycle it is measured against is not. ${priorIso.year} week ${priorIso.week} is reconstructed backwards from this run rather than independently captured, so the four-week change reported here is a change against a modelled baseline, not against a second capture.`
       : `This edition is a reconstruction. All ${weeks} weekly points on every brand are generated backwards from a single current run so that the series terminates exactly on the published figure; only the final week of the series corresponds to a capture. Nothing on this page was captured on ${longDate(cycleEnd)}, and it must not be cited as a historical measurement.`,
     ties.length === 0
       ? `No two brands in this edition's table are too close to call. That is true of this week's margins, not of the index in general, and it will not hold every week.`
       : `${ties.length} of ${standings.length - 1} pairs in the table are too close to call. Where the margins overlap, the order between them is just presentation. A rank quoted without its margin of error is a number we did not measure.`,
-    `The smallest change this panel could have called ranges ±${pts(detectionFloor.lo, 2)} to ±${pts(detectionFloor.hi, 2)} points across brands. A brand reported as watched moved by less than its own floor—that is a statement about the resolution of the instrument, not evidence that the brand did not move.`,
-    `A change in the pick rate is consistent with a catalogue change, a price change, a documentation change, drift on a single surface, or a change in what these buyer situations ask for. This edition does not distinguish between them; the tests separate causes inside our own measurement, not out in the market.`,
+    `The smallest change this panel could have called ranges ±${pts(detectionFloor.lo, 2)} to ±${pts(detectionFloor.hi, 2)} points across brands. A brand reported as watched moved by less than its own floor — that is a statement about the resolution of the instrument, not evidence that the brand did not move.`,
+    `A change in the pick rate is consistent with a catalogue change, a price change, a documentation change, one assistant drifting, or a change in what these shopping scenarios ask for. This edition does not distinguish between them; the tests separate causes inside our own measurement, not out in the market.`,
     `The pick rate is a share of our own ${meta.scenarioCount} standardised questions across ${meta.platformCount} AI assistants. It is not market share, not a sales figure, and not an estimate of what real shoppers did.`,
     isCurrent
-      ? `The counterfactual in this edition is an effect inside the evaluation environment. It describes what happens to measured decisions when one preregistered factor is changed under controlled conditions—not what would happen to consumers, and not a forecast of revenue.`
-      : `The counterfactual in this edition was run against the current corpus and not re-run for this cycle. It is also an effect inside the evaluation environment rather than a consumer causal effect.`,
+      ? `The test in this edition is an effect inside our own measurement. It says what happens to the decisions we measure when one thing — decided on before we looked — is changed and everything else is held still. It is not what would happen to a shopper, and it is not a revenue forecast.`
+      : `The test in this edition was run against the current data and not re-run for this cycle. It is also an effect inside our own measurement rather than something that moves a shopper.`,
     isCurrent
-      ? `Effective sample size is reported after a design effect for repeated runs of one buyer situation. The intra-cluster correlation behind it is a conservative assumption, not a quantity estimated from a second independent capture.`
-      : `Hedging, invalid-recommendation, stability and provider-failure rates are properties of a capture, and the reconstruction does not vary them by cycle; those rows carry the current run's measurement and are marked as carried. Effective sample size for this cycle is implied by its interval width, not counted.`,
+      ? `Sample size is reported after allowing for repeated runs of one shopping scenario. How much those runs move together is a conservative assumption, not a quantity estimated from a second independent capture.`
+      : `No-answer, bad-pick, consistency and failed-run rates are properties of a single capture, and the reconstruction does not vary them cycle by cycle; those rows carry the current run's measurement and are marked as carried. Sample size for this cycle is implied by the width of its margin of error, not counted.`,
     `Two comparable cycles are required before a trend is published at all. A single edition's direction is not a trend, and this document does not present one.`,
-    `Every figure in this edition is illustrative pilot data generated to demonstrate the instrument. None of it reports observed brand performance.`,
+    `Every number in this edition is example data, made up to show how the measurement works. None of it reports what a brand actually did.`,
   ];
 
   return {

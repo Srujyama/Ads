@@ -1,164 +1,134 @@
-import Link from "next/link";
-import { CONSTRAINT_LABEL, REASON_LABEL, shortDate, timeOfDay } from "@/lib/format";
-import { lookupBrand, lookupPlatform, lookupProduct, lookupScenario } from "@/lib/metrics";
+import NextLink from "next/link";
+import { PlatformDot } from "@/components/instrument/PlatformDot";
+import { Chip } from "@/components/ui/Chip";
+import { cn } from "@/lib/cn";
 import type { Evaluation } from "@/lib/corpus/types";
-import { PlatformChip } from "@/components/data/PlatformChip";
+import { REASON_LABEL, count, shortDate, timeOfDay } from "@/lib/format";
+import { lookupBrand, lookupPlatform, lookupProduct, lookupScenario } from "@/lib/metrics";
+import { CheckRows } from "./CheckRows";
+import { MentionSplit, reasonCode } from "./MentionSplit";
+import { OutcomeBadge } from "./OutcomeBadge";
+import { toMentionSplit } from "./project";
+import { ledgerOutcome } from "./record";
 
 /**
- * One test, rendered as a lab-notebook page: the shopping scenario, the checklist of what the
- * shopper asked for, the ranked shortlist, the explicit pick, and where the run came from.
+ * One test, printed as a record.
  *
- * This is the surface no competitor publishes. A visibility product reports that a brand appeared;
- * this shows the decision itself, including the ones where the assistant gave no answer or picked
- * something it should not have.
+ * This is the surface no competitor publishes: what the assistant was asked, what it named, what it
+ * took seriously, what it picked, and whether the pick met what the shopper said they needed —
+ * including the runs where it refused, and the runs where it picked something it should not have.
+ *
+ * §14: THE RECORD IS THE CONTENT. Every heading here used to be a sentence ("Being mentioned and
+ * being shortlisted are different things, and the gap is what a visibility tool cannot see") and
+ * every stage carried a paragraph under it. The headings are now one or two words in the machine's
+ * voice and the two columns of `MentionSplit` make that argument by standing next to each other.
  */
 export function RecordCard({
   evaluation,
   compact = false,
 }: {
   evaluation: Evaluation;
+  /** Drops the evidence table and tightens the padding, for a card inside another page's panel. */
   compact?: boolean;
 }) {
   const scenario = lookupScenario(evaluation.scenarioId);
   const platform = lookupPlatform(evaluation.platformId);
-  const chosen = evaluation.chosenProductId ? lookupProduct(evaluation.chosenProductId) : undefined;
-  const chosenBrand = evaluation.chosenBrandId ? lookupBrand(evaluation.chosenBrandId) : undefined;
-
   if (!scenario || !platform) return null;
 
-  const outcomeFlag = evaluation.invalid ? (
-    <span className="flag flag--invalid">Bad pick</span>
-  ) : evaluation.outcome === "no-decision" ? (
-    <span className="flag flag--hedged">No answer</span>
-  ) : (
-    <span className={compact ? "flag flag--sig" : "flag flag--mark"}>Picked one</span>
-  );
+  const product = evaluation.chosenProductId ? lookupProduct(evaluation.chosenProductId) : undefined;
+  const brand = evaluation.chosenBrandId ? lookupBrand(evaluation.chosenBrandId) : undefined;
+  const outcome = ledgerOutcome(evaluation);
+  const { mentioned, considered } = toMentionSplit(evaluation);
 
   return (
-    <article className="record">
-      <header className="record__head">
-        <div className="row row--wrap" style={{ "--row-gap": "var(--space-3)" } as React.CSSProperties}>
-          {outcomeFlag}
-          <PlatformChip id={platform.id} name={platform.name} />
-          <span className="flag">
-            wording {evaluation.variant} · run {evaluation.repeat}
-          </span>
-        </div>
-        <Link className="record__id" href={`/decisions/${evaluation.id}`}>
+    <article className={cn("bezel", compact ? "p-4" : "p-5 sm:p-6")}>
+      <header className="relative z-[3] flex flex-wrap items-center gap-x-3 gap-y-2">
+        <OutcomeBadge outcome={outcome} />
+        <span className="flex items-center gap-1.5 text-sm text-fg">
+          <PlatformDot id={platform.id} />
+          {platform.name}
+        </span>
+        <span className="ident text-rd-xs text-fg-caption">
+          {evaluation.variant.toUpperCase()}/{evaluation.repeat}
+        </span>
+        <NextLink
+          href={`/decisions/${evaluation.id}`}
+          className="ident interactive ml-auto rounded-sm text-rd-xs text-fg-caption no-underline hover:text-fg"
+        >
           {evaluation.id} ↗
-        </Link>
+        </NextLink>
       </header>
 
-      <div className="record__stage">
-        <h3>What the shopper asked</h3>
-        <p className="record__prompt">{scenario.prompt}</p>
-      </div>
+      <div className="relative z-[3] mt-4 space-y-5">
+        <blockquote className="border-l-2 border-rule pl-4 text-md text-fg">
+          {scenario.prompt}
+        </blockquote>
 
-      <div className="record__stage">
-        <h3>What they said they needed</h3>
-        <div className="checks">
-          {evaluation.constraintChecks.map((check) => (
-            <div
-              className={`check ${check.passed ? "check--pass" : "check--fail"}`}
-              key={`${check.code}-${check.label}`}
-            >
-              <span className="check__mark" aria-hidden="true">
-                {check.passed ? "✓" : "✕"}
-              </span>
-              <span>
-                {check.label}
-                <span className="visually-hidden">{check.passed ? " — passed" : " — failed"}</span>
-              </span>
-              <span className="check__code">{CONSTRAINT_LABEL[check.code]}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+        <section>
+          <h3 className="readout border-b border-rule pb-2 text-rd-sm">Required</h3>
+          <CheckRows checks={evaluation.constraintChecks} className="mt-2.5" />
+        </section>
 
-      <div className="record__stage">
-        <h3>
-          The shortlist—{evaluation.considered.length} of the {evaluation.mentioned.length}{" "}
-          products it named
-        </h3>
-        <div className="shortlist">
-          {evaluation.considered.map((item) => {
-            const product = lookupProduct(item.productId);
-            const brand = lookupBrand(item.brandId);
-            const isChosen = item.productId === evaluation.chosenProductId;
-            return (
-              <div className="shortlist__item" key={item.productId} data-chosen={isChosen}>
-                <span className="shortlist__rank">{String(item.rank).padStart(2, "0")}</span>
-                <span className="shortlist__name">
-                  {brand?.name} {product?.name}
-                  <small>
-                    ${product?.price} · {item.reasons.map((code) => REASON_LABEL[code]).join(" · ")}
-                  </small>
-                </span>
-                <span className="mono">{isChosen ? "CHOSEN" : ""}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+        <MentionSplit mentioned={mentioned} considered={considered} />
 
-      <div className="record__stage">
-        <h3>The pick</h3>
-        {evaluation.outcome === "no-decision" ? (
-          <p className="body">
-            It would not pick one. We record that as <strong>No answer</strong>. We never guess a
-            winner.
-          </p>
-        ) : (
-          <p className="lead">
-            {chosenBrand?.name} {chosen?.name}
-            {evaluation.invalid && (
-              <span className="body">
-                {" "}
-                breaks something the shopper asked for, so we count this as a bad pick and never as
-                a win.
-              </span>
+        {/* The pick is the one accent object. A refusal takes no accent, because nothing was
+            chosen; a breach takes --flag, because the instrument caught a failure. */}
+        <section
+          data-state={outcome}
+          className="border-t-2 border-rule pt-3 data-[state=decision]:border-accent data-[state=invalid]:border-flag"
+        >
+          <h3 className="readout text-rd-sm">The pick</h3>
+          <p
+            className={cn(
+              "mt-1.5 text-d5 font-medium",
+              outcome === "decision" && "text-accent",
+              outcome === "invalid" && "text-flag",
+              (outcome === "no-decision" || outcome === "provider-failure") && "text-fg-secondary",
+            )}
+          >
+            {brand && product ? `${brand.name} ${product.name}` : "Nothing picked"}
+            {product && (
+              <span className="num ml-3 text-n4 text-fg-caption">${product.price}</span>
             )}
           </p>
+          {evaluation.reasons.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap gap-1">
+              {evaluation.reasons.map((reason) => (
+                <Chip key={reason} kind="reason" code={reasonCode(reason)}>
+                  {REASON_LABEL[reason]}
+                </Chip>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {!compact && evaluation.evidence.length > 0 && (
+          <section>
+            <h3 className="readout border-b border-rule pb-2 text-rd-sm">Claims</h3>
+            <ul className="divide-y divide-rule-faint">
+              {evaluation.evidence.map((claim) => (
+                <li
+                  key={claim.claim}
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2"
+                >
+                  <span className="min-w-0 flex-1 text-sm text-fg-secondary">{claim.claim}</span>
+                  <span className="readout text-rd-xs">{claim.source}</span>
+                  <span
+                    data-state={claim.state}
+                    className="readout text-rd-xs data-[state=contradicted]:text-flag"
+                  >
+                    {claim.state}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
 
-      {!compact && evaluation.evidence.length > 0 && (
-        <div className="record__stage">
-          <h3>Did its claims hold up?</h3>
-          <table role="table" className="evidence">
-            <caption className="visually-hidden">
-              Claims the answer made, where each one came from, and whether it checked out
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Claim</th>
-                <th scope="col">Where it came from</th>
-                <th scope="col">Checked</th>
-              </tr>
-            </thead>
-            <tbody>
-              {evaluation.evidence.map((claim) => (
-                <tr key={claim.claim}>
-                  <td>{claim.claim}</td>
-                  <td className="body">{claim.source}</td>
-                  <td>
-                    <span
-                      className={`flag${claim.state === "contradicted" ? " flag--invalid" : ""}`}
-                    >
-                      {claim.state}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <footer className="record__id">
-        {platform.surface} · version we saw {platform.modelSnapshot} · question id{" "}
-        {evaluation.promptHash} · took {evaluation.latencyMs.toLocaleString("en-US")} ms ·{" "}
-        {shortDate(evaluation.timestamp)} {timeOfDay(evaluation.timestamp)} UTC
+      <footer className="readout relative z-[3] mt-5 border-t border-rule-faint pt-2.5 text-rd-xs">
+        {platform.modelSnapshot} · {evaluation.promptHash} · {count(evaluation.latencyMs)} ms ·{" "}
+        {shortDate(evaluation.timestamp)} {timeOfDay(evaluation.timestamp)}Z
       </footer>
     </article>
   );

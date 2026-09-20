@@ -1,555 +1,275 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import {
-  Callout,
-  MetricCell,
-  PageShell,
-  SectionHead,
-} from "@/components";
-import { Band, Grid, Stack } from "@/components/layout";
-import { Magnetic } from "@/components/motion/Magnetic";
-import { count, pct, pts } from "@/lib/format";
-import { getBenchmark, getExperiments, lookupBrand } from "@/lib/metrics";
+import { PageShell } from "@/components/chrome/PageShell";
+import { Button } from "@/components/ui/Button";
+import { Link } from "@/components/ui/Link";
+import { cn } from "@/lib/cn";
+import { count, pts } from "@/lib/format";
+import { getBenchmark, getExperiments } from "@/lib/metrics";
 
 /**
- * The founding partner page.
+ * `/partners` — a readout, not a document (§14, T19).
  *
- * docs/05-failure-gates.md F4 is the whole brief: the fatal assumption is that brands will not
- * share outcome data at all, so the page has to make the *first* ask the one that moves the least
- * data — Level 1, where the partner validates internally and nothing of theirs is transmitted.
- * Everything here is arranged around that: what they get is stated in figures from the live corpus,
- * what we ask for is stated as a ladder with Level 1 as the default, and what we will never ask for
- * is an explicit list so the page survives being forwarded to privacy and legal unaccompanied.
+ * 1,789 words: six deliverable cards, a four-row schedule with a paragraph per row, a four-level
+ * ladder with three sentences per cell, two callouts, an eight-item never-list with two paragraphs
+ * around it, five FAQ cards of 50–70 words each and a closing section with three link lines. The
+ * page's real job is two questions — **what do I get, and what do you want from me** — and both
+ * answers are lists, not arguments.
  *
- * It answers one question — what do I get, and what do you want from me — so the method itself is
- * linked rather than restated. That belongs to /methodology, and the independence rules the FAQ
- * leans on belong to /about.
+ * The ladder is the one thing on the route that gets sent to somebody else (privacy, legal,
+ * security), so it survives as a table. What it does not need is prose: "your analytics lead plus
+ * one privacy or legal reviewer, signing off a six-column file, days rather than weeks" is a review
+ * path, and a review path is a readout. The never-list survives in full at eight rows, because it
+ * is a commitment list and a commitment list with a paragraph around it reads as a negotiation.
+ *
+ * **Two statements survive as limits** (§14.2): the detection floor — the smallest change this
+ * panel could call, which is the honest answer to "what will eight weeks tell me" — and the line
+ * saying no partner has shared sales data, which is what keeps the calibration page's emptiness
+ * honest. Neither is cuttable; both are uncertainty statements.
+ *
+ * Zero bezels: the deliverables, the ladder, the schedule and the never-list are hairline rules and
+ * one box grid. No card, no callout, no filled band.
  */
-
-/**
- * Programme length, in weekly cycles. This is a design decision about the engagement, not a
- * measurement, so it lives here — but every figure derived from it multiplies a real corpus count.
- */
-const WEEKS = 8;
-
-/** The literal Level 2 file, kept as a header line rather than a schema table. Six columns. */
-const EXPORT_HEADER = "week,channel,category,sessions,orders,revenue";
-const EXPORT_ROWS_PER_WEEK = 6;
-
-/**
- * The schedule exists to answer one question a buyer asks silently: when do you start asking me
- * for things? The right-hand column is the answer — "nothing" in half the rows, and no data in
- * any of them.
- */
-const SCHEDULE: Array<[string, string]> = [
-  [
-    "1–2",
-    "Your product list, the situations you compete in, and sign-off on which requirements are must-haves. An approval, not data.",
-  ],
-  ["2–5", "Nothing. Four weeks of measurement against the wider set of situations."],
-  ["5–7", "One decision: which single thing you want the re-run to change."],
-  ["8", "Nothing. Comparing against your own sales starts here, if you want to."],
-];
-
-type Ladder = {
-  id: string;
-  name: string;
-  /** Data that physically moves out of the partner's environment. */
-  moves: React.ReactNode;
-  /** The explicit never-list for this level, stated at the level rather than in a footnote. */
-  never: string;
-  /** Who signs, and how long their review runs. One question, asked by one reader. */
-  review: string;
-};
-
-/**
- * The partner ladder from docs/00-decision-log.md, stated at the resolution a security reviewer
- * needs. Level 1 is rendered as the default everywhere it appears: a study that dies in vendor
- * review measures nothing, and Level 1 is the only rung with no vendor data flow to review.
- */
-const LADDER: Ladder[] = [
-  {
-    id: "Level 0",
-    name: "You do nothing",
-    moves: "Nothing. There is no agreement and no connection.",
-    never: "Nothing applies. No data moves in either direction.",
-    review: "Nobody has to approve anything. Every brand in the public index is already here.",
-  },
-  {
-    id: "Level 1",
-    name: "You check it yourself",
-    moves:
-      "Nothing of yours. We hand you the weekly numbers and a ready-to-run SQL and notebook pack; your analyst runs the comparison on your own systems and sends back a signed one-page finding.",
-    never:
-      "Every raw value. Rows, counts, revenue and ids stay where they are, because the analysis runs where your data already lives.",
-    review:
-      "Your analytics lead, and usually nobody else. Usually no security review at all, because no data flows to a supplier to review. That is the whole reason it is the default.",
-  },
-  {
-    id: "Level 2",
-    name: "Totals only, nothing personal",
-    moves: (
-      <>
-        One CSV a week, {EXPORT_ROWS_PER_WEEK} rows: <code className="mono">{EXPORT_HEADER}</code>.
-        Counts and total order value by week, channel and category. Nothing that identifies a
-        person, a visit, a device or an order.
-      </>
-    ),
-    never:
-      "Customer ids, emails, addresses, order lines, payment data, browsing logs. The file holds no key that joins to any of them.",
-    review:
-      "Your analytics lead plus one privacy or legal reviewer, signing off a six-column file. Days rather than weeks: no personal data, no live connection, no logins issued.",
-  },
-  {
-    id: "Level 3",
-    name: "A read-only view you write",
-    moves:
-      "Exactly the columns in a view your team writes and owns, read-only, switchable off at any moment without telling us first.",
-    never:
-      "Anything outside the view. No write access, no underlying tables, no personal columns. If a view holds them, we decline it rather than negotiate.",
-    review:
-      "Analytics, privacy or legal, security and whoever owns the warehouse — four signatures, realistically — then weeks of full supplier security review: sign-on, access, logs, retention, storage, sub-processors.",
-  },
-];
-
-/**
- * The never-list. This is the section that decides whether the page gets forwarded to legal or
- * argued with, so it is written as commitments rather than reassurances, and it is identical at
- * every rung of the ladder.
- */
-const NEVER_ASK: string[] = [
-  "Customer ids of any kind: hashed, scrambled, internal, or handed to you by another vendor.",
-  "Email addresses, phone numbers, postal or delivery addresses.",
-  "Single transactions, orders or baskets, at any level of detail, for any period.",
-  "Payment data, card tokens, or anything that has passed through your payment processor.",
-  "Visit, device or browsing logs, cookie-level exports, or anything tied to one person.",
-  "CRM, loyalty or subscriber files, including for matching, enrichment or audience building.",
-  "Any total small enough to identify a person. You hold those back before the file leaves you.",
-  "Margins, unit costs and supplier terms. Nothing we run needs them.",
-];
-
-/**
- * `.dt` right-aligns every cell but the first, which is correct for figures and wrong for the two
- * tables here that carry prose. It also sets `white-space: nowrap` below the layout breakpoint so
- * a numeric row stays legible while the table scrolls — which on a sentence turned the ladder into
- * 3,237px of sideways scroll at 390px. These cells opt out of both and hold a floor width instead.
- */
-const PROSE_CELL: React.CSSProperties = {
-  textAlign: "left",
-  verticalAlign: "top",
-  whiteSpace: "normal",
-  minInlineSize: "10rem",
-};
-
-/**
- * A `tbody` row header gets no `.dt` rule, so it carries the cell padding itself — and the sticky
- * anchoring the breakpoint gives `td:first-child` but not `th:first-child`, without which the
- * level a row belongs to scrolls out of sight on a phone. Inert on a desktop, where the table is
- * not a scroll container.
- */
-const ROW_HEAD: React.CSSProperties = {
-  ...PROSE_CELL,
-  minInlineSize: "8rem",
-  padding: "var(--space-4) var(--space-3)",
-  borderBlockEnd: "1px solid var(--hairline)",
-  fontWeight: 400,
-  position: "sticky",
-  insetInlineStart: 0,
-  zIndex: 2,
-  background: "var(--bg)",
-};
-
-const FAQ: Array<[string, string]> = [
-  [
-    "Can we see our data before you publish?",
-    "You see the private report in full before it is final, and we publish nothing from it without your written approval. You can correct a product fact with a dated source; you cannot change a score, and the early look never reaches the public index.",
-  ],
-  [
-    "What happens if we stop?",
-    "You keep the report and the analysis pack. We delete any totals you sent on request, and at Level 1 there is nothing to delete. The public index carries on, because it never depended on your data, and any badge stops on its expiry date.",
-  ],
-  [
-    "Who at CHOSEN sees what we send?",
-    "At Level 1, nobody: nothing arrives. At Levels 2 and 3, named researchers, access tied to role, every look logged. Pooled work uses anonymous totals and must never reveal one partner’s economics — if an analysis would, we do not run it.",
-  ],
-  [
-    "What does it cost, and do you want exclusivity?",
-    "We agree each founding study one at a time, and the first ask is ninety minutes with your analytics team, not a purchase order. We do not sell exclusivity in a category: it would make the index worse. A testimonial or a logo is not a condition of anything.",
-  ],
-];
 
 export function generateMetadata(): Metadata {
   const { meta } = getBenchmark();
 
   const title = "Founding partners—an eight-week private benchmark";
-  const description = `What a founding partner gets, and exactly what we ask for. An eight-week private benchmark across ${meta.scenarioCount} questions and ${meta.platformCount} AI assistants, plus four levels of data sharing. We start at the one where none of your data leaves your systems. Example data, version ${meta.version}.`;
+  const description = `An eight-week private benchmark in your category, ${meta.scenarioCount} scenarios across ${meta.platformCount} assistants. Four levels of data sharing; we start at the one where nothing of yours is sent.`;
 
-  return {
-    title,
-    description,
-    openGraph: { title, description },
-  };
+  return { title, description, openGraph: { title, description } };
 }
 
+const WRAP = "mx-auto w-full max-w-(--container-shell) px-5";
+
+/** Programme length, in weekly cycles. A design decision about the engagement, not a measurement. */
+const WEEKS = 8;
+
+/**
+ * What we ask for, week by week. The right column is the answer to the question a buyer asks
+ * silently — *when do you start asking me for things?* — and in half the rows it is "Nothing".
+ */
+const SCHEDULE: Array<[weeks: string, ask: string]> = [
+  ["1–2", "Product list, and sign-off on requirements"],
+  ["2–5", "Nothing"],
+  ["5–7", "One decision: what the re-run changes"],
+  ["8", "Nothing"],
+];
+
+/**
+ * The ladder, at the resolution a security reviewer needs and no finer.
+ *
+ * Level 1 is the default because it is the only rung with no vendor data flow to review — a study
+ * that dies in vendor review measures nothing. Each cell was three sentences; a reviewer needs to
+ * know what moves and who signs, and both are four words.
+ */
+const LADDER: Array<[level: string, name: string, moves: string, approval: string]> = [
+  ["L0", "You do nothing", "Nothing", "Nobody"],
+  ["L1", "You check it yourself", "Nothing of yours", "Your analytics lead"],
+  ["L2", "Totals only", "One CSV a week, six columns", "Analytics and privacy"],
+  ["L3", "A read-only view you write", "Columns in a view you own", "Full supplier security review"],
+];
+
+/** The never-list, identical at every rung. Commitments, and a commitment is not a sentence. */
+const NEVER_ASK: string[] = [
+  "Customer ids, hashed or otherwise",
+  "Emails, phone numbers, addresses",
+  "Single orders, baskets or transactions",
+  "Payment data and card tokens",
+  "Visit, device or browsing logs",
+  "CRM, loyalty and subscriber files",
+  "Any total small enough to identify a person",
+  "Margins, unit costs, supplier terms",
+];
+
 export default function PartnersPage() {
-  const { meta, brands, clusters, movers, overall } = getBenchmark();
+  const { meta, clusters, movers } = getBenchmark();
   const experiments = getExperiments();
 
-  const leader = brands[0]!;
-  const topLoss = leader.substitution.cells[0];
-  const topRival = topLoss ? lookupBrand(topLoss.winnerId) : undefined;
-
-  // The smallest change this panel could call at 95%, across brands. It is the honest answer to
-  // "what will eight weeks actually tell me": a floor on detectable movement, not a promise.
+  /* The smallest change this panel could call at 95%, across brands: a floor on detectable
+     movement, and the reason the study runs eight weeks rather than two. */
   const detectable = movers.map((mover) => mover.detectable);
   const floor = Math.min(...detectable);
   const ceiling = Math.max(...detectable);
 
-  // Everything below is arithmetic on real corpus counts, never a typed figure.
-  const studyEvaluations = meta.evaluationCount * WEEKS;
-  const exportRowsTotal = EXPORT_ROWS_PER_WEEK * WEEKS;
-
-  const deliverables: Array<[string, string]> = [
-    [
-      "Your own numbers, week by week",
-      `Your pick rate every week with a margin of error on each point, and ${WEEKS} points to look at rather than one.`,
-    ],
-    [
-      "A head-to-head, decision by decision",
-      topLoss && topRival
-        ? `Only the decisions you actually contested, and when you lose, which brand took it. In this example run, ${pct(topLoss.share)} of ${leader.brand.name}’s losses go to ${topRival.name}—named and counted.`
-        : `Only the decisions you actually contested, and when you lose, which brand took it—named and counted, not guessed at.`,
-    ],
-    [
-      "A split by AI assistant",
-      `${meta.platformCount} assistants measured separately, each with its own no-answer rate, bad-pick rate and consistency. We record the version each app shows, word for word, and never call an app a model version.`,
-    ],
-    [
-      "A breakdown by shopping situation",
-      `${clusters.length} scenarios across ${meta.scenarioCount} questions: where you come first, where you are missing, and the reason behind each decision, handed to whoever owns it.`,
-    ],
-    [
-      "Tests we write down before we run them",
-      `${experiments.length} re-runs on the same questions with one thing changed and everything else held: ${experiments.map((experiment) => experiment.name.toLowerCase()).join(", ")}.`,
-    ],
-    [
-      "A private report at the end",
-      `What moved, what we refuse to call movement, and what the study cannot tell you. We publish nothing from it without your written approval.`,
-    ],
+  const deliverables: Array<[thing: string, reading: string]> = [
+    ["Your pick rate, every week", `${WEEKS} POINTS · 95% EACH`],
+    ["Who takes the decisions you lose", "NAMED · COUNTED"],
+    ["A split by assistant", `${meta.platformCount} ASSISTANTS`],
+    ["A breakdown by shopping scenario", `${clusters.length} CLUSTERS`],
+    ["Pre-registered re-runs", `${experiments.length} TESTS`],
+    ["A private report", "NOTHING PUBLISHED WITHOUT APPROVAL"],
   ];
 
   return (
     <PageShell>
-      {/* --- Hero ------------------------------------------------------------ */}
-      <Band pad="tight" gap={6}>
-        <Stack gap={5}>
-          <div>
-            <h1 className="display-2">
-              Eight weeks of
-              <br />
-              measurement.
-              <br />
-              <em>Your data never moves.</em>
+      <div className="pb-20">
+        {/*
+          §01 — THE OFFER
+
+          The headline is the objection, answered: the first thing a brand asks is what leaves their
+          systems, and at Level 1 the answer is nothing. The lede is one sentence because the ladder
+          below it is the argument.
+        */}
+        <section className={cn(WRAP, "grid grid-cols-12 items-end gap-x-8 gap-y-8 pt-14")}>
+          <div className="col-span-12 lg:col-span-7">
+            <h1 className="max-w-[14ch] text-d2 font-medium tracking-[-0.026em] text-balance text-fg">
+              Your data never moves.
             </h1>
+            <p className="mt-5 max-w-[42ch] text-md text-fg-secondary">
+              Eight weeks in your category. At Level 1, nothing of yours is sent.
+            </p>
           </div>
 
-          <div className="hero__lower">
-            <Stack gap={4}>
-              <p className="lead measure">
-                A private benchmark built exactly like the public index, pointed at one brand. We
-                start at Level 1: we hand you the weekly numbers and a ready-to-run analysis pack,
-                your analyst runs the comparison on your own systems, and nothing of yours is sent
-                to us.
-              </p>
-              <Link className="link" href="/methodology">
-                How we measure →
-              </Link>
-            </Stack>
-            <Stack>
-              <p className="mono mono--quiet">
-                {count(meta.evaluationCount)} questions a week · {count(studyEvaluations)} across{" "}
-                {WEEKS} weeks at today’s size · sample size {count(meta.effectiveN)}
-              </p>
-            </Stack>
-          </div>
-        </Stack>
-      </Band>
-
-      {/* --- Instrument size -------------------------------------------------- */}
-      <section className="frame">
-        {/* The cells are direct children: `.metric + .metric` paints the inner rules and the
-            left padding, so a per-cell wrapper would break the row apart. */}
-        <div className="metrics">
-          <MetricCell
-            label="Study length"
-            value={`${WEEKS} weeks`}
-            note={`${WEEKS} weekly runs, plus one re-run with a single thing changed`}
-          />
-          <MetricCell
-            label="Questions"
-            value={count(meta.scenarioCount)}
-            note={`${clusters.length} shopping scenarios · ${meta.variantCount} wordings × ${meta.repeatCount} repeats each`}
-          />
-          <MetricCell
-            label="Decisions counted a week"
-            value={count(meta.validDecisionCount)}
-            note={`from ${count(meta.evaluationCount)} questions · ${pct(overall.noDecisionRate)} no answer, ${pct(overall.invalidRate)} bad picks`}
-          />
-          <MetricCell
-            label="Sample size"
-            value={count(meta.effectiveN)}
-            note="after allowing for repeats of the same situation"
-            interval={`smallest change we can spot: ${pts(floor)}–${pts(ceiling)} points`}
-          />
-        </div>
-      </section>
-
-      {/* --- What a partner gets ---------------------------------------------- */}
-      <Band>
-        <SectionHead
-          title={<>Eight weeks, six things you get</>}
-          deck="The public method pointed at one brand, stretched to cover the situations that brand competes in."
-          note={`Sample size ${count(meta.effectiveN)} a week · version ${meta.version}`}
-        />
-
-        <Stack gap={7}>
-          <Grid as="cards" cols={3}>
-            {deliverables.map(([title, body]) => (
-              <div className="card" key={title}>
-                <span className="card__title">{title}</span>
-                <span className="card__body">{body}</span>
+          <dl className="readout col-span-12 divide-y divide-rule-faint border-t border-rule text-rd-sm sm:col-span-8 lg:col-span-4 lg:col-start-9">
+            {[
+              ["STUDY", `${WEEKS} WEEKS`],
+              ["SCENARIOS", count(meta.scenarioCount)],
+              ["ASSISTANTS", count(meta.platformCount)],
+              ["DETECTABLE", `${pts(floor)}–${pts(ceiling)} PTS`],
+            ].map(([term, value]) => (
+              <div className="flex items-baseline justify-between gap-4 py-2.5" key={term}>
+                <dt className="text-fg-caption">{term}</dt>
+                <dd className="text-right tabular-nums">{value}</dd>
               </div>
             ))}
-          </Grid>
+          </dl>
+        </section>
 
-          <table role="table" className="dt">
-            <caption>
-              {WEEKS} weekly runs, a read at the halfway point, a re-run with one thing changed,
-              and a private report at the end. Below is every point where we ask you for anything,
-              and none of them is data. The smallest change we can spot at today’s size is{" "}
-              {pts(floor)}–{pts(ceiling)} points, which is why this runs {WEEKS} weeks rather than
-              two.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Week</th>
-                <th scope="col" style={PROSE_CELL}>
-                  What we need from you
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {SCHEDULE.map(([week, needed]) => (
-                <tr key={week}>
-                  <td className="mono" style={{ color: "var(--fg-subtle)", whiteSpace: "nowrap" }}>
-                    {week}
-                  </td>
-                  <td className="body" style={PROSE_CELL}>
-                    {needed}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <Grid cols={2} gap={7}>
-            <div className="prose">
-              <p>
-                <strong>What the report will say.</strong> Pick rate, visits from AI, orders
-                credited to AI and revenue stay four numbers that never collapse into one score,
-                each with a margin of error, what we controlled for and what delay we assumed. It
-                says how much of the link survives the season, promotions and catalogue changes —
-                including the weeks when most of it does not.
-              </p>
-            </div>
-            <div className="prose">
-              <p>
-                <strong>What it will never say.</strong> No single ROI number, because this design
-                cannot produce one you could defend. No causal claim pulled out of a correlation,
-                however strong it looks. No finding that holds for only one wording, one day or one
-                assistant. A supplier who produces an ROI number for you will produce one for your
-                competitor next quarter, from the same correlation pointing the other way.{" "}
-                <Link className="link" href="/about#refusals">
-                  The six things we never print →
-                </Link>
-              </p>
-            </div>
-          </Grid>
-        </Stack>
-      </Band>
-
-      {/* --- What we ask for, and what we never ask for -------------------------- */}
-      <Band surface="dark" width="bleed" id="ladder">
-        <SectionHead
-          title={
-            <>
-              Four levels. <em>We start at the second one.</em>
-            </>
-          }
-          deck="Sharing your sales data is a step you can take later, not something we need to start. Here is what each level moves, what it never moves, and the list that does not change at any of them."
-          note="No level involves personal data. The public index does not change with the level you choose, or with whether you take part at all."
-        />
-
-        <Stack gap={7}>
-          <table role="table" className="dt">
-            <caption className="visually-hidden">
-              What moves, what never moves, and who has to approve it, at each level
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Level</th>
-                <th scope="col" style={PROSE_CELL}>
-                  What moves
-                </th>
-                <th scope="col" style={PROSE_CELL}>
-                  What never moves
-                </th>
-                <th scope="col" style={PROSE_CELL}>
-                  Who approves, and how long it takes
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {LADDER.map((level) => (
-                <tr key={level.id}>
-                  <th scope="row" style={ROW_HEAD}>
-                    <span className="mono" style={{ color: "var(--fg-subtle)", display: "block" }}>
-                      {level.id}
-                    </span>
-                    <strong>{level.name}</strong>
-                    {level.id === "Level 1" && (
-                      <span className="flag flag--sig" style={{ marginBlockStart: "var(--space-2)" }}>
-                        where we start
-                      </span>
-                    )}
-                  </th>
-                  <td className="body" style={PROSE_CELL}>
-                    {level.moves}
-                  </td>
-                  <td className="body" style={PROSE_CELL}>
-                    {level.never}
-                  </td>
-                  <td className="body" style={PROSE_CELL}>
-                    {level.review}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <Grid cols={2} gap={6}>
-            <Callout label="Why Level 1 is the default">
-              It is the only one that can start in a fortnight rather than a quarter, and it is the
-              harder test: if the link is real it shows up in <strong>your</strong> warehouse,
-              worked out by <strong>your</strong> analyst, against numbers we never see. A finding
-              like that is one we cannot have flattered. Level 3 is only worth the effort once
-              Level 1 or 2 has shown the link is there.
-            </Callout>
-
-            <Callout label="These review times are estimates, not a track record" tone="limit">
-              No partner has completed a Level 2 export yet, so the times above are what the design
-              aims for, not something we have watched happen. And {exportRowsTotal} rows across{" "}
-              {WEEKS} weeks is enough to report a link, not enough to show that one thing caused
-              the other — the report will say exactly that.
-            </Callout>
-          </Grid>
-
-          <Stack gap={4}>
-            <h3 className="display-4" id="never">
-              What we will never ask for, at any level
-            </h3>
-            <p className="body measure">
-              Written for whoever gets sent this page and has no interest in AI benchmarks. These
-              are commitments, not reassurances, and they do not change between Level 1, Level 2
-              and Level 3.
-            </p>
-            <Grid cols={2} gap={4}>
-              {NEVER_ASK.map((item) => (
-                <div className="check" key={item} style={{ borderBlockEnd: "none" }}>
-                  <span className="check__mark mono" aria-hidden="true">
-                    ✕
-                  </span>
-                  <span>{item}</span>
-                </div>
-              ))}
-            </Grid>
-            <p className="body measure">
-              At Level 1 the question never comes up, because nothing of yours is sent at all. If a
-              later conversation asks for something on this list, <strong>the list wins</strong>.
-              Send this page back to us. That is what it is for.
-            </p>
-          </Stack>
-        </Stack>
-      </Band>
-
-      {/* --- FAQ and the actual ask ----------------------------------------------- */}
-      <Band id="faq" pad="tight" gap={6}>
-        <SectionHead
-          title={<>Four questions that decide this</>}
-          deck={
-            <>
-              None of these has a comfortable answer that is also true, so each one here is the
-              true one, written down before the call. Two more sit on About: taking part never
-              changes your public score, and a number is never quietly changed —{" "}
-              <Link className="link" href="/about#independence">
-                the rules that make both true →
-              </Link>
-            </>
-          }
-        />
-
-        <Grid as="cards" cols={2}>
-          {FAQ.map(([question, answer]) => (
-            <div className="card" key={question}>
-              <span className="card__title">{question}</span>
-              <span className="card__body">{answer}</span>
-            </div>
-          ))}
-        </Grid>
-
-        <div className="split" style={{ "--split-a": "1fr", "--split-b": "0.85fr" } as React.CSSProperties}>
-          <Stack gap={5}>
-            <h2 className="display-3">
-              A look at how we measure. <em>Not a purchase order.</em>
-            </h2>
-            <p className="body measure">
-              Ninety minutes with your analytics team on the method itself: the steps, the records,
-              the margins of error, and the things it cannot do. If it does not survive that
-              conversation there is no study, and week zero is a better place to find that out than
-              week eight.
-            </p>
-            <Magnetic>
-              <a
-                className="button button--solid"
-                href="mailto:research@chosen.ai?subject=Founding%20Measurement%20Study%3A%20methodology%20review"
+        {/* §02 — WHAT YOU GET. Six rows; the right column is the reading, not a description. */}
+        <section className={cn(WRAP, "pt-20")}>
+          <h2 className="text-d4 font-medium text-fg">What you get</h2>
+          <dl className="mt-6 divide-y divide-rule-faint border-t border-rule">
+            {deliverables.map(([thing, reading]) => (
+              <div
+                className="grid grid-cols-1 items-baseline gap-1 py-3.5 sm:grid-cols-[1fr_auto] sm:gap-8"
+                key={thing}
               >
-                Ask for a method review <span aria-hidden="true">↗</span>
-              </a>
-            </Magnetic>
-          </Stack>
-
-          <Stack gap={4}>
-            <p className="micro">Read before the call</p>
-            <Link className="link" href="/methodology#limitations">
-              What we cannot do yet ↗
-            </Link>
-            <Link className="link" href="/decisions">
-              The decisions every number traces back to ↗
-            </Link>
-            <Link className="link" href="/dashboard/calibration">
-              The sales-comparison page, empty, exactly as it ships today ↗
-            </Link>
-          </Stack>
-        </div>
-
-        <Stack gap={4}>
-          <p className="body micro" style={{ textTransform: "none", letterSpacing: 0 }}>
-            Every measurement number here is example data, made up to show how this works. Every
-            partner number is a placeholder: nobody has shared any sales data with us, and the
-            sales-comparison page ships empty until a partner connects.
+                <dt className="text-md text-fg">{thing}</dt>
+                <dd className="readout text-rd whitespace-nowrap text-fg-caption">{reading}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="readout mt-3 text-rd-sm text-fg-caption">
+            SMALLEST CHANGE WE CAN CALL: {pts(floor)}–{pts(ceiling)} PTS
           </p>
-        </Stack>
-      </Band>
+        </section>
+
+        {/*
+          §03 — THE LADDER
+
+          The section that gets forwarded to privacy and legal, so it stays a table and keeps the
+          `where we start` mark on L1. Everything a reviewer has to decide is in four columns: the
+          rung, what it is, what physically moves, and who signs.
+        */}
+        <section className={cn(WRAP, "pt-20")} id="ladder">
+          <h2 className="text-d4 font-medium text-fg">Four levels</h2>
+          <div className="scroll-aware-x mt-6 max-lg:overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <caption className="sr-only">
+                What moves out of your systems at each level, and who has to approve it
+              </caption>
+              <thead>
+                <tr className="readout border-b border-rule text-rd-sm text-fg-caption">
+                  <th scope="col" className="py-2 pr-6 font-medium">
+                    LEVEL
+                  </th>
+                  <th scope="col" className="py-2 pr-6 font-medium">
+                    WHAT MOVES
+                  </th>
+                  <th scope="col" className="py-2 font-medium">
+                    WHO APPROVES
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {LADDER.map(([level, name, moves, approval]) => (
+                  <tr className="border-b border-rule-faint align-baseline" key={level}>
+                    <th scope="row" className="py-3.5 pr-6 font-normal">
+                      <span className="readout mr-2 text-rd text-fg-caption">{level}</span>
+                      <span className="text-md text-fg">{name}</span>
+                      {level === "L1" && (
+                        <span className="readout ml-2 text-rd whitespace-nowrap text-accent">
+                          ← WE START HERE
+                        </span>
+                      )}
+                    </th>
+                    <td className="py-3.5 pr-6 text-md text-fg-secondary">{moves}</td>
+                    <td className="py-3.5 text-md text-fg-secondary">{approval}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* §04 — THE SCHEDULE. Every point where we ask for something, and none of it is data. */}
+        <section className={cn(WRAP, "pt-20")}>
+          <h2 className="text-d4 font-medium text-fg">When we ask</h2>
+          <dl className="mt-6 divide-y divide-rule-faint border-t border-rule">
+            {SCHEDULE.map(([weeks, ask]) => (
+              <div
+                className="grid grid-cols-[4rem_1fr] items-baseline gap-4 py-3.5"
+                key={weeks}
+              >
+                <dt className="readout text-rd tabular-nums text-fg-caption">WK {weeks}</dt>
+                <dd className="text-md text-fg">{ask}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/*
+          §05 — THE NEVER-LIST
+
+          Eight cells in the §14.3 hairline box grid, closing exactly on a 2- or 4-column layout.
+          The two paragraphs that used to frame it ("written for whoever gets sent this page…",
+          "if a later conversation asks for something on this list, the list wins") are the kind of
+          reassurance §14 deletes: the list is the commitment, and it is identical at every rung.
+        */}
+        <section className={cn(WRAP, "pt-20")} id="never">
+          <h2 className="text-d4 font-medium text-fg">Never asked for, at any level</h2>
+          <ul className="mt-6 grid grid-cols-1 border-t border-l border-rule-faint sm:grid-cols-2 lg:grid-cols-4">
+            {NEVER_ASK.map((item) => (
+              <li className="border-r border-b border-rule-faint p-5" key={item}>
+                <span className="readout mb-2 block text-rd text-fg-caption" aria-hidden>
+                  ✕
+                </span>
+                <span className="text-md text-fg">{item}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/*
+          §06 — THE ASK
+
+          Ninety minutes on the method, not a purchase order. The placeholder line under it is a
+          limit and §14 keeps it: every partner figure on this route is arithmetic on the pilot
+          corpus, and the calibration page ships empty until a partner connects.
+        */}
+        <section className={cn(WRAP, "pt-20")}>
+          <h2 className="text-d4 font-medium text-fg">A method review</h2>
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <Button asChild variant="invert" size="lg">
+              <a href="mailto:research@chosen.ai?subject=Founding%20Measurement%20Study%3A%20methodology%20review">
+                research@chosen.ai <span aria-hidden>↗</span>
+              </a>
+            </Button>
+            <Link href="/methodology" className="readout text-rd text-fg-caption hover:text-fg">
+              HOW WE MEASURE
+            </Link>
+            <Link
+              href="/dashboard/calibration"
+              className="readout text-rd text-fg-caption hover:text-fg"
+            >
+              THE CALIBRATION PAGE, EMPTY
+            </Link>
+          </div>
+          <p className="mt-6 max-w-[62ch] text-md text-fg-secondary">
+            No partner has shared sales data yet, so every figure here is pilot arithmetic.
+          </p>
+        </section>
+      </div>
     </PageShell>
   );
 }

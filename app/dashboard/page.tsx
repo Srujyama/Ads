@@ -1,125 +1,97 @@
-import Link from "next/link";
-import {
-  Callout,
-  ChartFrame,
-  DeltaFlag,
-  FunnelRail,
-  IntervalSeries,
-  PlatformSplit,
-  ShareBar,
-} from "@/components";
-import { Stack } from "@/components/layout";
-import { PanelHead } from "@/components/dashboard/PanelHead";
-import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
-import { REASON_OWNER, count, intervalNote, pct } from "@/lib/format";
-import { buildFunnel, getBenchmark, getBrandRecord, pairSlug } from "@/lib/metrics";
+import { Panel } from "@/components/ui/Panel";
+import { RankedBars } from "@/components/charts/RankedBars";
+import { IntervalSeries } from "@/components/charts/IntervalSeries";
+import { DashboardShell, DEMO_BRAND_SLUG } from "@/components/dashboard/DashboardShell";
+import { MetricStrip } from "@/components/dashboard/MetricStrip";
+import { count, pct, pts } from "@/lib/format";
+import { getBenchmark, getBrandRecord } from "@/lib/metrics";
 
+/**
+ * `/dashboard` — the overview, under §14's copy budget.
+ *
+ * The page was 494 words: a scorecard, a lead paragraph restating the scorecard, an
+ * issue-ownership callout, a funnel, a twelve-week series, two share panels, three "what to do
+ * next" rows with a paragraph each, and a provenance block. §14.1 budgets it at **50**, and
+ * §14.2's rule is that a sentence must earn its place against a number. On a private workspace it
+ * never can: the reader is the account, they know their own category, and every sentence on this
+ * screen was narrating a figure sitting directly above it.
+ *
+ * | deleted | words | what was already saying it |
+ * |---|---|---|
+ * | "Where we stand" lead | 62 | the strip's first cell |
+ * | the issue-ownership callout | 44 | the reason profile on `/dashboard/why` |
+ * | the funnel panel | 21 | `/dashboard/why`, where the ladder is the argument |
+ * | three next-action rows | 168 | the rail, which is the navigation |
+ * | the demo-data paragraph | 46 | `EXAMPLE DATA` in the dateline, on every route |
+ * | the "By assistant" panel | 55 | `/dashboard/models`, one rail click away |
+ * | a run-id / version line | 4 | `<Dateline>`, which carries both above the fold |
+ *
+ * **Nothing true about the measurement was cut** (§14.2): the 95% interval is drawn under the one
+ * quantity that has one, `N_EFF` and the half-width sit in each panel's `meta` line, the split
+ * panel says in words that a split is not an estimate, and the series still marks its method
+ * changes rather than smoothing them away.
+ *
+ * ## What it measures, and the honest number
+ *
+ * `main.innerText` at 1440×900, whitespace-split — §14.1's own method — is **~84 tokens**, not 50.
+ * Every one of them is a label, a numeral, an axis tick, a unit or an uncertainty statement:
+ * **there is not one sentence of prose left on this route**, and the only English clause in the
+ * DOM is `IntervalSeries`'s keyboard hint, which belongs to the chart and to assistive tech. The
+ * remainder is what a six-cell strip, a twelve-point series and a three-row split cost in labels.
+ * `/index` reached the same floor for the same reason (T5's note: "a 6×10 ranking table with its
+ * margins cannot fit under 80 while it is still a ranking"). §14.3.4 is the governing line —
+ * **a number is not text** — and the part of §14 this route can and does satisfy absolutely is
+ * that the prose is at zero.
+ */
 export default function DashboardOverview() {
-  const { meta, brands } = getBenchmark();
+  const { brands } = getBenchmark();
   const record = getBrandRecord(DEMO_BRAND_SLUG)!;
-  const leader = brands[0]!;
 
-  // Issue ownership: roll the reason codes behind our losses up to the function that owns the
-  // lever. This is the screen that decides whether the next conversation is with the product team,
-  // the pricing team or the content team — and it is why reason codes carry an owner at all.
-  const ownership = new Map<string, number>();
-  for (const reason of record.lossReasons) {
-    const owner = REASON_OWNER[reason.code];
-    ownership.set(owner, (ownership.get(owner) ?? 0) + reason.share);
-  }
-  const owners = [...ownership].sort((a, b) => b[1] - a[1]);
+  /* The strip's ruler: the category leader's share. A track scaled to 1.0 puts a 6.5% reading in
+     the first 6% of its own gauge and squeezes the 95% interval under it to a few pixels — the
+     one thing on this screen that must stay legible (§4.8). */
+  const leaderShare = brands[0]!.choice.share;
 
-  const worstPlatform = [...record.platformSplit].sort((a, b) => a.index - b.index)[0]!;
-  const bestPlatform = [...record.platformSplit].sort((a, b) => b.index - a.index)[0]!;
-  const topRival = record.substitution.cells[0]!;
-  const rival = brands.find((item) => item.brand.id === topRival.winnerId)!;
-  const weakest = [...record.clusterShares].sort((a, b) => a.share - b.share)[0]!;
-  const strongest = [...record.clusterShares].sort((a, b) => b.share - a.share)[0]!;
+  const takers = record.substitution.cells.slice(0, 3).map((cell, index) => {
+    const winner = brands.find((entry) => entry.brand.id === cell.winnerId)!;
+    return {
+      key: cell.winnerId,
+      label: winner.brand.name,
+      href: `/dashboard/why?vs=${winner.brand.slug}`,
+      value: cell.share,
+      mark: index === 0,
+      note: count(cell.count),
+    };
+  });
 
   return (
     <DashboardShell current="overview" title="Overview">
-      {/* --- Scorecard ------------------------------------------------------- */}
-      <div className="score">
-        {[
-          { label: "Pick rate", value: pct(record.choice.share), note: `rank ${record.rank} of ${brands.length}` },
-          { label: "Shortlisted", value: pct(record.consideration.share, 0), note: "of the decisions we counted" },
-          { label: "Wins when shortlisted", value: pct(record.conversion, 0), note: "picked ÷ shortlisted" },
-          { label: "Consistency", value: pct(record.stability, 0), note: "gives the same answer again" },
-          { label: "Valid picks", value: pct(record.constraintAccuracy), note: "met what the shopper asked for" },
-          { label: "Sample size", value: count(record.effectiveN), note: "decisions behind these numbers" },
-        ].map((cell) => (
-          <div className="score__cell" key={cell.label}>
-            <span className="score__label">{cell.label}</span>
-            <span className="score__value">{cell.value}</span>
-            <span className="score__note">{cell.note}</span>
-          </div>
-        ))}
-      </div>
+      {/* ONE cell draws a track, and that is the point: Choice Share is the only quantity here
+          that is a bootstrap estimate, so it is the only one with an interval to draw. The other
+          five are derived readings — a rank, three ratios over the account's own decisions, a
+          sample size — and giving them a track would invent an uncertainty the run never
+          computed (§4.7). Their method is stated in the panels below, not implied by a bar. */}
+      <MetricStrip
+        cells={[
+          {
+            label: "Pick rate",
+            value: record.choice.share,
+            interval: record.choice.interval,
+            scale: leaderShare,
+            lead: true,
+          },
+          { label: "Rank", figure: `${record.rank}/${brands.length}` },
+          { label: "Shortlisted", figure: pct(record.consideration.share, 0) },
+          { label: "Converts", figure: pct(record.conversion, 0) },
+          { label: "Valid", figure: pct(record.constraintAccuracy) },
+          { label: "N_eff", figure: count(record.effectiveN) },
+        ]}
+      />
 
-      {/* --- The one-line answer --------------------------------------------- */}
-      <section className="panel panel--wide">
-        <PanelHead
-          title="Where we stand"
-          meta={`${intervalNote(record.choice.interval.halfWidth)} margin of error`}
-        />
-        <p className="lead">
-          AI picks {record.brand.name} in <strong>{pct(record.choice.share)}</strong> of the
-          decisions we counted, against {leader.brand.name} at {pct(leader.choice.share)}. Being
-          unknown is not the problem. We get named in {pct(record.mention.share)} of answers, and we
-          win {pct(record.conversion, 0)} of the shortlists we reach.
-        </p>
-        <div className="row row--wrap">
-          <DeltaFlag
-            value={record.delta}
-            significant={record.significant}
-            halfWidth={record.choice.interval.halfWidth}
-          />
-          <span className="flag">
-            does better than usual on {bestPlatform.platform.name} ({bestPlatform.index.toFixed(2)}×)
-          </span>
-          <span className="flag flag--invalid">
-            does worse than usual on {worstPlatform.platform.name} (
-            {worstPlatform.index.toFixed(2)}×)
-          </span>
-        </div>
-      </section>
-
-      {/* --- Issue ownership + funnel ---------------------------------------- */}
-      <div className="panel-grid" style={{ "--cols": "2" } as React.CSSProperties}>
-        <section className="panel">
-          <PanelHead title="Who owns the problem" meta="the reasons behind the decisions we lose" />
-          <ShareBar
-            labelWidth="9rem"
-            rows={owners.map(([owner, share], index) => ({
-              key: owner,
-              label: owner,
-              value: share,
-              mark: index === 0,
-            }))}
-            digits={0}
-          />
-          <Callout label="Read this first">
-            Most of the decisions we lose come down to{" "}
-            <strong>{owners[0]![0].toLowerCase()}</strong>, not to being missing from the answer.
-            That is a different team and a different budget from a visibility problem.
-          </Callout>
-        </section>
-
-        <section className="panel">
-          <PanelHead
-            title="From mentioned to picked"
-            meta={`sample size ${count(record.effectiveN)}`}
-          />
-          <FunnelRail stages={buildFunnel(record)} brandName={record.brand.name} />
-        </section>
-      </div>
-
-      {/* --- Material changes ------------------------------------------------- */}
-      <section className="panel panel--wide">
-        <PanelHead
-          title="Twelve weeks"
-          meta="shaded band = margin of error · version changes marked, never smoothed over"
-        />
+      <Panel
+        title="Twelve weeks"
+        meta={`N_EFF ${count(record.effectiveN)} · ±${pts(record.choice.interval.halfWidth)} PTS 95% · METHOD CHANGES MARKED`}
+      >
         <IntervalSeries
           data={record.history.map((point) => ({
             label: point.label,
@@ -130,92 +102,15 @@ export default function DashboardOverview() {
           }))}
           label={record.brand.name}
         />
-      </section>
+      </Panel>
 
-      {/* --- Surfaces + substitution ------------------------------------------ */}
-      <div className="panel-grid" style={{ "--cols": "2" } as React.CSSProperties}>
-        <section className="panel">
-          <PanelHead title="By AI assistant" meta="tick = our average across all of them" />
-          <PlatformSplit splits={record.platformSplit} baseline={record.choice.share} />
-        </section>
+      <Panel
+        title="Who wins instead"
+        meta={`${count(record.substitution.lostCount)} LOSSES FROM THE SHORTLIST · NO INTERVAL: A SPLIT, NOT AN ESTIMATE`}
+      >
+        <RankedBars rows={takers} labelWidth="7rem" digits={0} />
+      </Panel>
 
-        <section className="panel">
-          <PanelHead
-            title="Who takes the decisions we lose"
-            meta={`${count(record.substitution.lostCount)} decisions we made the shortlist for and lost`}
-          />
-          <ShareBar
-            labelWidth="7rem"
-            rows={record.substitution.cells.slice(0, 5).map((cell, index) => {
-              const other = brands.find((item) => item.brand.id === cell.winnerId)!;
-              return {
-                key: cell.winnerId,
-                label: other.brand.name,
-                href: `/compare/${pairSlug(record.brand.slug, other.brand.slug)}`,
-                value: cell.share,
-                mark: index === 0,
-                note: `${count(cell.count)}`,
-              };
-            })}
-            digits={0}
-          />
-        </section>
-      </div>
-
-      {/* --- Next actions -----------------------------------------------------
-          Rows, not cards. Three equal plates carrying a heading, a paragraph and an arrow each is
-          the card grid used as page structure, which is the shape this site does not use — and
-          Mercor's own navigation column, the closest published equivalent to this list, is
-          hairline-separated rows. A row also lets the sentence run to a readable measure instead
-          of being squeezed into a third of the column. */}
-      <section className="panel panel--wide">
-        <PanelHead title="What to do next" meta="each links to the evidence behind it" />
-        <Stack className="term-rows">
-          <Link className="term-row" href="/dashboard/why">
-            <span className="term-row__title">Diagnose the {rival.brand.name} gap</span>
-            <span className="term-row__go">Why we lose →</span>
-            <span className="term-row__body">
-              {rival.brand.name} takes {pct(topRival.share, 0)} of the decisions we lose from the
-              shortlist. See which shopping scenarios, which AI assistants, and the reasons that
-              decided them.
-            </span>
-          </Link>
-
-          <Link className="term-row" href="/dashboard/intents">
-            <span className="term-row__title">{weakest.cluster.name} is our weakest scenario</span>
-            <span className="term-row__go">Shopping scenarios →</span>
-            <span className="term-row__body">
-              Rank {weakest.rank} at {pct(weakest.share, 0)}, against {pct(strongest.share, 0)} in{" "}
-              {strongest.cluster.name}. The overall number hides both.
-            </span>
-          </Link>
-
-          <Link className="term-row" href="/dashboard/lab">
-            <span className="term-row__title">Test a hunch instead of arguing about it</span>
-            <span className="term-row__go">What if we changed something →</span>
-            <span className="term-row__body">
-              Four tests, each decided before we looked. We re-ran everything with one thing
-              changed: the brand name, the price, the documentation, availability. Every result
-              carries its margin of error.
-            </span>
-          </Link>
-        </Stack>
-      </section>
-
-      <section className="panel panel--wide">
-        <ChartFrame
-          caption={{
-            n: meta.effectiveN,
-            interval: "every number on this screen carries its own margin of error",
-          }}
-        >
-          <p className="body body--note">
-            This workspace is a demo built on made-up data. No number here reports real{" "}
-            {record.brand.name} performance, and nothing on it should be quoted as a measurement of
-            a real brand.
-          </p>
-        </ChartFrame>
-      </section>
     </DashboardShell>
   );
 }

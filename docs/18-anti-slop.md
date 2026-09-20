@@ -48,3 +48,46 @@ still invisible after a full scroll, horizontal overflow, and console/hydration 
 This exists because `tsc`, `eslint` and `next build` all passed green while the running site was
 throwing on every request. **A build that compiles and a page that works are different claims.**
 Only the browser can check the second one.
+
+## The four tools, and what each one catches that the others cannot
+
+`audit.mjs` is the first of four now, and each exists because the previous ones were blind to
+something real. All four take `--mobile`; `audit.mjs` also takes `--width <n>`, because running
+only at 1440 and 390 left a laptop-sized hole that a real layout bug lived in.
+
+- **`ux.mjs`** — nav, links, focus, keyboard, menus, URL state, tap targets. It found the mega-menu
+  closing before the pointer reached it, a combobox that declared the full ARIA contract and
+  implemented none of it, and 42 controls under the 24px minimum on a phone.
+- **`semantics.mjs`** — what the page *means*: breadcrumbs, table roles, figures, duplicate
+  announcements, "where am I", hand-written counts against the data, no-JS rendering, and two
+  sections about words. `--only words` holds `docs/15-plain-language.md`; `--only mono` holds the
+  ban below.
+- **`contrast.mjs`** — composites the real paint stack off the running DOM, including hover states.
+  It found five failures on its first run, two of which were recorded in a comment as passing
+  because the arithmetic had been done against `#000` when the ink was `#08090a`.
+- **`depth.mjs`** — measures "flat": an object painting the same colour as the ground behind it,
+  with no rim and no shadow. 66 of them, including every published chart. It also flags any
+  `filter: blur()` and any opaque surface smothering a gradient.
+
+The last two matter for a reason worth stating: **`tsc`, `eslint` and `next build` cannot see a
+design.** Neither can a bounding box. A screenshot read by eye is still the final judge, and every
+one of these tools exists to tell you *where to look*.
+
+## Monospace as costume — where it had drifted, and what holds it now
+
+The ban is in the table above. The decision that brought JetBrains Mono in scoped it to
+**provenance, IDs, prompts and terminal surfaces** — machine artefacts quoted verbatim, where a
+fixed pitch says "this is the literal thing" and the figures line up. It had drifted into prose,
+which is the opposite: the typeface asserting rigour in place of the page demonstrating it.
+
+Found by measuring, not reading: a shopping scenario's description set as 11px monospace under a
+20px sans heading, in a table with 164 other sub-lines that are genuinely figures; a figure caption
+reading "margin of error shown on the pick rate"; a stat's supporting sentence running 573px under
+the number it explains; six field definitions; four filter hints.
+
+`semantics.mjs --only mono` holds it. **A sentence is six or more digit-free words** after
+punctuation is stripped, and a line carrying an ID is provenance whatever its word count. That
+threshold was tuned against the real inventory rather than guessed — at four words it flagged
+`Brooks · ± 2.7 points · 7,766 decisions counted` and `67.3% of the times they met`, both of which
+are measurements that *have* to be monospace. A check that cries wolf is a check people learn to
+ignore, and this project has shipped three of those already.

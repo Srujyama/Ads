@@ -61,3 +61,34 @@ methodology, with its definition beside it.
 The **methodology** page, the **developers** page, and the **API** field names. Those have an
 audience that wants the precise term, and the API is a contract where renaming a field is a breaking
 change. Everything a shopper-facing or marketing-facing reader touches uses the plain word.
+
+## This is now enforced, because it had already drifted
+
+`tools/semantics.mjs --only words` checks the rendered text of every route against the table above
+and fails on a banned term. It exists because the rule was holding in the components and had come
+apart in the prose, where nothing was looking:
+
+- The four research pieces were written in the methodology's vocabulary throughout — **"surface"
+  for an assistant twelve times**, plus "invalid recommendation", "hedging", "buyer situation",
+  "cell", "consideration set", "preregistered", "operationalisation".
+- `/reports/[period]` carried "the surface declined to commit", "Provider failure rate",
+  "counterfactual", "intra-cluster correlation".
+- All five platform temperaments — the copy on `/platforms` and every assistant page — described
+  "the most constraint-respecting surface" and "the highest invalid-recommendation rate".
+- The funnel's own bars said **Mentioned / Considered / Chosen** inside a figure titled
+  "named, shortlisted, picked". One ladder, two vocabularies, in one figure.
+
+Two exemptions are arguments rather than conveniences, and both are in the tool:
+
+- **`/methodology` is exempt entirely.** It is the page that introduces the terms, and it ends by
+  telling the reader to cite them.
+- **`/developers` is exempt per term, not wholesale** — `effective_n`, `surface` and `platforms`
+  are real field names in `lib/api.ts`, and documenting renamed fields would document an API that
+  does not exist. The prose around them is still checked, and that is where three of the findings
+  were.
+
+One entry cannot be matched as a bare word. **This site measures running shoes, so a surface is
+also a road, a trail, a track or a treadmill** — "a budget, width, surface or availability
+requirement" is correct English, and `Surfaces road, treadmill` is a spec field. Matched bare, three
+of the first five routes it flagged were the terrain sense. It matches the assistant sense only: an
+article in front of it, or a verb of deciding behind it.

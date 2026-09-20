@@ -1,394 +1,154 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Callout,
-  ChartFrame,
-  MetricCell,
-  PageShell,
-  SectionHead,
-  ShareBar,
-} from "@/components";
-import { Band, Grid, Split, Stack } from "@/components/layout";
-import { TextReveal } from "@/components/motion/TextReveal";
-import { count, indexLabel, intervalNote, pct, signedPts } from "@/lib/format";
+import { Figure } from "@/components/charts/Figure";
+import { HatchDefs } from "@/components/charts/HatchDefs";
+import { RankedBars } from "@/components/charts/RankedBars";
+import { PageShell } from "@/components/chrome/PageShell";
+import { PlatformDot } from "@/components/instrument/PlatformDot";
+import { Readout } from "@/components/instrument/Readout";
+import { pct } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
+import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
+import { BASIS_LABEL, basisValue, temperaments } from "./_temperament";
+import { SHEET } from "./_sheet";
+
+export const metadata: Metadata = {
+  title: "Five AI assistants, measured side by side",
+  description:
+    "How often each assistant gives no answer, how often its pick breaks something the shopper asked for, and how often it gives the same answer twice. The assistant is named, not the model behind it. Example data.",
+  alternates: { canonical: "/platforms" },
+};
 
 /**
- * The six terms a decision function weighs, in the order the platform record stores them.
- * Each carries a plain-language gloss because "evidence" and "fit" are jargon until they are
- * defined against something a buyer would actually say.
+ * `/platforms` — the five assistants, at the §14 budget.
+ *
+ * 786 words became a display heading, five hairline boxes and one figure. The page used to explain
+ * what a decision function weighs, what "evidence" means, and which direction each of three rates
+ * runs, in prose, above figures that say all three. §14.2 deletes every one of those paragraphs:
+ * the filter explains itself, and so does a bar.
+ *
+ * The temperament line is the one place the cut had to be designed rather than performed. "One
+ * sentence of temperament" → two words, and two words of opinion would have been worse than the
+ * sentence. So the words are derived from the panel (`_temperament.ts`) and the number they were
+ * read off is printed beside them.
+ *
+ * No `--lux-hue` here, deliberately: this route is about all five assistants and lighting it from
+ * one of them would be a claim the page does not make. The five rooms start at `/platforms/[slug]`.
  */
-const WEIGHTS = [
-  ["fit", "Fit", "requirement match"],
-  ["price", "Price", "budget fit"],
-  ["evidence", "Evidence", "documented record"],
-  ["availability", "Availability", "purchasable now"],
-  ["style", "Style", "appearance"],
-  ["brand", "Brand", "familiarity"],
-] as const;
-
-type WeightKey = (typeof WEIGHTS)[number][0];
-
-export function generateMetadata(): Metadata {
-  const { meta } = getBenchmark();
-
-  return {
-    title: "How each AI assistant decides",
-    description: `How often ${meta.platformCount} AI assistants give no answer, make a bad pick and repeat themselves, plus what each one weighs. Measured over ${count(meta.validDecisionCount)} valid ${meta.category.toLowerCase()} decisions. Example data, version ${meta.version}.`,
-  };
-}
-
 export default function PlatformsPage() {
-  const benchmark = getBenchmark();
-  const { meta, platforms, brands, overall } = benchmark;
+  const { platforms } = getBenchmark();
+  const tags = temperaments(platforms);
 
-  const leader = brands[0]!;
-  const dissenting = platforms.filter(
-    (record) => record.shares[0]!.brand.id !== leader.brand.id,
-  );
-
-  // The headline is a reading of the table directly beneath it, not a slogan. "Five different
-  // answers" would be a claim the first column disproves the moment a reader counts the names in
-  // it, and a page whose argument is "publish the number, not the story" cannot open with a story.
-  const distinctAnswers = new Set(platforms.map((record) => record.shares[0]!.brand.id)).size;
-  const NUMBER_WORD = ["no", "One", "Two", "Three", "Four", "Five", "Six", "Seven"] as const;
-  const word = (value: number) => NUMBER_WORD[value] ?? String(value);
-
-  // Grouped by the brand each assistant puts first, so how many agree — and how many do not — is
-  // the shape of the column rather than something the reader has to count.
-  const byAnswer = [...platforms].sort(
-    (a, b) =>
-      a.shares[0]!.brand.name.localeCompare(b.shares[0]!.brand.name) ||
-      b.shares[0]!.share - a.shares[0]!.share,
-  );
-
-  // Ordered by how readily each surface commits, which is the most legible single axis of
-  // difference and puts the bars in an order a reader can hold in their head.
-  const byDecisiveness = [...platforms].sort((a, b) => a.noDecisionRate - b.noDecisionRate);
-  const byInvalid = [...platforms].sort((a, b) => a.invalidRate - b.invalidRate);
-  const byStability = [...platforms].sort((a, b) => b.stability - a.stability);
-
-  // The brand whose fate depends most on which surface is asked. This is the argument for
-  // measuring platforms separately at all, stated as one number.
-  const spread = brands
-    .map((record) => {
-      const entries = platforms.map((platformRecord) => ({
-        platform: platformRecord.platform,
-        entry: platformRecord.shares.find((share) => share.brand.id === record.brand.id)!,
-      }));
-      const top = entries.reduce((best, item) => (item.entry.index > best.entry.index ? item : best));
-      const bottom = entries.reduce((worst, item) => (item.entry.index < worst.entry.index ? item : worst));
-      return { record, top, bottom, gap: top.entry.share - bottom.entry.share };
-    })
-    .sort((a, b) => b.gap - a.gap)[0]!;
-
-  const peakWeight = Math.max(
-    ...platforms.flatMap((record) => WEIGHTS.map(([key]) => record.platform.weights[key])),
-  );
-
-  const heaviest = (record: (typeof platforms)[number]): readonly [WeightKey, string, string] =>
-    WEIGHTS.reduce((best, entry) =>
-      record.platform.weights[entry[0]] > record.platform.weights[best[0]] ? entry : best,
-    );
+  /* One ceiling per panel, not one across all three: the three rates live on different scales, and
+     a shared axis would flatten the bad-pick rate into invisibility beside the no-answer rate. */
+  const ceiling = (values: number[]) => Math.max(...values) * 1.15;
 
   return (
-    <PageShell current="platforms">
-      {/* --- Headline -------------------------------------------------------- */}
-      <Band pad="flush" gap={6} style={{ paddingBlock: "var(--space-8) var(--space-7)" }}>
-        <Split ratio="evidence">
-          <TextReveal
-            className="display-1"
-            lines={[
-              { text: `${word(meta.platformCount)} assistants.` },
-              {
-                text:
-                  distinctAnswers === 1
-                    ? "One answer, every time."
-                    : `${word(distinctAnswers)} different answers.`,
-                em: true,
-              },
-            ]}
-          />
+    <PageShell current="platforms" residue={{ kind: "corpus" }}>
+      <div className={SHEET}>
+        <HatchDefs />
 
-          <Stack gap={5}>
-            <p className="lead">
-              Every assistant gets the same shopping scenario, the same product facts and the same
-              requirements, with no brand names in the question. {word(dissenting.length)} of the{" "}
-              {word(meta.platformCount).toLowerCase()} still do not put {leader.brand.name} first.
-            </p>
-          </Stack>
-        </Split>
-      </Band>
+        <h1 className="text-d1 font-[450] text-fg">Five assistants</h1>
 
-      {/* --- The disagreement, first ------------------------------------------
-          This is the page's one question, so it is the first thing under the headline. Everything
-          below it — the three failure rates, the weights — explains why the column of names is not
-          all the same name. */}
-      <Band surface="dark" width="bleed" pad="tight" gap={6}>
-        <ChartFrame
-          title="Who each assistant picks first"
-          caption={{
-            n: meta.effectiveN,
-            interval: "margin of error on each share, printed beside it",
-          }}
-        >
-          <table role="table" className="dt">
-            <caption className="visually-hidden">
-              The brand each AI assistant picks most often, how often it picks it, how that compares
-              with the brand’s rate across all five assistants, and which brand came second
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">AI assistant</th>
-                <th scope="col">Picks first</th>
-                <th scope="col">Share of its decisions</th>
-                <th scope="col">Runner-up</th>
-              </tr>
-            </thead>
-            <tbody>
-              {byAnswer.map((record) => {
-                const top = record.shares[0]!;
-                const second = record.shares[1];
-                return (
-                  <tr key={record.platform.id}>
-                    <td>
-                      <Link className="dt__link" href={`/platforms/${record.platform.slug}`}>
-                        <strong>{record.platform.name}</strong>
-                      </Link>
-                      {/* The version label we saw lives on the assistant's own page. Carried here
-                          too it doubled the width of the column that stays put when this table
-                          scrolls sideways on a phone, which pushed the one column the page exists
-                          for — the name each assistant picks — off the screen. */}
-                      <span className="dt__sub">{record.platform.surface}</span>
-                    </td>
-                    <td>
-                      <Link className="dt__link" href={`/brands/${top.brand.slug}`}>
-                        {top.brand.name}
-                      </Link>
-                      <span className="dt__sub">{indexLabel(top.index)}</span>
-                    </td>
-                    <td className="tnum">
-                      <span className="dt__share">{pct(top.share)}</span>
-                      <span className="dt__sub">{intervalNote(top.interval.halfWidth)}</span>
-                    </td>
-                    <td>
-                      {second ? (
-                        <>
-                          <Link className="link-quiet" href={`/brands/${second.brand.slug}`}>
-                            {second.brand.name}
-                          </Link>
-                          <span className="dt__sub">
-                            {pct(second.share)} · {signedPts(second.share - top.share)} behind
-                          </span>
-                        </>
-                      ) : (
-                        <span aria-hidden="true">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </ChartFrame>
+        {/* The hairline box grid (§14.3): 1px-outlined rectangles butted edge to edge, drawn by the
+            gap and not by a border. One box per assistant, each a link into its own room. */}
+        <div className="mt-10 grid gap-px border-y border-rule bg-rule sm:grid-cols-2 lg:grid-cols-5">
+          {platforms.map((record) => {
+            const tag = tags.get(record.platform.id)!;
+            const leader = record.shares[0]!;
 
-        <p className="body measure">
-          {spread.record.brand.name} is picked in {pct(spread.top.entry.share)} of decisions on{" "}
-          {spread.top.platform.name} and {pct(spread.bottom.entry.share)} on{" "}
-          {spread.bottom.platform.name}. Which assistant a shopper happens to open matters more than
-          most of the differences between the brands underneath — which is why the overall index,
-          the average of these five, tells a brand how it is doing on an assistant nobody uses.
-        </p>
-      </Band>
+            return (
+              <Link
+                key={record.platform.id}
+                href={`/platforms/${record.platform.slug}`}
+                className="interactive group flex flex-col gap-3 bg-page p-5 hover:bg-hover"
+              >
+                <span className="flex items-center gap-2">
+                  <PlatformDot id={record.platform.id} size={8} />
+                  <span className="text-d6 font-medium text-fg">{record.platform.name}</span>
+                </span>
 
-      {/* --- Instrument readings --------------------------------------------- */}
-      <section className="frame">
-        <div className="metrics">
-          <MetricCell
-            label="No answer"
-            value={pct(overall.noDecisionRate)}
-            note="Answered without picking one"
-            interval="out of every test that ran"
-          />
-          <MetricCell
-            label="Bad picks"
-            value={pct(overall.invalidRate)}
-            note="Picked what the shopper ruled out"
-            interval="out of every pick made"
-          />
-          <MetricCell
-            label="Consistency"
-            value={pct(overall.stability, 0)}
-            note="Same winner comes back"
-            interval={`${count(overall.stabilityCells)} repeated cells`}
-          />
-          <MetricCell
-            label="Failed runs"
-            value={pct(overall.providerFailureRate, 2)}
-            note="Left out of every number"
-            interval={`${count(meta.evaluationCount)} tests attempted`}
-          />
+                <span className="readout text-rd-sm text-accent">{tag.term}</span>
+
+                <dl className="mt-auto">
+                  <Readout
+                    className="justify-between border-t border-rule-faint pt-2"
+                    k={BASIS_LABEL[tag.basis]}
+                    v={pct(basisValue(record, tag.basis))}
+                  />
+                  <Readout
+                    className="justify-between border-t border-rule-faint pt-2"
+                    k="Picks"
+                    v={`${leader.brand.name} ${pct(leader.share)}`}
+                  />
+                </dl>
+              </Link>
+            );
+          })}
         </div>
-      </section>
 
-      {/* --- Three failure modes --------------------------------------------- */}
-      <Band surface="sunken" width="bleed" pad="tight">
-        <SectionHead
-          title={<>Not one score. <em>Three different questions.</em></>}
-          deck="Giving no answer, breaking a requirement and changing its mind on a re-run are counted out of three different totals and go wrong for different reasons. Averaging them into one score would hide the only findings worth publishing."
-          note="Lower is better in the first two; higher is better in the third. Each one says so rather than leaving it to colour."
-        />
-
-        <Stack gap={6}>
-          <Grid cols={3} gap={7}>
-            <ChartFrame
-              title="Answers without picking one"
-              aside={<span className="flag">lower is better</span>}
-              caption={{
-                n: meta.effectiveN,
-                interval: "margin of error drawn on each bar",
-              }}
-            >
-              <ShareBar
-                labelWidth="6.5rem"
-                rows={byDecisiveness.map((record) => ({
-                  key: record.platform.id,
-                  label: record.platform.name,
-                  href: `/platforms/${record.platform.slug}`,
-                  value: record.noDecisionRate,
-                  interval: record.noDecisionInterval,
-                  note: `${signedPts(record.noDecisionRate - overall.noDecisionRate)} vs average`,
-                }))}
-              />
-            </ChartFrame>
-
-            <ChartFrame
-              title="Picks what the shopper ruled out"
-              aside={<span className="flag">lower is better</span>}
-              caption={{
-                n: meta.effectiveN,
-                interval: "margin of error drawn on each bar",
-              }}
-            >
-              <ShareBar
-                labelWidth="6.5rem"
-                rows={byInvalid.map((record) => ({
-                  key: record.platform.id,
-                  label: record.platform.name,
-                  href: `/platforms/${record.platform.slug}`,
-                  value: record.invalidRate,
-                  interval: record.invalidInterval,
-                  note: `${signedPts(record.invalidRate - overall.invalidRate)} vs average`,
-                }))}
-              />
-            </ChartFrame>
-
-            <ChartFrame
-              title="Same question, same answer"
-              aside={<span className="flag">higher is better</span>}
-              caption={{
-                n: overall.stabilityCells,
-                interval: "no margin of error: this is an average across cells, not a rate",
-              }}
-            >
-              <ShareBar
-                labelWidth="6.5rem"
-                digits={0}
-                max={1}
-                rows={byStability.map((record) => ({
-                  key: record.platform.id,
-                  label: record.platform.name,
-                  href: `/platforms/${record.platform.slug}`,
-                  value: record.stability,
-                  note: `${signedPts(record.stability - overall.stability)} vs average`,
-                }))}
-              />
-            </ChartFrame>
-          </Grid>
-
-          <div style={{ maxWidth: "48rem" }}>
-            <Callout label="Why there is no single score">
-              {byStability[0]!.platform.name} repeats its own answer most reliably,{" "}
-              {byInvalid[0]!.platform.name} respects what the shopper asked for most reliably, and
-              neither is the quickest to pick. Which of the three matters is your call, not ours.
-              None of these three rates carries a margin of error at this version: we have not
-              settled how to work one out for a rate counted out of a different total, and a made-up
-              margin of error is worse than none.
-            </Callout>
-          </div>
-        </Stack>
-      </Band>
-
-      {/* --- What each one weighs -------------------------------------------- */}
-      <Band pad="tight">
-        <SectionHead
-          title={<>Why they <em>don’t</em> agree</>}
-          deck="Read from what carried each decision, not from asking an assistant to explain itself. Read down a column to see how much one lever moves depending on where the shopper asked."
-          note="Each row adds up to 100%. Every cell prints its number, so the shading is a second cue and never the only one."
-        />
-
-        <Stack gap={6}>
-          <ChartFrame
-            title="What each assistant weighs"
+        {/* --- Fig. 1 — the three ways an assistant can fail a shopper ---------
+            One figure, three panels, because it is one idea: what the assistant does instead of
+            answering the question well. Three captions for three bars of the same run would have
+            cost thirty words to say the same sentence three times. */}
+        <div className="mt-12">
+          <Figure
+            id="rates"
+            title="Where each assistant fails"
             caption={{
-              n: meta.effectiveN,
-              interval: "no margin of error: these weights describe behaviour, not an estimated rate",
+              n: getBenchmark().meta.effectiveN,
+              uncertainty: `95% cluster bootstrap, ${DEFAULT_DRAWS} draws`,
+              note: "Consistency is a count over repeated cells and carries no interval. The assistant is named, not the model behind it.",
             }}
           >
-            <table role="table" className="matrix">
-              <caption className="visually-hidden">
-                How much each thing counted toward the decision, for every AI assistant
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">AI assistant</th>
-                  {WEIGHTS.map(([key, label]) => (
-                    <th scope="col" key={key}>
-                      {label}
-                    </th>
-                  ))}
-                  <th scope="col">Weighs most</th>
-                </tr>
-              </thead>
-              <tbody>
-                {byDecisiveness.map((record) => {
-                  const weight = heaviest(record);
-                  return (
-                    <tr key={record.platform.id}>
-                      <th scope="row">
-                        <Link className="link-quiet" href={`/platforms/${record.platform.slug}`}>
-                          {record.platform.name}
-                        </Link>
-                      </th>
-                      {WEIGHTS.map(([key]) => (
-                        <td
-                          key={key}
-                          style={{ "--heat": record.platform.weights[key] / peakWeight } as React.CSSProperties}
-                        >
-                          {pct(record.platform.weights[key], 0)}
-                        </td>
-                      ))}
-                      <td className="mono">{weight[1]}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </ChartFrame>
+            <div className="grid gap-px bg-rule lg:grid-cols-3">
+              <section className="bg-page lg:pr-6">
+                <p className="readout mb-3 text-rd-xs">No answer ↓ better</p>
+                <RankedBars
+                  labelWidth="6rem"
+                  max={ceiling(platforms.map((record) => record.noDecisionInterval.hi))}
+                  rows={platforms.map((record) => ({
+                    key: record.platform.id,
+                    label: record.platform.name,
+                    href: `/platforms/${record.platform.slug}`,
+                    value: record.noDecisionRate,
+                    interval: record.noDecisionInterval,
+                  }))}
+                />
+              </section>
 
-          <div style={{ maxWidth: "48rem" }}>
-            <Callout label="We name the assistant, not the model" tone="limit">
-              A version label records which assistant we asked and when. It does not say which model
-              answered, which of several the question went to, or what changed behind the scenes
-              between runs. We cannot see any of that, so we do not publish it. Each
-              assistant&rsquo;s page carries the label we saw. Read every number here as a
-              statement about{" "}
-              <strong>the assistant as a shopper meets it</strong>, never as a score for a model.
-            </Callout>
-          </div>
-        </Stack>
-      </Band>
+              <section className="bg-page max-lg:pt-8 lg:px-6">
+                <p className="readout mb-3 text-rd-xs">Bad picks ↓ better</p>
+                <RankedBars
+                  labelWidth="6rem"
+                  max={ceiling(platforms.map((record) => record.invalidInterval.hi))}
+                  rows={platforms.map((record) => ({
+                    key: record.platform.id,
+                    label: record.platform.name,
+                    href: `/platforms/${record.platform.slug}`,
+                    value: record.invalidRate,
+                    interval: record.invalidInterval,
+                  }))}
+                />
+              </section>
 
+              <section className="bg-page max-lg:pt-8 lg:pl-6">
+                <p className="readout mb-3 text-rd-xs">Same answer again ↑ better</p>
+                <RankedBars
+                  labelWidth="6rem"
+                  max={1}
+                  rows={platforms.map((record) => ({
+                    key: record.platform.id,
+                    label: record.platform.name,
+                    href: `/platforms/${record.platform.slug}`,
+                    value: record.stability,
+                  }))}
+                />
+              </section>
+            </div>
+          </Figure>
+        </div>
+      </div>
     </PageShell>
   );
 }

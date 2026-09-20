@@ -1,6 +1,7 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
+import clsx from "clsx";
+import { useReducedMotion } from "@/components/motion/reduced-motion";
 import { useEffect, useRef } from "react";
 
 export type FieldColumn = {
@@ -10,6 +11,18 @@ export type FieldColumn = {
   count: number;
   /** CSS colour, resolved on the server so the canvas never reads the stylesheet. */
   color: string;
+  /**
+   * The column, split by who made each decision.
+   *
+   * A dot is one decision, and every decision was made by one assistant — so the column already
+   * had a second dimension in it and was drawing all 2,323 of Brooks's wins in a single grey. The
+   * site has five assistant colours and was spending them on five 0.5em dots in a chip. Here they
+   * do real work: the height of a column is how often a brand is picked, and the bands inside it
+   * are which assistants picked it, which is the argument `/platforms` spends a whole page making.
+   *
+   * Counts sum to `count`, in the order they are drawn from the floor up.
+   */
+  segments?: Array<{ id: string; label: string; color: string; count: number }>;
   mark?: boolean;
 };
 
@@ -43,6 +56,17 @@ export type FieldColumn = {
  * figure composes itself identically at 390px and at 1920px instead of being tuned for one width.
  * The solved gutter is published back to CSS as `--field-gap`, which is what puts each brand's name
  * dead under its own column.
+ *
+ * ### Why the ink accumulates (§7.7)
+ *
+ * The geometry above was never the complaint. Flat dots were: every point painted at one opacity
+ * with `source-over`, so the two-hundredth dot in a cell looked exactly like the second, and 7,766
+ * marks came out as grey static that happened to be column-shaped. Density was in the drawing and
+ * nowhere in the light. The points are composited additively now — a dense cell sums the light of
+ * everything stacked in it and genuinely glows, which is the one property that separates a
+ * measurement from a texture. Each point carries a halo at 1.6× its radius so that summing has
+ * something to sum: bare discs at a solved pitch barely touch, and light that never overlaps never
+ * accumulates.
  */
 
 const TAU = Math.PI * 2;
@@ -52,6 +76,111 @@ const SETTLE_MS = 2400;
 const HOLD_MS = 820;
 /** The share of the timeline spent staggering, so columns stack from the floor up. */
 const STAGGER = 0.42;
+
+/**
+ * Resting opacity, and the whole of §7.7's colour contract.
+ *
+ * `--graphic` at 55% for every brand, the leader at `--accent` 70%. Under additive compositing
+ * these are not the opacities you see — they are the opacity of ONE decision, and what you see is
+ * however many of them landed on that pixel. That is the point: the number is per-mark, the
+ * brightness is per-crowd.
+ */
+const ALPHA_BRAND = 0.55;
+const ALPHA_LEADER = 0.7;
+/** Split between the core disc and its halo. The halo is wider, so it is also fainter. */
+const CORE_SHARE = 0.66;
+const GLOW_SHARE = 0.26;
+const GLOW_SCALE = 1.6;
+
+/**
+ * How much of the assistant's hue survives inside a band.
+ *
+ * All five platform hues at full chroma turn the field into confetti and the ranking — the thing
+ * the figure exists to state — comes second to a colour key. At roughly a third of the way from
+ * the column's own ink to the platform hue the striations are legible as striations and the column
+ * still reads as one object. This only works against the re-spaced hues in §2.2; at the old
+ * 16°/ΔL 0.05 spacing a third of the chroma is a third of nothing.
+ */
+const PLATFORM_CHROMA = 0.35;
+
+type Ink = [number, number, number];
+
+/** Fallbacks, used only if a token is missing or the browser rejects its colour syntax. */
+const INK_GRAPHIC: Ink = [134, 134, 139];
+const INK_ACCENT: Ink = [41, 151, 255];
+const INK_PAGE: Ink = [0, 0, 0];
+
+/**
+ * Read CSS colours as numbers.
+ *
+ * A canvas cannot resolve `var(--graphic)`, and `getComputedStyle` hands back whatever the token was
+ * authored in — these are authored in `oklch()`, which is a string this component has to be able to
+ * mix, not just hand to `fillStyle`. So the browser does the parsing: paint the value into a single
+ * pixel and read that pixel back. Anything the platform can render, this can read, including the
+ * colour spaces that did not exist when the last hero was written — and a value the platform
+ * rejects leaves the sentinel in place, which is how we detect it and fall back to the colour the
+ * server sent down as a prop.
+ */
+function makeInkReader(): (value: string, fallback: Ink) => Ink {
+  const SENTINEL = "#04070b";
+  let probe: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null = null;
+
+  if (typeof OffscreenCanvas !== "undefined") {
+    probe = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+  }
+  if (!probe) {
+    const element = document.createElement("canvas");
+    element.width = 1;
+    element.height = 1;
+    probe = element.getContext("2d", { willReadFrequently: true });
+  }
+
+  return (value, fallback) => {
+    const text = value.trim();
+    if (!probe || text === "") return fallback;
+    probe.fillStyle = SENTINEL;
+    try {
+      probe.fillStyle = text;
+    } catch {
+      return fallback;
+    }
+    if (probe.fillStyle === SENTINEL && text.toLowerCase() !== SENTINEL) return fallback;
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillRect(0, 0, 1, 1);
+    const pixel = probe.getImageData(0, 0, 1, 1).data;
+    if (pixel[3] === 0) return fallback;
+    return [pixel[0]!, pixel[1]!, pixel[2]!];
+  };
+}
+
+function mixInk(from: Ink, to: Ink, amount: number): Ink {
+  return [
+    Math.round(from[0] + (to[0] - from[0]) * amount),
+    Math.round(from[1] + (to[1] - from[1]) * amount),
+    Math.round(from[2] + (to[2] - from[2]) * amount),
+  ];
+}
+
+function rgb(ink: Ink): string {
+  return `rgb(${ink[0]} ${ink[1]} ${ink[2]})`;
+}
+
+/** Relative luminance, only ever used to answer one question: is the ground dark or light? */
+function luminance(ink: Ink): number {
+  const channel = (value: number) => {
+    const c = value / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(ink[0]) + 0.7152 * channel(ink[1]) + 0.0722 * channel(ink[2]);
+}
+
+type Band = { id: string; count: number };
+
+function bandsOf(column: FieldColumn): Band[] {
+  return column.segments?.length
+    ? column.segments.map((segment) => ({ id: segment.id, count: segment.count }))
+    : [{ id: column.id, count: column.count }];
+}
 
 export function DecisionField({
   columns,
@@ -63,7 +192,33 @@ export function DecisionField({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const axisRef = useRef<HTMLDivElement>(null);
+  const stateLabelRef = useRef<HTMLSpanElement>(null);
+  const stateValueRef = useRef<HTMLSpanElement>(null);
   const reduced = useReducedMotion();
+
+  const total = columns.reduce((sum, column) => sum + column.count, 0);
+  const tallest = Math.max(...columns.map((column) => column.count), 1);
+  const assistants = new Set(
+    columns.flatMap((column) => column.segments ?? []).map((segment) => segment.id),
+  );
+  assistants.delete("other");
+
+  /*
+   * The state line, in both of its states.
+   *
+   * Every figure on this site states its own n, and this one was the exception: it animated for
+   * three seconds and told you nothing about what it was doing or what it had finished doing. The
+   * readout above the field ticks the count of decisions already placed while the sort runs, then
+   * resolves to the design of the run itself — so the animation is a readout of its own progress
+   * rather than an effect, and what it leaves behind when it stops is the sample size.
+   *
+   * Rendered settled on the server. Nothing here is ever a spinner: the honest resting state is
+   * "this is the whole run", and only a browser that is actually going to animate replaces it.
+   */
+  const totalText = total.toLocaleString("en-US");
+  const settledDetail = assistants.size
+    ? `N=${totalText} · ${columns.length} BRANDS × ${assistants.size} ASSISTANTS`
+    : `N=${totalText} · ${columns.length} BRANDS`;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -90,6 +245,41 @@ export function DecisionField({
     let height = 0;
     let dpr = 1;
     let settledR = 1.4;
+
+    /*
+     * Ink, resolved once per theme rather than per frame.
+     *
+     * `blend` is the part that has to be decided rather than assumed. Additive compositing is what
+     * makes a dense column glow, and it is also what would turn the light theme into a white
+     * rectangle — light added to light is light. On paper the same idea runs the other way: the
+     * marks multiply, so a dense cell gets darker than a sparse one, and density still reads.
+     */
+    const readInk = makeInkReader();
+    let blend: GlobalCompositeOperation = "lighter";
+    let bandInk: string[][] = [];
+
+    function resolveInk() {
+      const style = getComputedStyle(host!);
+      const token = (name: string, fallback: Ink) =>
+        readInk(style.getPropertyValue(name), fallback);
+
+      const graphic = token("--graphic", INK_GRAPHIC);
+      const accent = token("--accent", INK_ACCENT);
+      const page = token("--surface-page", INK_PAGE);
+      blend = luminance(page) > 0.35 ? "multiply" : "lighter";
+
+      bandInk = columns.map((column) => {
+        const base = column.mark ? accent : graphic;
+        return bandsOf(column).map((band) => {
+          // A decision from a platform outside the published five carries no hue of its own; it
+          // stays the column's ink rather than inventing a sixth assistant colour.
+          if (band.id === "other" || band.id === column.id) return rgb(base);
+          const supplied = column.segments?.find((segment) => segment.id === band.id)?.color;
+          const hue = token(`--pf-${band.id}`, supplied ? readInk(supplied, base) : base);
+          return rgb(mixInk(base, hue, PLATFORM_CHROMA));
+        });
+      });
+    }
 
     // Deterministic, so the field is identical on every load and between server and client.
     let seed = 0x43484f53;
@@ -168,6 +358,9 @@ export function DecisionField({
        * 0.36 the coverage is nearer a half and the ranking reads across the room. The fraction is
        * what guarantees the dots never touch; the floor is a hard minimum for a visible mark, and
        * it has to stay under half the tightest pitch this can solve to or the packing welds shut.
+       *
+       * The halo drawn at 1.6× this radius DOES touch, deliberately. The discs still cannot weld,
+       * so the count survives; the light between them is what carries the density.
        */
       settledR = Math.min(2.6, Math.max(0.55, Math.min(colStep, rowStep) * 0.36));
 
@@ -285,53 +478,139 @@ export function DecisionField({
       });
     }
 
+    /** The line above the field, written straight to the DOM. */
+    let announced = "";
+    function announce(placed: number) {
+      const label = stateLabelRef.current;
+      const value = stateValueRef.current;
+      if (!label || !value) return;
+      const settled = placed >= total;
+      const next = settled
+        ? settledDetail
+        : `${placed.toLocaleString("en-US")} / ${total.toLocaleString("en-US")}`;
+      if (next === announced) return;
+      announced = next;
+      label.textContent = settled ? "SETTLED" : "SETTLING…";
+      value.textContent = next;
+    }
+
     function paint(progress: number, time: number) {
+      context!.globalCompositeOperation = "source-over";
       context!.clearRect(0, 0, width, height);
+      /*
+       * Additive from here (§7.7), and the single most consequential line in the file.
+       *
+       * Under `source-over` the two-hundredth dot in a cell paints over the second and the cell is
+       * exactly as bright as one dot. Under `lighter` every dot contributes its own light, so the
+       * brightness of a patch of this figure IS the number of decisions in it — the encoding stops
+       * being "how tall" alone and becomes "how tall and how concentrated". Nothing else was added
+       * to the drawing to get that; it is the same 7,766 marks, composited honestly.
+       */
+      context!.globalCompositeOperation = blend;
 
       const t = progress <= 0 ? 0 : progress >= 1 ? 1 : progress;
       const span = 1 - STAGGER;
+      let placed = 0;
 
       let base = 0;
       for (let columnIndex = 0; columnIndex < columns.length; columnIndex += 1) {
         const column = columns[columnIndex]!;
-        context!.fillStyle = column.color;
-        context!.globalAlpha = Math.min(1, (column.mark ? 0.68 : 0.6) + 0.35 * t);
-        context!.beginPath();
+        /* The drift is the whole population overlapping at once; at the settled opacity it would
+           blow out to a white haze before a single column existed. It comes up to full as the
+           points find their cells and stop sharing pixels. */
+        const alpha = (column.mark ? ALPHA_LEADER : ALPHA_BRAND) * (0.72 + 0.28 * t);
+        /* One batch per colour rather than one per column: the points of a column are laid out in
+           order, so a segment is a contiguous slice of them and the bands stack from the floor. */
+        const bands = bandsOf(column);
+        const inks = bandInk[columnIndex] ?? [];
 
-        for (let n = 0; n < column.count; n += 1) {
-          const i = base + n;
-          const local = Math.min(1, Math.max(0, (t - delay[i]!) / span));
-          const e = local >= 1 ? 1 : 1 - Math.pow(1 - local, 3);
-          // The drift breathes while it is still a drift, and stops the moment it is a count.
-          const breathe = e >= 1 ? 0 : Math.sin(time / 1600 + phase[i]!) * (1 - e) * 4;
+        let from = 0;
+        for (let bandIndex = 0; bandIndex < bands.length; bandIndex += 1) {
+          const band = bands[bandIndex]!;
+          /* Two paths, one pass over the points: the halo and the core are the same 7,766
+             positions, and solving each position twice to draw it twice is the one avoidable cost
+             in this loop. */
+          const core = new Path2D();
+          const glow = new Path2D();
 
-          const x = driftX[i]! + (settledX[i]! - driftX[i]!) * e + breathe;
-          const y = driftY[i]! + (settledY[i]! - driftY[i]!) * e + breathe * 0.5;
-          const r = driftR[i]! + (settledR - driftR[i]!) * e;
+          for (let n = from; n < from + band.count; n += 1) {
+            const i = base + n;
+            const local = Math.min(1, Math.max(0, (t - delay[i]!) / span));
+            const e = local >= 1 ? 1 : 1 - Math.pow(1 - local, 3);
+            if (e >= 1) placed += 1;
+            // The drift breathes while it is still a drift, and stops the moment it is a count.
+            const breathe = e >= 1 ? 0 : Math.sin(time / 1600 + phase[i]!) * (1 - e) * 4;
 
-          context!.moveTo(x + r, y);
-          context!.arc(x, y, r, 0, TAU);
+            const x = driftX[i]! + (settledX[i]! - driftX[i]!) * e + breathe;
+            const y = driftY[i]! + (settledY[i]! - driftY[i]!) * e + breathe * 0.5;
+            const r = driftR[i]! + (settledR - driftR[i]!) * e;
+
+            core.moveTo(x + r, y);
+            core.arc(x, y, r, 0, TAU);
+            const g = r * GLOW_SCALE;
+            glow.moveTo(x + g, y);
+            glow.arc(x, y, g, 0, TAU);
+          }
+
+          context!.fillStyle = inks[bandIndex] ?? "#86868b";
+          context!.globalAlpha = alpha * GLOW_SHARE;
+          context!.fill(glow);
+          context!.globalAlpha = alpha * CORE_SHARE;
+          context!.fill(core);
+
+          from += band.count;
         }
-
-        context!.fill();
         base += column.count;
       }
       context!.globalAlpha = 1;
+      context!.globalCompositeOperation = "source-over";
+      announce(placed);
     }
 
+    resolveInk();
     layout();
     // Hand over from the server-rendered columns. A DOM flag rather than React state: this
     // is a presentational handover, and a state flip here would re-render the subtree for nothing.
     host.dataset.ready = "true";
 
-    if (reduced) {
+    /*
+     * The theme can change under a canvas, and a canvas is the one thing on the page that will not
+     * notice. Re-resolving on the attribute that carries the theme keeps the field on the same
+     * token set as everything around it — and the repaint is only ever of a finished frame, so it
+     * cannot collide with a sort in progress.
+     */
+    let themeWatcher: MutationObserver | null = null;
+
+    /*
+     * Data Saver is a stated preference for less, the same as reduced motion is. Both get the
+     * resting state — which is not a degraded version of this figure, it is the one the figure is
+     * arguing for.
+     */
+    const saveData =
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ===
+      true;
+
+    if (reduced || saveData) {
       paint(1, 0);
-      const onResizeStatic = () => {
+      const repaintStatic = () => {
+        resolveInk();
         layout();
         paint(1, 0);
       };
+      const onResizeStatic = () => repaintStatic();
       window.addEventListener("resize", onResizeStatic);
-      return () => window.removeEventListener("resize", onResizeStatic);
+      themeWatcher = new MutationObserver(() => {
+        resolveInk();
+        paint(1, 0);
+      });
+      themeWatcher.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme", "class", "style"],
+      });
+      return () => {
+        window.removeEventListener("resize", onResizeStatic);
+        themeWatcher?.disconnect();
+      };
     }
 
     paint(0, 0);
@@ -353,7 +632,9 @@ export function DecisionField({
     };
 
     // Wait for the figure to be on screen before spending the one gesture it gets. On the homepage
-    // that is immediate; anywhere below the fold it is the moment the reader arrives.
+    // that is immediate; anywhere below the fold it is the moment the reader arrives. Nothing is
+    // suspended once it is over: the loop returns rather than idling, so an off-screen field costs
+    // no frames at all.
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting || started !== 0 || frame !== 0) return;
@@ -362,6 +643,15 @@ export function DecisionField({
       { rootMargin: "0px 0px -15% 0px" },
     );
     observer.observe(host);
+
+    themeWatcher = new MutationObserver(() => {
+      resolveInk();
+      if (done || started === 0) paint(done ? 1 : 0, 0);
+    });
+    themeWatcher.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "class", "style"],
+    });
 
     let resizeTimer = 0;
     const onResize = () => {
@@ -378,41 +668,73 @@ export function DecisionField({
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      themeWatcher?.disconnect();
       window.removeEventListener("resize", onResize);
       window.clearTimeout(resizeTimer);
     };
-  }, [columns, reduced]);
-
-  const total = columns.reduce((sum, column) => sum + column.count, 0);
-  const tallest = Math.max(...columns.map((column) => column.count), 1);
+  }, [columns, reduced, settledDetail]);
 
   return (
-    <div className={`field ${className ?? ""}`} ref={hostRef}>
-      {/* Plain columns, server-rendered, replaced by the canvas as soon as it has laid out. */}
-      <div className="field__fallback" aria-hidden="true">
-        {columns.map((column) => (
-          <span
-            key={column.id}
-            data-mark={column.mark ? "true" : undefined}
-            style={{ "--h": `${(column.count / tallest) * 100}%` } as React.CSSProperties}
-          />
-        ))}
-      </div>
-      <canvas
-        ref={canvasRef}
-        className="field__canvas"
-        role="img"
-        aria-label={`${total.toLocaleString("en-US")} decisions, one dot each, sorted into a column per brand: ${columns
-          .map((column) => `${column.label} ${column.count.toLocaleString("en-US")}`)
-          .join(", ")}.`}
-      />
-      <div className="field__axis" aria-hidden="true" ref={axisRef}>
-        {columns.map((column) => (
-          <span key={column.id} data-mark={column.mark ? "true" : undefined}>
-            <span className="field__brand">{column.label}</span>
-            <span className="field__count">{column.count.toLocaleString("en-US")}</span>
-          </span>
-        ))}
+    <div className={clsx("flex flex-col gap-2.5", className)}>
+      {/* The readout the animation writes into. Settled on the server, because settled is the
+          claim; a browser that is going to animate overwrites it on the first frame. */}
+      <p className="readout flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-rd-xs">
+        <span ref={stateLabelRef}>SETTLED</span>
+        <span ref={stateValueRef} className="text-fg tabular-nums">
+          {settledDetail}
+        </span>
+      </p>
+
+      <div className="field" ref={hostRef}>
+        {/* Plain columns, server-rendered, replaced by the canvas as soon as it has laid out. */}
+        <div className="field__fallback" aria-hidden="true">
+          {columns.map((column) => (
+            <span
+              key={column.id}
+              data-mark={column.mark ? "true" : undefined}
+              className="bg-graphic/55 data-[mark=true]:bg-accent/70"
+              style={{ "--h": `${(column.count / tallest) * 100}%` } as React.CSSProperties}
+            />
+          ))}
+        </div>
+        <canvas
+          ref={canvasRef}
+          className="field__canvas"
+          role="img"
+          aria-label={`${total.toLocaleString("en-US")} decisions, one dot each, sorted into a column per brand: ${columns
+            .map((column) => `${column.label} ${column.count.toLocaleString("en-US")}`)
+            .join(", ")}.`}
+        />
+        {/*
+          The axis, which is what makes the columns a measurement rather than a texture.
+
+          A 1px `--rule` under the plot and two mono ticks per column — the brand, then the count it
+          is made of. Set as a readout rather than as a label in the text face: these are the tick
+          marks of the one figure on the page that is drawn from raw decisions, and a tick mark that
+          is styled like a caption invites you to read it instead of the chart.
+        */}
+        <div className="field__axis border-t border-rule" aria-hidden="true" ref={axisRef}>
+          {columns.map((column) => (
+            <span key={column.id} data-mark={column.mark ? "true" : undefined}>
+              <span
+                className={clsx(
+                  "field__brand readout text-rd-xs",
+                  column.mark ? "text-fg" : "text-fg-caption",
+                )}
+              >
+                {column.label}
+              </span>
+              <span
+                className={clsx(
+                  "field__count text-rd tabular-nums",
+                  column.mark ? "text-accent" : "text-fg-caption",
+                )}
+              >
+                {column.count.toLocaleString("en-US")}
+              </span>
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );

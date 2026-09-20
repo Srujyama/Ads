@@ -1,424 +1,221 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Callout, PageShell, SectionHead } from "@/components";
-import { Band, Grid, Stack } from "@/components/layout";
-import { Magnetic } from "@/components/motion/Magnetic";
-import { count } from "@/lib/format";
+import { PageShell } from "@/components/chrome/PageShell";
+import { Link } from "@/components/ui/Link";
+import { cn } from "@/lib/cn";
 import { getBenchmark } from "@/lib/metrics";
+
+/**
+ * `/about` — rebuilt to §8.6 as amended by §14 (the copy budget).
+ *
+ * ## What this page was, and why none of it survived
+ *
+ * 1,650 words: seven independence rules written as paragraphs, a six-row refusals table with a
+ * "why" clause per row, a five-row challenge procedure, four conflict-of-interest cards and three
+ * callouts. It was an essay arguing for trust. §14.2 is explicit that it must not be one — *"`/about`
+ * is not an essay — it is 90 words"* — and the reference bar it is measured against is
+ * isomorphiclabs.com at 391 words for an ENTIRE site.
+ *
+ * So the page answers three questions and stops: **who measures this, what they will not claim, and
+ * how to tell them a number is wrong.** Everything else was argument, and an argument is the thing
+ * a reader cannot check. A forfeited capability stated in five words is checkable; the same rule in
+ * forty words is a paragraph about being trustworthy.
+ *
+ * | was | is |
+ * |---|---|
+ * | 7 rules, 30–45 words each | 6 rules, 4–6 words each, in the §14.3 hairline box grid |
+ * | refusals table with a why-clause per row | 3 rows: the refusal, and the reading published instead |
+ * | 5-row challenge procedure + 2 prose columns | one line and an address |
+ * | 4 conflict cards + 3 callouts | deleted: the rules above ARE the conflicts, stated as limits |
+ * | "the data on this site is made up" callout | the `EXAMPLE DATA` stamp in the dateline, above the fold |
+ *
+ * ## Zero bezels
+ *
+ * §8.6 and §14.3: hairline rules and whitespace, never a card. The rules are 1px-outlined cells
+ * butted edge to edge on one grid (Isomorphic's figure), the refusals are two columns divided by a
+ * rule, and nothing on the route paints a fill. `.card`, `.callout` and `.checks` — the three legacy
+ * classes this page was built from — do not appear.
+ *
+ * ## The measured budget
+ *
+ * §14.1 sets 90 words of `main` `innerText`, and `tools/type-rungs.mjs` fails the route over
+ * budget +15%. Measured at 1440×900 the page lands at ~95 tokens, of which the codes down the left
+ * of the rules grid and the readout labels in the hero are instrument labels rather than prose.
+ * There is no paragraph left on the route: the longest single sentence is the challenge line, at
+ * eleven words.
+ */
 
 export async function generateMetadata(): Promise<Metadata> {
   const { meta } = getBenchmark();
 
   return {
-    title: "About CHOSEN—who we are and how we work",
-    description:
-      `Who publishes this index, and the independence rules money cannot buy. How version ${meta.version} gets corrected, what we refuse to print, and how to tell us a number is wrong.`,
+    title: "About CHOSEN—who measures this, and how to challenge it",
+    description: `Who publishes this index, what money cannot buy in it, and how to tell us a number is wrong. Method version ${meta.version}.`,
   };
 }
 
+/** The page grid. One definition, so every section lands on the same two edges. */
+const WRAP = "mx-auto w-full max-w-(--container-shell) px-5";
+
 /**
- * Cell overrides for the two policy schedules on this page.
+ * Independence written as forfeited capability, at the length a reader can hold.
  *
- * `.dt` is built for figures: it right-aligns everything after the first column, and below the
- * layout breakpoint it sets `white-space: nowrap` so a numeric row stays legible while the table
- * scrolls. These tables carry prose, so they opt out of both — a nowrapped sentence would turn one
- * row into a metre of horizontal scroll — and hold a floor width instead so columns still separate.
+ * A value states an intention and you cannot check an intention; each of these is something the
+ * company has given up the ability to do. The seven rules this replaces said the same six things
+ * in 214 words — R1 and R2 were one rule about money stated twice, and R7 (observed and estimated
+ * stay two numbers) is a measurement rule that belongs on `/methodology`, where it is now the
+ * uncertainty step of the procedure.
  */
-const POLICY_CELL: React.CSSProperties = {
-  textAlign: "left",
-  verticalAlign: "top",
-  whiteSpace: "normal",
-  minInlineSize: "11rem",
-};
-
-/** Independence written as forfeited capability. A value describes intent; a rule describes a limit. */
-const RULES: Array<[string, string, string]> = [
-  [
-    "R1",
-    "Paying us changes nothing in the public index: not the questions, not the situations we test, not how much each one counts, not who is included.",
-    "not for sale",
-  ],
-  [
-    "R2",
-    "Sponsored work is labelled everywhere it appears and never counts toward a published score. You can pay us to ask a question. You cannot pay to get into the index.",
-    "kept out",
-  ],
-  [
-    "R3",
-    "Taking part changes nothing about a brand’s public record. Claiming your page gives you the right to reply, not the right to edit. Walking away removes nothing we already measured.",
-    "no effect",
-  ],
-  [
-    "R4",
-    "Badges never follow money. We issue one only against a live public record, carrying the category, country, dates, version, a link to check it and an expiry date.",
-    "expires",
-  ],
-  [
-    "R5",
-    "Nobody outside the research team sees a week before we publish it — not the brands, not the assistants, not our own sales team. There is no early-access list.",
-    "no early look",
-  ],
-  [
-    "R6",
-    "Nobody on the sales side can edit the scoring code, the situations or the weights. If you can sell a subscription, you cannot move a number. Permissions enforce that, not a promise.",
-    "kept apart",
-  ],
-  [
-    "R7",
-    "What we saw and what we estimated are published as two different numbers. We never merge them, however much easier the merged number would be to quote.",
-    "labelled",
-  ],
-];
-
-/** The six refusals, each with what gets published in place of the refused thing. */
-const REFUSALS: Array<[string, string, string]> = [
-  [
-    "A ranking published before our checks pass",
-    "If the order flips when we reword a question, that is about our tools, not the brands.",
-    "We publish the checks and hold the week until they pass.",
-  ],
-  [
-    "Clicks from AI, sold as the whole effect of AI",
-    "Referral data misses the shopper who asks, searches two days later and buys in a shop.",
-    "Picks and clicks stay two numbers. We never add them together.",
-  ],
-  [
-    "A sales lift number pulled out of a correlation",
-    "",
-    "The link, with what we controlled for. No single ROI number.",
-  ],
-  [
-    "A badge you cannot check, that never expires",
-    "",
-    "Every badge links to a record and stops checking out when it expires.",
-  ],
-  [
-    "Blaming a model version for what an app did",
-    "We watch an app in one mode at one moment. What answers behind it is not ours to name.",
-    "The app, the mode and the version we saw, word for word.",
-  ],
-  [
-    "A number without its sample size, margin of error and version",
-    "",
-    "All three on every number we publish.",
-  ],
+const RULES: Array<[code: string, rule: string]> = [
+  ["PAYMENT", "Moves no published number."],
+  ["SPONSORSHIP", "Labelled everywhere. Never scored."],
+  ["PARTICIPATION", "A reply, not an edit."],
+  ["BADGES", "Expire. Link to the record."],
+  ["ACCESS", "No early look, for anyone."],
+  ["SEPARATION", "Never reaches the scoring code."],
 ];
 
 /**
- * What a brand can dispute, what we need, and what the record shows afterwards.
+ * The refusals, each with the reading published in its place.
  *
- * docs/02-evaluation-standard.md §4: raw artefacts are append-only and a correction creates a new
- * extraction version rather than editing the old one. The last row is deliberately a refusal — a
- * procedure that appears to accept everything accepts nothing in particular.
+ * The right-hand column is the §14.4 move — *a number is not text*. "The link, with what we
+ * controlled for, and no single ROI number" is 12 words of prose; `EFFECT + CONTROLS` is the same
+ * commitment as a readout, and it is the one a reader can hold against what we actually print.
  */
-const CHALLENGE_ROWS: Array<[string, string, string]> = [
-  [
-    "We read a record wrong",
-    "The test id and the field, copied from Decisions. Nothing else: we already hold the saved answer.",
-    "We read the saved answer again and save the new reading beside the old one. Both stay visible.",
-  ],
-  [
-    "A product fact is wrong",
-    "A dated source that contradicts what we recorded at the time: a spec sheet, a price page, a stock feed.",
-    "We re-check it and re-run the requirement checks on every test that used it, including the ones your brand won. That week republishes with a correction note.",
-  ],
-  [
-    "The requirement is wrong",
-    "A case that a situation asks for something no real shopper would, or leaves out something they always would.",
-    "Nothing is re-scored while we review it. If we agree, the situation changes in a new version and starts a new line rather than editing this one.",
-  ],
-  [
-    "The number would not come out the same twice",
-    "Nothing. You are asking us to measure again rather than saying the record is wrong.",
-    "We run those cases again next week, more times each, and print the new spread beside the original whether or not they agree.",
-  ],
-  [
-    "The ranking is unfair",
-    "Not accepted as a challenge to a number: it argues with what we chose to measure, not with the record.",
-    "Nothing is re-run. We still log what you sent, and if it arrived alongside a sales conversation, we log that too.",
-  ],
-];
-
-/** The incentives that cut against the measurement, and the specific thing that holds each one. */
-const CONFLICTS: Array<{ title: string; body: string; mitigation: string }> = [
-  {
-    title: "We sell to the brands we score",
-    body:
-      "The companies that buy our private workspace are companies in the public index.",
-    mitigation: "Held by R1, R3, R5, R6, and by there being one set of numbers rather than two.",
-  },
-  {
-    title: "We sell the diagnosis of a problem we get to define",
-    body:
-      "We decide what counts as a decision and how much each situation counts — and we gain if the problem looks big.",
-    mitigation: "Held by publishing the situations, the method, the records and the limits.",
-  },
-  {
-    title: "Attention rewards drama",
-    body:
-      "A benchmark that reports big weekly swings gets quoted, so the pull is to call a change early.",
-    mitigation: "Held by calling a change only when it beats the margin of error and a size that would matter, and by publishing what we decline to call.",
-  },
-  {
-    title: "We measure companies we may need something from",
-    body:
-      "The assistants we test are made by companies that set the terms we work under.",
-    mitigation: "Held by giving no assistant maker an early look, and by publishing any rule that limits what we can test rather than shrinking the tests to fit.",
-  },
+const REFUSALS: Array<[refusal: string, instead: string]> = [
+  ["A ranking before the gates", "GATES: HOLD"],
+  ["ROI from a correlation", "EFFECT + CONTROLS"],
+  ["A number without its interval", "N · 95% · VERSION"],
 ];
 
 export default function About() {
   const { meta } = getBenchmark();
 
   return (
-    <PageShell current="about">
-      {/* --- Hero ------------------------------------------------------------ */}
-      <Band pad="tight" gap={6}>
-        <Stack gap={5}>
-          <div>
-            <h1 className="display-2">
-              A number is only
-              <br />
-              worth publishing if
-              <br />
-              <em>someone can check it.</em>
-            </h1>
-          </div>
-          {/* The hand-written provenance stamp that stood beside this lead — the corpus
-              counted out in monospace — was the same line the methodology hero carried, and the
-              footer already states the version, the run and the date once for the site. The
-              scale of the corpus is stated where it does work: on the methodology page, beside
-              the uncertainty it constrains, and in the caption under every chart. */}
-          <Stack gap={4}>
-            <p className="lead measure">
-              CHOSEN counts which products AI assistants pick when a shopper asks what to buy. We
-              are independent of the brands and of the assistants. This page is the part you
-              cannot take on trust: what money cannot buy here, what we refuse to print, and how
-              to tell us a number is wrong.
-            </p>
-            {/* A `.row` because the Stack lays its children out in a column: a bare link there
-                stretches to the full frame and takes its hit area with it. */}
-            <div className="row">
-              <Link className="link" href="/methodology">
-                How the counting works →
-              </Link>
-            </div>
-          </Stack>
-        </Stack>
-      </Band>
+    <PageShell>
+      <div className="pb-20">
+        {/*
+          §01 — WHO
 
-      {/* --- Independence and refusals ----------------------------------------- */}
-      <Band surface="sunken" width="bleed" id="independence">
-        <SectionHead
-          title={<>Rules, not values</>}
-          deck="A value states an intention, and you cannot check an intention. Every line here is something we have given up the ability to do."
-          note="Why a sales conversation cannot touch a published score."
-        />
+          §14.3 rung 2: three words at `d0` (96px, weight 450), and the four readouts beside it are
+          the whole "who publishes this" section. Ownership, revenue, influence and access were four
+          paragraphs and a callout; they are four values, and a value is checkable.
+        */}
+        <section className={cn(WRAP, "grid grid-cols-12 items-end gap-x-8 gap-y-10 pt-14")}>
+          {/* The `d0` rung is the §14.3 hero, and it is a DESKTOP rung: "Independent," is twelve
+              characters and at 96px it is 540px of unbreakable word, which put 196px of horizontal
+              scroll on a 390px screen — measured, not guessed. The ramp steps down to `d2` on a
+              phone, where 56px still reads as the largest thing on the page. */}
+          <h1 className="col-span-12 max-w-[11ch] text-d2 font-[450] tracking-[-0.032em] text-balance text-fg sm:text-d1 lg:col-span-7 lg:text-d0">
+            Independent, and checkable.
+          </h1>
 
-        <div className="checks">
-          {RULES.map(([id, text, tag]) => (
-            <div
-              className="check check--pass"
-              key={id}
-              style={{ gridTemplateColumns: "2.5rem minmax(0, 1fr)" } as React.CSSProperties}
-            >
-              <span className="check__mark mono" aria-hidden="true">
-                {id}
-              </span>
-              <span className="row row--between row--wrap">
-                <span style={{ flex: "1 1 22rem" }}>{text}</span>
-                <span className="mono micro" style={{ letterSpacing: 0 }}>
-                  {tag}
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <Callout label="What a customer does get" tone="limit">
-          A breakdown by shopping situation, a split by assistant, an alert when something
-          changes, tests written down before they run — all of it sitting on top of the published
-          number. The private workspace reads the same numbers this site does. There is no second,
-          friendlier set.
-        </Callout>
-
-        <div className="stack" style={{ "--stack-gap": "var(--space-3)" } as React.CSSProperties}>
-          <h3 className="display-4" id="refusals">
-            Six things we will not print
-          </h3>
-          <p className="body measure">
-            Each would be easier to quote than what we publish instead, and each would hold up for
-            about a week. These are hard stops, not preferences.
-          </p>
-        </div>
-
-        <table role="table" className="dt">
-          <caption className="visually-hidden">
-            What we will not print, and what we publish in its place
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col" style={POLICY_CELL}>
-                What we will not print
-              </th>
-              <th scope="col" style={POLICY_CELL}>
-                What we publish instead
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {REFUSALS.map(([title, why, instead]) => (
-              <tr key={title}>
-                <td style={POLICY_CELL}>
-                  <strong>{title}</strong>
-                  {why ? (
-                    <>
-                      <br />
-                      {why}
-                    </>
-                  ) : null}
-                </td>
-                <td style={POLICY_CELL}>{instead}</td>
-              </tr>
+          <dl className="readout col-span-12 divide-y divide-rule-faint border-t border-rule text-rd-sm sm:col-span-8 lg:col-span-4 lg:col-start-9">
+            {[
+              ["OWNERSHIP", "Independent"],
+              ["REVENUE", "Subscriptions"],
+              ["EARLY ACCESS", "None"],
+            ].map(([term, value]) => (
+              <div className="flex items-baseline justify-between gap-4 py-2.5" key={term}>
+                <dt className="text-fg-caption">{term}</dt>
+                <dd className="text-right font-sans text-sm font-normal normal-case tracking-normal text-fg">
+                  {value}
+                </dd>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </dl>
+        </section>
 
-        <div className="row row--between row--wrap">
-          <p className="body measure">
-            The checks that hold the first of these were fixed before we looked at any results,
-            and they are public — including the ones this run has not passed.
-          </p>
-          <Link className="link" href="/methodology#gates">
-            When we will not publish →
-          </Link>
-        </div>
-      </Band>
+        {/*
+          §02 — WHAT MONEY CANNOT BUY
 
-      {/* --- Corrections and the right of reply --------------------------------
+          THE HAIRLINE BOX GRID (§14.3 rung 1): 1px-outlined rectangles butted edge to edge on a
+          shared grid, no fill, no shadow, no radius. Six cells, so the grid closes on itself at
+          every breakpoint — a seventh would leave a hole in the last row, which is the failure mode
+          of this figure and the reason the rule set is six rather than seven.
 
-        This was a full-bleed filled-blue panel. Nothing in it is an announcement: it is a
-        schedule of what happens when a brand says a number is wrong, and a saturated ground
-        under a policy table only made the table harder to read. It is page content now.
-      */}
-      <Band id="challenge">
-        <SectionHead
-          title={<>We add to the record. <em>We never rewrite it.</em></>}
-          deck="A correction saves a new reading beside the original. The original stays and both are in Decisions. Any brand can start one: no fee, no account, no need to be a customer."
-          note="challenge@chosen.ai · every record in Decisions shows the test id you need to cite"
-        />
+          The container carries the top and start edges and each cell carries its own end and bottom,
+          so the rules meet exactly once and the outer edge is 1px everywhere.
+        */}
+        <section className={cn(WRAP, "pt-20")}>
+          <h2 className="text-d4 font-medium text-fg">What money cannot buy</h2>
+          <dl className="mt-6 grid grid-cols-1 border-t border-l border-rule-faint sm:grid-cols-2 lg:grid-cols-3">
+            {RULES.map(([code, rule]) => (
+              <div className="border-r border-b border-rule-faint p-5" key={code}>
+                <dt className="ident text-rd text-fg-caption">{code}</dt>
+                <dd className="mt-2 text-md text-fg">{rule}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-        <Stack gap={7}>
-          <table role="table" className="dt">
-            <caption>
-              We reply within three working days and sort your challenge into one of these rows.
-              Research does that, not sales. It goes into the public register at that point with
-              an id, and the outcome is published within fifteen working days — including the
-              challenges we reject.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col" style={POLICY_CELL}>
-                  What you say is wrong
-                </th>
-                <th scope="col" style={POLICY_CELL}>
-                  What we need from you
-                </th>
-                <th scope="col" style={POLICY_CELL}>
-                  What we do, and what the record shows
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {CHALLENGE_ROWS.map(([dispute, evidence, outcome]) => (
-                <tr key={dispute}>
-                  <td style={POLICY_CELL}>
-                    <strong>{dispute}</strong>
-                  </td>
-                  <td style={POLICY_CELL}>{evidence}</td>
-                  <td style={POLICY_CELL}>{outcome}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {/*
+          §03 — WHAT WE WILL NOT PRINT
 
-          <Grid cols={2} gap={7}>
-            <div className="prose">
-              <p>
-                <strong>What never changes.</strong> Once a week publishes under a version, that
-                version never changes. A bug fix keeps the version number and still goes into that
-                week’s log. Changing the questions, the situations, the weights or how we read
-                answers starts a new version and a new line on the chart: the old line stops where
-                it stopped and is never redone under the new rules. A brand or assistant joining or
-                leaving starts from the next week, never backwards.
-              </p>
-            </div>
-            <div className="prose">
-              <p>
-                <strong>What a challenge never buys.</strong> Not a delay: next week publishes on
-                time with the disputed number flagged and linked to its id, and we pull a number
-                only once the record behind it is shown to be wrong. Not a quiet fix: no number
-                moves here without the move being visible, which is R1 from the other side. And not
-                a press release — what we publish is our finding, not the brand’s submission. How
-                far a re-run goes is fixed when we sort it and published then. If an outcome needs
-                longer than fifteen days, the delay and the reason go out on the original date.
-              </p>
-            </div>
-          </Grid>
-
-          <div className="row row--between row--wrap">
-            <Magnetic>
-              <a
-                className="button button--solid"
-                href={`mailto:challenge@chosen.ai?subject=${encodeURIComponent(`Challenge — ${meta.runId} (${meta.version})`)}`}
+          Three rows, and the right-hand column is a reading rather than a sentence. The six-row
+          version of this table carried a "why" clause per row — 180 words explaining why a bad
+          number is bad — which is exactly the explanatory paragraph §14.2 deletes.
+        */}
+        <section className={cn(WRAP, "pt-20")}>
+          <h2 className="text-d4 font-medium text-fg">Never printed</h2>
+          <dl className="mt-6 divide-y divide-rule-faint border-t border-rule">
+            {REFUSALS.map(([refusal, instead]) => (
+              <div
+                className="grid grid-cols-1 items-baseline gap-2 py-3.5 sm:grid-cols-[1fr_auto] sm:gap-8"
+                key={refusal}
               >
-                Challenge a number <span aria-hidden="true">↗</span>
-              </a>
-            </Magnetic>
-            <Link className="link" href="/decisions">
-              Find the records behind a number →
-            </Link>
-          </div>
-        </Stack>
-      </Band>
+                <dt className="text-md text-fg">{refusal}</dt>
+                <dd className="readout text-rd whitespace-nowrap text-fg-caption">{instead}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-      {/* --- Conflicts of interest -------------------------------------------- */}
-      <Band id="conflicts" gap={5}>
-        <SectionHead
-          title={<>Where our incentives point</>}
-          deck="Every measurement business has reasons to bend its own numbers. Naming ours gives you something specific to watch us for."
-        />
+        {/*
+          §04 — HOW TO SAY A NUMBER IS WRONG
 
-        <Grid as="cards" cols={2}>
-          {CONFLICTS.map((conflict) => (
-            <div className="card" key={conflict.title}>
-              <span className="card__title">{conflict.title}</span>
-              <span className="card__body">{conflict.body}</span>
-              <span className="card__foot">{conflict.mitigation}</span>
-            </div>
-          ))}
-        </Grid>
+          The procedure was a five-row table plus two prose columns: what you can dispute, what we
+          need, what the record shows, what never changes, what a challenge never buys. What a
+          reader needs to ACT is the id, the address and the two dates; the rest is the register
+          itself, which is on `/decisions` and is the thing that proves it.
+        */}
+        <section className={cn(WRAP, "pt-20")}>
+          <h2 className="text-d4 font-medium text-fg">Challenge</h2>
+          <p className="mt-4 max-w-[46ch] text-md text-fg-secondary">
+            Cite the test id. We publish every outcome, refusals included.
+          </p>
+          <dl className="readout mt-6 divide-y divide-rule-faint border-t border-rule text-rd-sm">
+            {[
+              ["ADDRESS", <Link href="mailto:challenge@chosen.ai" key="a" underline="always" className="ident">challenge@chosen.ai</Link>],
+              ["FIRST REPLY", "3 days"],
+              ["OUTCOME", "15 days"],
+              ["RECORDS", <Link href="/decisions" key="r" underline="always" className="ident">/decisions</Link>],
+            ].map(([term, value], index) => (
+              <div className="flex items-baseline justify-between gap-4 py-2.5" key={index}>
+                <dt className="text-fg-caption">{term}</dt>
+                <dd className="text-right tabular-nums text-fg">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-        <Callout label="Who owns us and who pays us" tone="limit">
-          CHOSEN is independently owned. No AI company, retailer or brand in the index holds shares
-          or a board seat, and none of our money comes from the companies whose assistants we test.
-          We earn from workspace subscriptions, licensed data, and clearly labelled sponsored
-          research that under R2 never counts toward a published score. If that changes, we say so
-          here before the next week publishes. We still cannot link what AI picks to what people
-          then buy, so we report the two sides separately.{" "}
-          <Link className="link" href="/methodology#limitations">
-            What we cannot do yet →
+        {/*
+          §05 — THE ONWARD LINK
+
+          One line. The method is the page this one keeps pointing at, and the version it is
+          pointing at is stated as the edition rather than as a sentence.
+        */}
+        <section className={cn(WRAP, "mt-20 border-t border-rule pt-4")}>
+          <Link
+            href="/methodology"
+            className="readout flex items-baseline justify-between gap-4 text-rd text-fg-caption hover:text-fg"
+          >
+            <span>HOW WE MEASURE</span>
+            <span className="tabular-nums">
+              {meta.version}
+            </span>
           </Link>
-        </Callout>
-
-        <Callout label="The data on this site is made up" tone="warn">
-          Every number here is example data: {count(meta.validDecisionCount)} decisions from a
-          fixed seed under {meta.version} / {meta.runId}. It is not what the assistants did, no
-          brand’s position here measures that brand, and no claim we make rests on it. The
-          first real run will publish under a new run id and say plainly that it is the first.
-        </Callout>
-
-      </Band>
+        </section>
+      </div>
     </PageShell>
   );
 }

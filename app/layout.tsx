@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { ThemeProvider } from "next-themes";
 import { fontVariables } from "./fonts";
 import "./globals.css";
+import { HatchDefs } from "@/components/charts/HatchDefs";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://chosen.ai"),
@@ -8,8 +10,11 @@ export const metadata: Metadata = {
     default: "CHOSEN—the benchmark for AI purchase decisions",
     template: "%s · CHOSEN",
   },
+  /* Plain language, and the scope stated: one category at a time is the rule the whole site runs
+     on, and a description that leaves it out promises more breadth than we measure. It names no
+     category, because the category is data on the corpus and this file is not. */
   description:
-    "CHOSEN independently measures which products AI systems select in realistic buying decisions, why the decision changes, and how reliably it repeats.",
+    "CHOSEN counts which products AI assistants pick when someone asks what to buy. One category at a time, with the sample size, the margin of error and the decisions behind every number.",
   applicationName: "CHOSEN",
   openGraph: {
     type: "website",
@@ -33,7 +38,24 @@ export const viewport: Viewport = {
 };
 
 /*
- * The root layout ships no client component.
+ * The root layout ships exactly one client component, and it is `ThemeProvider`.
+ *
+ * DESIGN-SYSTEM.md §1.5. It writes `data-theme` on `<html>` — not a class — because the whole
+ * token system re-points off that one attribute (`[data-theme="light"]` in globals.css), which is
+ * how a component can write `bg-panel text-fg` and never write a `dark:` variant.
+ *
+ * `enableSystem={false}` is deliberate and is not an oversight: dark is the instrument's resting
+ * state and light is an *edition*, not a preference echo. The toggle is explicit. That also means
+ * this file's `viewport.colorScheme = "dark"` below stays correct — there is no system-following
+ * state for it to disagree with.
+ *
+ * `suppressHydrationWarning` on `<html>` is required by `next-themes` and by nothing else: the
+ * provider's inline script sets the attribute before first paint, so the server's `<html>` and the
+ * client's differ by design. That pre-paint script is the entire reason the light edition does not
+ * flash. `disableTransitionOnChange` pins every transition to none for one frame while the
+ * attribute flips, so switching editions does not animate 40 colours at once.
+ *
+ * Everything below is still true of the rest of the layout:
  *
  * It used to mount `MotionProvider`, which ran Lenis — an interpolation layer over native scroll,
  * plus a `requestAnimationFrame` loop, on every route including the dashboard. It was justified by
@@ -47,8 +69,8 @@ export const viewport: Viewport = {
  *
  * What Lenis also did was intercept in-page anchors to offset them past the sticky masthead. That
  * is now `scroll-padding-block-start` in `chrome.css`, declared against the masthead's own token
- * instead of the magic 80px the interceptor used, and `html { scroll-behavior: smooth }` in
- * `base.css` already gives the anchor its easing natively.
+ * instead of the magic 80px the interceptor used. The easing went with it: the only in-page
+ * anchors left are the two skip links, which have to land instantly.
  *
  * The `<noscript>` block went with it. It force-showed `.m-anim` and the funnel bars because
  * entrance animations started from hidden, so without JavaScript the page rendered blank. Nothing
@@ -57,13 +79,27 @@ export const viewport: Viewport = {
  */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    /* `data-scroll-behavior="smooth"` is not decoration: base.css sets `scroll-behavior: smooth`
-       on <html>, and without this attribute Next's router cannot tell an intentional smooth scroll
-       from the scroll-to-top it performs on navigation. It animates instead of jumping, the router
-       measures mid-animation, and you land at an arbitrary offset on the new page. Clicking a brand
-       in the index landed somewhere in the middle of the brand page because of this. */
-    <html lang="en" className={fontVariables} data-scroll-behavior="smooth">
-      <body>{children}</body>
+    /* No `data-scroll-behavior` attribute, because there is no smooth scrolling to declare. That
+       attribute is how you tell Next's router that an animated scroll is intentional; while the
+       CSS said `smooth` and the attribute was missing, the router animated its own scroll-to-top,
+       measured mid-animation, and left you at an arbitrary offset — clicking a brand in the index
+       landed halfway down the brand page. base.css explains why the CSS went rather than the
+       attribute arriving. */
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
+      <body>
+        {/* One paint server for the whole document: a chart that draws a null value
+            needs url(#hatch-*) to resolve on EVERY route, not only the six that mounted
+            their own copy. §4.7. */}
+        <HatchDefs />
+        <ThemeProvider
+          attribute="data-theme"
+          defaultTheme="dark"
+          enableSystem={false}
+          disableTransitionOnChange
+        >
+          {children}
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

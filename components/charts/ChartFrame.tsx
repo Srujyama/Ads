@@ -29,18 +29,26 @@ export function ChartFrame({
   aside,
   caption,
   children,
+  label,
 }: {
   title?: string;
   aside?: ReactNode;
   caption: ChartCaption;
   children: ReactNode;
+  /**
+   * Names the figure for a screen reader when a visible heading above it already names it on
+   * screen. Without one of `title` or `label` a `<figure>` has no accessible name at all, which
+   * is what four dashboard charts shipped as — announced only as "figure". Printing `title` there
+   * instead would say the same words twice, once in the panel head and once under it.
+   */
+  label?: string;
 }) {
   const parts: string[] = [];
   if (caption.n !== undefined) parts.push(`sample size ${caption.n.toLocaleString("en-US")}`);
   parts.push(caption.interval);
 
   return (
-    <figure className="chart__frame">
+    <figure className="chart__frame" aria-label={!title && label ? label : undefined}>
       {/*
         `figcaption` has to be a direct child of `figure` — wrapped in a div it is invalid markup
         and the figure gets no accessible name, which silently un-labelled every chart on the site.

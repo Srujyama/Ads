@@ -1,39 +1,28 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  Breadcrumb,
-  Callout,
-  ChartFrame,
-  DeltaFlag,
-  MetricCell,
-  PageShell,
-  PlatformChip,
-  SectionHead,
-  ShareBar,
-} from "@/components";
-import { RecordCard } from "@/components/ledger/RecordCard";
-import { Band, Split, Stack } from "@/components/layout";
-import { TextReveal } from "@/components/motion/TextReveal";
-import {
-  REASON_LABEL,
-  REASON_OWNER,
-  count,
-  indexLabel,
-  ordinal,
-  pct,
-  signedPts,
-} from "@/lib/format";
-import { getBenchmark, getLedger, getPlatformRecord, overlaps } from "@/lib/metrics";
+import { Figure } from "@/components/charts/Figure";
+import { HatchDefs } from "@/components/charts/HatchDefs";
+import { RankedBars } from "@/components/charts/RankedBars";
+import { Breadcrumb } from "@/components/chrome/Breadcrumb";
+import { PageShell } from "@/components/chrome/PageShell";
+import { BasisBadge } from "@/components/instrument/BasisBadge";
+import { PlatformDot } from "@/components/instrument/PlatformDot";
+import { Readout } from "@/components/instrument/Readout";
+import { REASON_LABEL, REASON_OWNER, count, pct } from "@/lib/format";
+import { getBenchmark, getPlatformRecord } from "@/lib/metrics";
+import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
+import { room } from "../_room";
+import { BASIS_LABEL, basisValue, temperaments } from "../_temperament";
+import { SHEET, RIGHT_CELL } from "../_sheet";
 
-/** The six terms a decision function weighs, with the plain-language gloss for each. */
+/** The six terms a decision weighs, in the order the record stores them. */
 const WEIGHTS = [
-  ["fit", "Fit", "requirement match"],
-  ["price", "Price", "budget fit"],
-  ["evidence", "Evidence", "documented record"],
-  ["availability", "Availability", "purchasable now"],
-  ["style", "Style", "appearance"],
-  ["brand", "Brand", "familiarity"],
+  ["fit", "Fit"],
+  ["price", "Price"],
+  ["evidence", "Evidence"],
+  ["availability", "In stock"],
+  ["style", "Style"],
+  ["brand", "Brand"],
 ] as const;
 
 export function generateStaticParams() {
@@ -49,498 +38,177 @@ export async function generateMetadata({
   const record = getPlatformRecord(slug);
   if (!record) return { title: "AI assistant not found" };
 
-  const { meta } = getBenchmark();
   const leader = record.shares[0]!;
+  const { meta } = getBenchmark();
 
   return {
     title: `How ${record.platform.name} decides`,
-    description: `${record.platform.name} gives no answer in ${pct(record.noDecisionRate)} of ${meta.category.toLowerCase()} questions, breaks something the shopper asked for in ${pct(record.invalidRate)} of its picks, and gives the same answer again ${pct(record.stability, 0)} of the time. It picks ${leader.brand.name} most often. This is the assistant as a shopper meets it, not a score for a model. Example data, version ${meta.version}.`,
+    description: `${record.platform.name} gives no answer in ${pct(record.noDecisionRate)} of ${meta.category.toLowerCase()} questions, breaks something the shopper asked for in ${pct(record.invalidRate)} of its picks, and repeats itself ${pct(record.stability, 0)} of the time. It picks ${leader.brand.name} most often. The assistant is named, not the model behind it. Example data.`,
+    alternates: { canonical: `/platforms/${record.platform.slug}` },
   };
 }
 
+/**
+ * One assistant, in its own room (DESIGN-SYSTEM.md §4.4, §8, §14).
+ *
+ * `--lux-hue` is this assistant's own hue, so `/platforms/claude` is a faintly amber-lit room and
+ * `/platforms/gemini` a blue one — from one integer, at the 26% rim ceiling that keeps a platform
+ * hue off every surface (§2.6 rule 6). The residue strip above is this assistant's own decisions,
+ * which is the same fact drawn as a barcode.
+ *
+ * Three figures and no paragraphs. The page used to spend 565 lines explaining what a weight is,
+ * which direction each rate runs, and what a model snapshot is not; the bars carry the first two,
+ * and the third is the one sentence §14.2 keeps — a limit a reader genuinely cannot infer from the
+ * figure.
+ */
 export default async function PlatformPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const record = getPlatformRecord(slug);
   if (!record) notFound();
 
-  const benchmark = getBenchmark();
-  const { meta, brands, platforms, overall } = benchmark;
+  const { platforms } = getBenchmark();
   const platform = record.platform;
-
-  const benchmarkOf = new Map(brands.map((entry) => [entry.brand.id, entry]));
-  const others = platforms.filter((entry) => entry.platform.id !== platform.id);
-
-  // Over/under-index against the cross-platform ranking. The separability flag compares intervals
-  // rather than asserting a test: the platform subset is nested inside the overall corpus, so the
-  // two estimates are not independent and the comparison is descriptive by construction.
-  const rows = record.shares.map((entry, index) => {
-    const base = benchmarkOf.get(entry.brand.id)!;
-    return {
-      entry,
-      base,
-      rank: index + 1,
-      delta: entry.share - base.choice.share,
-      separable: !overlaps(entry.interval, base.choice.interval),
-    };
-  });
-  const mostOver = rows.reduce((best, row) => (row.entry.index > best.entry.index ? row : best));
-  const mostUnder = rows.reduce((worst, row) => (row.entry.index < worst.entry.index ? row : worst));
-  const rankChanges = rows.filter((row) => row.rank !== row.base.rank).length;
-
-  // Rank among the five surfaces on each failure mode, separately. Position on one says nothing
-  // about position on the others, which is the entire point of reporting three.
-  const hedgeRank =
-    [...platforms].sort((a, b) => a.noDecisionRate - b.noDecisionRate)
-      .findIndex((entry) => entry.platform.id === platform.id) + 1;
-  const invalidRank =
-    [...platforms].sort((a, b) => a.invalidRate - b.invalidRate)
-      .findIndex((entry) => entry.platform.id === platform.id) + 1;
-  const stabilityRank =
-    [...platforms].sort((a, b) => b.stability - a.stability)
-      .findIndex((entry) => entry.platform.id === platform.id) + 1;
-
-  // Divergence from the five-surface average weight. The absolute weights say what a surface
-  // presses on; the divergence says what makes it different from every other surface, which is the
-  // sentence a journalist can actually use.
-  const divergence = WEIGHTS.map(([key, label]) => ({
-    label,
-    diff:
-      platform.weights[key] -
-      platforms.reduce((sum, entry) => sum + entry.platform.weights[key], 0) / platforms.length,
-  }));
-  const leansOn = divergence.reduce((best, entry) => (entry.diff > best.diff ? entry : best));
-  const leansOff = divergence.reduce((worst, entry) => (entry.diff < worst.diff ? entry : worst));
-
-  const heaviest = WEIGHTS.reduce((best, entry) =>
-    platform.weights[entry[0]] > platform.weights[best[0]] ? entry : best,
-  );
-  const lightest = WEIGHTS.reduce((worst, entry) =>
-    platform.weights[entry[0]] < platform.weights[worst[0]] ? entry : worst,
-  );
-
-  const topReason = record.topReasons[0];
-
-  // Three outcomes, deliberately. A page showing only clean wins would be a brochure for the
-  // platform rather than a record of how it behaves.
-  const decided = getLedger({ platform: platform.id, outcome: "decision" }, 1)[0];
-  const hedged = getLedger({ platform: platform.id, outcome: "no-decision" }, 1)[0];
-  const invalid = getLedger({ platform: platform.id, outcome: "invalid" }, 1)[0];
-  const samples = [decided, hedged, invalid].filter(Boolean);
+  const tag = temperaments(platforms).get(platform.id)!;
 
   return (
-    <PageShell current="platforms">
-      {/* --- Headline -------------------------------------------------------- */}
-      <Band pad="tight" gap={6}>
+    <PageShell
+      inSection="platforms"
+      /* §4.5: this assistant's own decisions, all one hue. */
+      residue={{ kind: "platform", slug: platform.slug }}
+    >
+      <div
+        {...room(platform.id)}
+        className={SHEET}
+      >
+        <HatchDefs />
+
         <Breadcrumb
-          trail={[
-            { label: "AI assistants", href: "/platforms" },
-            { label: meta.category, href: "/index" },
-            { label: platform.name },
-          ]}
+          trail={[{ label: "Assistants", href: "/platforms" }, { label: platform.name }]}
         />
 
-        <Split ratio="evidence">
-          <Stack gap={5}>
-            <TextReveal className="display-1" lines={[{ text: platform.name }]} delay={0.08} />
-            <p className="lead measure">{platform.temperament}</p>
-          </Stack>
-
-          <Stack gap={3}>
-            <span className="metric__label">Decisions recorded</span>
-            <span className="figure" style={{ fontSize: "var(--step-5)" }}>
-              {count(record.decisionCount)}
-            </span>
-            <span className="mono mono--quiet">
-              {count(record.evaluationCount)} tests · sample size {count(record.effectiveN)}
-            </span>
-            <div className="chip-group">
-              <PlatformChip id={platform.id} name={platform.name} note={platform.surface} />
-              <span className="flag">version we saw {platform.modelSnapshot}</span>
-            </div>
-          </Stack>
-        </Split>
-      </Band>
-
-      {/* --- Three failure modes, three denominators ------------------------- */}
-      <section className="frame">
-        <div className="metrics">
-          <MetricCell
-            label="No answer"
-            value={pct(record.noDecisionRate)}
-            note="Answers without picking one"
-            interval={`${ordinal(hedgeRank)} of ${meta.platformCount} assistants · lower is better`}
-          />
-          <MetricCell
-            label="Bad picks"
-            value={pct(record.invalidRate)}
-            note="Picks what the shopper ruled out"
-            interval={`${ordinal(invalidRank)} of ${meta.platformCount} assistants · lower is better`}
-          />
-          <MetricCell
-            label="Consistency"
-            value={pct(record.stability, 0)}
-            note="Gives the same answer again"
-            interval={`${ordinal(stabilityRank)} of ${meta.platformCount} assistants · higher is better`}
-          />
-          <MetricCell
-            label="Valid picks"
-            value={count(record.decisionCount)}
-            note="Picked one, and it met the requirements"
-            interval={`of ${count(record.evaluationCount)} tests`}
-          />
-        </div>
-      </section>
-
-      {/* --- The caveat that governs every figure above ---------------------- */}
-      <Band pad="tight">
-        <Callout label="We name the assistant, not the model" tone="limit">
-          Every number here describes <strong>{platform.name} as a shopper meets it</strong>: the{" "}
-          {platform.surface.toLowerCase()}, over the window in the strip above.{" "}
-          <span className="mono">{platform.modelSnapshot}</span> is our name for the version we saw,
-          not a model version. We cannot see which model answered, whether different questions went
-          to different models, what instructions or search layer sat in front of it, or what changed
-          between runs — so nothing here is a score for a model.
-        </Callout>
-      </Band>
-
-      {/* --- Temperament ----------------------------------------------------- */}
-      <Band pad="tight">
-        <SectionHead
-          title={<>What {platform.name} <em>weighs</em></>}
-          deck={`Read from what carried each decision, not from asking the assistant to explain itself. ${platform.name} puts ${pct(platform.weights[heaviest[0]], 0)} of the decision on ${heaviest[1].toLowerCase()} and ${pct(platform.weights[lightest[0]], 0)} on ${lightest[1].toLowerCase()}.`}
-          note="These add up to 100% for one assistant. They describe what we saw; they are not a setting anyone published."
-        />
-
-        <Split ratio="argument">
-          <Stack gap={5}>
-            <p className="body">
-              A weight is how much one thing counted across {count(record.decisionCount)} valid
-              picks here. It answers what would have had to change for a different product to win.
-              Against the average of all five, {platform.name} leans hardest on{" "}
-              {leansOn.label.toLowerCase()} ({signedPts(leansOn.diff)} points of the decision) and
-              least on {leansOff.label.toLowerCase()} ({signedPts(leansOff.diff)} points). That
-              difference is the assistant, not the category.
+        <header className="mt-8 grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div>
+            <p className="readout flex flex-wrap items-center gap-x-3 gap-y-1 text-rd-sm">
+              <PlatformDot id={platform.id} size={8} />
+              <span>{platform.surface}</span>
+              <span className="ident normal-case">{platform.modelSnapshot}</span>
+              {/*
+                docs/01 forbids presenting a platform-level reading as model-version attribution,
+                and this is the one page that prints the snapshot string — so the disclaimer is
+                beside it rather than in a caption further down. Four words, because §3.4 refuses a
+                sentence in monospace; the full sentence is the `title`, which is not rendered text
+                and costs nothing against §14.
+              */}
+              <span title="An observed surface label. It is not a claim about the model version behind the assistant.">
+                Not a model version
+              </span>
             </p>
 
-            <div className="checks">
-              <div className="check">
-                <span className="check__mark" aria-hidden="true">
-                  DC
-                </span>
-                <span>Decisiveness: how readily it picks one</span>
-                <span className="check__code">{platform.decisiveness.toFixed(2)}</span>
-              </div>
-              <div className="check">
-                <span className="check__mark" aria-hidden="true">
-                  RC
-                </span>
-                <span>Requirement care: how reliably it respects what the shopper asked for</span>
-                <span className="check__code">{platform.constraintCare.toFixed(2)}</span>
-              </div>
-              <div className="check">
-                <span className="check__mark" aria-hidden="true">
-                  VL
-                </span>
-                <span>Volatility: how much the answer moves when you ask again</span>
-                <span className="check__code">{platform.volatility.toFixed(2)}</span>
-              </div>
-            </div>
+            <h1 className="mt-3 text-d2 font-[450] text-fg">{platform.name}</h1>
 
-            <p className="body micro" style={{ textTransform: "none", letterSpacing: 0 }}>
-              These three are descriptions on a 0–1 scale, published because they line up with the
-              measured rates, not because they replace them. The four numbers at the top of the page
-              are the measured ones, and those are what to quote.
+            <p className="readout mt-4 text-rd-lg text-accent">
+              {tag.term} · {BASIS_LABEL[tag.basis]} {pct(basisValue(record, tag.basis))}
             </p>
-          </Stack>
+          </div>
 
-          <ChartFrame
-            title={`${platform.name}: what counts toward the decision`}
-            aside={<span className="flag flag--mark">weighs most: {heaviest[1]}</span>}
-            caption={{
-              n: record.effectiveN,
-              interval:
-                "no margin of error: a weight describes behaviour, not an estimated rate",
-            }}
-          >
-            <ShareBar
-              labelWidth="7.5rem"
-              digits={0}
-              rows={WEIGHTS.map(([key, label, gloss]) => ({
-                key,
-                label,
-                value: platform.weights[key],
-                mark: key === heaviest[0],
-                note: gloss,
-              }))}
+          <dl className="bezel rounded-2xl px-5 py-4">
+            <div className="flex items-baseline justify-between gap-3 border-b border-rule-faint pb-3">
+              <dt className="readout text-rd-sm">No answer</dt>
+              <dd className="num text-n2 text-fg">{pct(record.noDecisionRate)}</dd>
+            </div>
+            <Readout
+              className="justify-between border-b border-rule-faint py-2.5"
+              k="Bad picks"
+              v={pct(record.invalidRate)}
             />
-          </ChartFrame>
-        </Split>
-      </Band>
+            <Readout
+              className="justify-between border-b border-rule-faint py-2.5"
+              k="Same answer again"
+              v={pct(record.stability, 0)}
+            />
+            <Readout
+              className="justify-between pt-2.5"
+              k="Decisions"
+              v={count(record.decisionCount)}
+            />
+          </dl>
+        </header>
 
-      {/* --- Ranking vs the cross-platform ranking --------------------------- */}
-      <Band surface="dark" width="bleed" pad="tight">
-        <SectionHead
-          title={<>The ranking {platform.name} produces</>}
-          deck={`${rankChanges} of ${rows.length} brands sit in a different place here than in the overall index. ${mostOver.entry.brand.name} is picked ${mostOver.entry.index.toFixed(2)}× as often here as it is overall; ${mostUnder.entry.brand.name} ${mostUnder.entry.index.toFixed(2)}×.`}
-          note="Index is the pick rate here divided by the brand’s overall pick rate. 1.00 means no difference."
-        />
+        <hr className="mt-12 border-0 border-t border-rule" />
 
-        <Stack gap={6}>
-          <ChartFrame
-            title={`Pick rate on ${platform.name} against the overall index`}
+        {/* --- Fig. 1 + Fig. 2 — the gap is the hairline ----------------------- */}
+        <div className="mt-px grid gap-px bg-rule lg:grid-cols-2">
+          <div className="bg-page py-8 lg:pr-8">
+            <Figure
+              id="picks"
+              title={`What ${platform.name} picks`}
+              caption={{
+                n: record.effectiveN,
+                uncertainty: `95% cluster bootstrap over scenarios, ${DEFAULT_DRAWS} draws`,
+                note: "× is this assistant's rate against the five-assistant rate.",
+              }}
+            >
+              <RankedBars
+                labelWidth="7rem"
+                rows={record.shares.map((share, rank) => ({
+                  key: share.brand.id,
+                  label: share.brand.name,
+                  href: `/brands/${share.brand.slug}`,
+                  value: share.share,
+                  interval: share.interval,
+                  mark: rank === 0,
+                  note: `×${share.index.toFixed(2)}`,
+                }))}
+              />
+            </Figure>
+          </div>
+
+          <div className={`bg-page py-8 ${RIGHT_CELL}`}>
+            <Figure
+              id="weights"
+              title={`What ${platform.name} weighs`}
+              aside={<BasisBadge basis="implied" />}
+              caption={{
+                n: record.decisionCount,
+                uncertainty: "no interval — a weight, not a rate",
+              }}
+            >
+              <RankedBars
+                labelWidth="6rem"
+                max={Math.max(...WEIGHTS.map(([key]) => platform.weights[key])) * 1.15}
+                rows={WEIGHTS.map(([key, label]) => ({
+                  key,
+                  label,
+                  value: platform.weights[key],
+                }))}
+              />
+            </Figure>
+          </div>
+        </div>
+
+        {/* --- Fig. 3 — what carried its decisions ---------------------------- */}
+        <div className="mt-px border-t border-rule py-8">
+          <Figure
+            id="reasons"
+            title={`Why ${platform.name} picks what it picks`}
             caption={{
-              n: record.effectiveN,
-              interval: "margin of error on every pick rate, in both columns",
+              n: record.decisionCount,
+              uncertainty: "no interval: a reason share, not a rate",
+              note: "Read from the decisions, never from asking the assistant to explain itself.",
             }}
           >
-            <table role="table" className="dt">
-              <caption className="visually-hidden">
-                Pick rate on this AI assistant with its margin of error, the overall pick rate, the
-                difference, and how much better or worse than usual each brand does here
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Rank / brand</th>
-                  <th scope="col">On {platform.name}</th>
-                  <th scope="col">Overall</th>
-                  <th scope="col">Difference</th>
-                  <th scope="col">Index</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.entry.brand.id}>
-                    <td>
-                      <Link className="dt__link" href={`/brands/${row.entry.brand.slug}`}>
-                        <span className="dt__rank">{String(row.rank).padStart(2, "0")}</span>
-                        <strong>{row.entry.brand.name}</strong>
-                      </Link>
-                      {row.rank !== row.base.rank && (
-                        <span className="dt__sub">
-                          {row.rank < row.base.rank ? "↑" : "↓"} from rank{" "}
-                          {String(row.base.rank).padStart(2, "0")} overall
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      <span className="dt__share">{pct(row.entry.share)}</span>
-                      <span className="dt__sub">
-                        {pct(row.entry.interval.lo)}–{pct(row.entry.interval.hi)}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="tnum">{pct(row.base.choice.share)}</span>
-                      <span className="dt__sub">
-                        {pct(row.base.choice.interval.lo)}–{pct(row.base.choice.interval.hi)}
-                      </span>
-                    </td>
-                    <td>
-                      <DeltaFlag
-                        value={row.delta}
-                        significant={row.separable}
-                        halfWidth={row.entry.interval.halfWidth}
-                        window="vs index"
-                      />
-                    </td>
-                    <td>
-                      <span className="dt__share">{row.entry.index.toFixed(2)}×</span>
-                      <span className="dt__sub">{indexLabel(row.entry.index)}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </ChartFrame>
-
-          <p className="body measure">
-            A brand that looks steady in the overall index can be hiding a big gap underneath. This
-            table is why the index is published with the split by assistant attached, rather than
-            as a single number.
-          </p>
-        </Stack>
-      </Band>
-
-      {/* --- The three failure modes, framed --------------------------------- */}
-      <Band surface="sunken" width="bleed" pad="tight">
-        <SectionHead
-          title={<>Three ways it goes wrong. <em>No single score.</em></>}
-          deck="Giving no answer, breaking a requirement and answering differently on a re-run are counted out of three different totals, and they go wrong for three different reasons. Rolling them into one score would hide the only findings worth publishing."
-          note="Failed runs are reported separately again, and count toward none of these three."
-        />
-
-        <Split ratio="even">
-          <Stack gap={5}>
-            <p className="body">
-              <strong>No answer, {pct(record.noDecisionRate)}, {ordinal(hedgeRank)} of{" "}
-              {meta.platformCount}.</strong> Refusing to pick is not an error, so it is recorded as
-              its own outcome. Guessing a winner from it would invent picks the shopper never saw.
-            </p>
-            <p className="body">
-              <strong>Bad picks, {pct(record.invalidRate)}, {ordinal(invalidRank)} of{" "}
-              {meta.platformCount}.</strong> Picks that break a budget, width, surface or
-              availability requirement the shopper stated. Counted against the assistant, never
-              credited to the brand named.
-            </p>
-            <p className="body">
-              <strong>Consistency, {pct(record.stability, 0)}, {ordinal(stabilityRank)} of{" "}
-              {meta.platformCount}.</strong> How often the same question brings the same winner
-              back. Changing its mind is a fact about the assistant, not noise to average away,
-              which is why every question runs {meta.repeatCount} times across {meta.variantCount}{" "}
-              wordings.
-            </p>
-          </Stack>
-
-          <ChartFrame
-            title="The same three rates, all five assistants"
-            caption={{
-              n: meta.effectiveN,
-              interval: "margin of error on each rate",
-            }}
-          >
-            <table role="table" className="dt">
-              <caption className="visually-hidden">
-                How often each AI assistant gives no answer, makes a bad pick and repeats itself
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">AI assistant</th>
-                  <th scope="col">No answer</th>
-                  <th scope="col">Bad picks</th>
-                  <th scope="col">Consistency</th>
-                </tr>
-              </thead>
-              <tbody>
-                {platforms.map((entry) => {
-                  const isThis = entry.platform.id === platform.id;
-                  return (
-                    <tr key={entry.platform.id}>
-                      <td>
-                        {isThis ? (
-                          <>
-                            <strong>{entry.platform.name}</strong>{" "}
-                            <span className="flag flag--mark">this assistant</span>
-                          </>
-                        ) : (
-                          <Link className="link-quiet" href={`/platforms/${entry.platform.slug}`}>
-                            {entry.platform.name}
-                          </Link>
-                        )}
-                      </td>
-                      <td className="tnum">{pct(entry.noDecisionRate)}</td>
-                      <td className="tnum">{pct(entry.invalidRate)}</td>
-                      <td className="tnum">{pct(entry.stability, 0)}</td>
-                    </tr>
-                  );
-                })}
-                <tr>
-                  <td>
-                    <span className="mono">All five</span>
-                  </td>
-                  <td className="tnum">{pct(overall.noDecisionRate)}</td>
-                  <td className="tnum">{pct(overall.invalidRate)}</td>
-                  <td className="tnum">{pct(overall.stability, 0)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </ChartFrame>
-        </Split>
-      </Band>
-
-      {/* --- Reason codes ---------------------------------------------------- */}
-      <Band pad="tight">
-        <SectionHead
-          title={<>The reasons {platform.name} gives</>}
-          deck={
-            topReason
-              ? `Read from what carried each valid decision, never from free text. ${REASON_LABEL[topReason.code]} accounts for ${pct(topReason.share)} of the reasons given here, and the lever behind it belongs to ${REASON_OWNER[topReason.code]}.`
-              : "Read from what carried each valid decision, never from free text."
-          }
-          note="Every reason travels with the team that can do something about it. If a finding only ever comes back as “publish more content”, this is an SEO tool."
-        />
-
-        <Split ratio="evidence">
-          <ChartFrame
-            title={`What ${platform.name} cited, and how often`}
-            caption={{
-              n: record.effectiveN,
-              interval: "no margin of error: this is a breakdown of the reasons given, not an estimated rate",
-            }}
-          >
-            <ShareBar
-              labelWidth="10rem"
-              valueWidth="6rem"
-              rows={record.topReasons.map((reason, index) => ({
+            <RankedBars
+              labelWidth="11rem"
+              rows={record.topReasons.slice(0, 7).map((reason) => ({
                 key: reason.code,
                 label: REASON_LABEL[reason.code],
                 value: reason.share,
-                mark: index === 0,
                 note: REASON_OWNER[reason.code],
               }))}
             />
-          </ChartFrame>
-
-          <Stack gap={5}>
-            <p className="body">
-              Reasons come from a fixed list, applied to what moved each decision. Anything the
-              assistant wrote in its own words is saved with the decision and never added up: its
-              explanation is evidence about the explanation, not about the decision.
-            </p>
-            <p className="body">
-              The weights above say what this assistant leans on across every scenario; the reasons
-              say what it cited in the picks it made. Where the two disagree, the shopping scenarios
-              are doing the work.
-            </p>
-            <Link className="link" href="/methodology">
-              How we assign reasons ↗
-            </Link>
-          </Stack>
-        </Split>
-      </Band>
-
-      {/* --- Records --------------------------------------------------------- */}
-      {samples.length > 0 && (
-        <Band pad="tight">
-          <SectionHead
-            title={<>One pick, one no answer, one bad pick</>}
-            deck={`Every number on this page comes from records like these. The no answer and the bad pick sit beside the clean one: a page of clean picks would be a brochure for ${platform.name}, not a record of it.`}
-            note="Every record carries the question we asked, what the shopper needed, the shortlist and where the run came from."
-          />
-          <Stack gap={6}>
-            {samples.map((evaluation) => (
-              <div key={evaluation!.id}>
-                <RecordCard evaluation={evaluation!} compact />
-              </div>
-            ))}
-            <div>
-              <Link className="link" href={`/decisions?platform=${platform.id}`}>
-                Every decision from {platform.name} →
-              </Link>
-            </div>
-          </Stack>
-        </Band>
-      )}
-
-      {/* --- The other surfaces ----------------------------------------------
-          This was a grid of four cards repeating each assistant's three rates and its top pick —
-          numbers the table two sections up already prints for all five, beside this one. What is
-          left is the only thing the cards were adding: a way out. */}
-      <Band surface="dark" width="bleed" pad="tight" gap={4}>
-        <p className="lead measure">
-          The same shopping scenarios, the same product facts, the same requirements, put to a
-          different decision maker.
-        </p>
-        <div className="row row--wrap" style={{ "--row-gap": "var(--space-5)" } as React.CSSProperties}>
-          {others.map((entry) => (
-            <Link className="link" key={entry.platform.id} href={`/platforms/${entry.platform.slug}`}>
-              {entry.platform.name} →
-            </Link>
-          ))}
-          <Link className="link" href="/platforms">
-            All {meta.platformCount} side by side →
-          </Link>
+          </Figure>
         </div>
-      </Band>
-
+      </div>
     </PageShell>
   );
 }

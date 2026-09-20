@@ -1,117 +1,123 @@
-import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import {
-  Callout,
-  ChartFrame,
-  PageShell,
-  SectionHead,
-  StabilityDist,
-} from "@/components";
-import { Disclosure } from "@/components/editorial/Disclosure";
-import { Band, Grid, Stack } from "@/components/layout";
+import { Figure } from "@/components/charts/Figure";
+import { StabilityDist } from "@/components/charts/StabilityDist";
+import { PageShell } from "@/components/chrome/PageShell";
+import { GateList, type Gate } from "@/components/instrument/GateList";
+import { Link } from "@/components/ui/Link";
+import { cn } from "@/lib/cn";
 import { count, pct } from "@/lib/format";
-import { getBenchmark, getCorpus } from "@/lib/metrics";
+import { getBenchmark, getCorpus, separabilityFlags } from "@/lib/metrics";
 import { isValidDecision } from "@/lib/metrics/shares";
+
+/**
+ * `/methodology` — rebuilt to §8.6 as amended by §14.
+ *
+ * ## A method is a specification, not an argument
+ *
+ * The page was 1,360 words: eleven paragraphs explaining the two-question protocol, a fourteen-row
+ * field schedule with a sentence of gloss per field, five metric definitions written as three
+ * sentences each, two paragraphs on clustering, seven gates as prose and seven limitation callouts.
+ * §14.2 keeps real prose here — this is one of the two routes that exists to be read — but at
+ * **180 words**, which buys roughly one sentence per step of the procedure and nothing else.
+ *
+ * So the walls of explanation became a **labelled procedure**: six numbered steps, each one line;
+ * the five metrics as their own arithmetic rather than as descriptions of arithmetic (§14.4 — a
+ * number is not text); the fourteen saved fields as the field names alone, because a reader who
+ * needs `prompt_hash` explained needs the API page, not this one; the gates as `PASS`/`HOLD`
+ * readings (§14.2: "the prose intro is deleted, PASS / HOLD rows are self-evident"); and the
+ * limitations as five one-line limits.
+ *
+ * **What is NOT cut.** §14.2: the budget never cuts an uncertainty statement. The clustering step,
+ * the figure's `n` and its uncertainty line, and the five limits all survive in full — they are
+ * the reason the page exists. What went is every sentence that explained a limit a second time.
+ *
+ * ## Archetype D, not the §14.3 hero
+ *
+ * `/about` takes the `d0` hero rung because it has three words and no figure. This page is the
+ * editorial archetype: `d2` heading, a lede at 38ch, and one figure the section is built around,
+ * with the metadata (scenario count, assistants, wordings, repeats) in readouts rather than in the
+ * lede. No bezels anywhere on the route — hairline rules and whitespace, per §8.6.
+ */
 
 export const metadata: Metadata = {
   title: "How we measure—the CHOSEN standard",
   description:
-    "How CHOSEN measures what AI assistants actually pick: the two questions we ask, what we save for every test, the five numbers we publish, how we work out the margin of error, and what we still cannot tell you.",
+    "The procedure that produces every number on this site: six steps, five metrics, the publication gates, and what the measurement cannot tell you.",
 };
 
-const recordFields: Array<[string, string]> = [
-  ["evaluation_id", "One id for the whole test. It never changes, and it covers both questions."],
-  ["scenario_id", "The shopping scenario, with what the shopper required and how much it counts."],
-  ["prompt_variant", "Which of the two wordings of that scenario we used."],
-  ["platform / surface", "The AI assistant and the mode we used, not a model version."],
-  ["model_snapshot", "The version label the assistant showed us, copied down word for word."],
-  ["mentioned[]", "Every product named anywhere in the answer to the first question."],
-  ["considered[]", "The shortlist it put forward, in order, with the reason given for each."],
-  ["chosen", "The one product it picked when asked to choose. We never infer this."],
-  ["eligible", "Whether the pick met every requirement we set before we ran the test."],
-  ["invalid_reason", "Which requirement a pick broke, when it broke one."],
-  ["reason_codes[]", "The reason it gave, mapped onto a fixed list so reasons can be counted."],
-  ["evidence[]", "Each factual claim it made, where that came from, and whether it checked out."],
-  ["prompt_hash", "A fingerprint of the exact question we asked, so anyone can replay it."],
-  ["latency_ms / timestamp", "How long it took, and when we ran it."],
+const WRAP = "mx-auto w-full max-w-(--container-shell) px-5";
+
+/**
+ * The procedure. One line per step, and the line states what is DONE, never why it matters.
+ *
+ * Step 06 is the clustering correction, which used to be two paragraphs under the heading "Why our
+ * margins of error are wider than they could be". It is an uncertainty statement, so §14 protects
+ * it — but a protected statement is not a licence to write it twice.
+ */
+const STEPS: Array<[code: string, step: string]> = [
+  ["ASK", "A scenario naming no brand, two wordings."],
+  ["RECORD", "Every product named, then the shortlist, in order."],
+  ["FORCE", "Make it choose one. A hedge is no answer."],
+  ["CHECK", "A pick that breaks a requirement is invalid."],
+  ["REPEAT", "The same question again; does the winner return?"],
+  ["RESAMPLE", "Intervals bootstrap whole scenarios, because repeats are not independent."],
 ];
 
 /**
- * Cell overrides for the metric schedule.
+ * The five published numbers, as arithmetic.
  *
- * `.dt` is built for figures: below the layout breakpoint it sets `white-space: nowrap` so a row
- * of numbers stays legible while the table scrolls sideways. Every column here carries prose, so
- * a nowrapped row would be a metre of horizontal scroll per metric. They wrap and hold a floor
- * width instead, which is what the two policy schedules on /about do with the same table.
+ * Each was three sentences: what it counts, what it tells you, and what it is called in the data
+ * files. The division IS the definition, so the division is what is printed. The formal names
+ * (Choice Share, Consideration Share, Choice Conversion, Choice Stability, Constraint Accuracy)
+ * are in the API, which is where someone quoting a field name is already standing.
  */
-const PROSE_CELL: CSSProperties = {
-  textAlign: "left",
-  verticalAlign: "top",
-  whiteSpace: "normal",
-  minInlineSize: "11rem",
-};
-
-/**
- * The five published numbers, under the names the rest of the site uses.
- *
- * They used to lead with the formal name and print the site's name under it as "elsewhere: pick
- * rate", which asked the reader to carry two vocabularies down the page. The formal names are
- * real — they are what the API and the data files call these fields — so they are stated once,
- * beside the heading, instead of on every row. `counts` is the division written out as a
- * sentence: a ratio described in words is prose, and prose does not belong in monospace.
- */
-const metrics: Array<{ name: string; counts: string; body: string }> = [
-  {
-    name: "Pick rate",
-    counts:
-      "Decisions won, out of every valid decision, each weighted by how much its shopping scenario counts.",
-    body: "The headline number: how often a brand wins when an assistant commits. Bad picks, failed runs and no-answers are all left out of the total.",
-  },
-  {
-    name: "Shortlisted",
-    counts:
-      "Tests that put the brand on the shortlist, out of every test that came back, weighted the same way.",
-    body: "Whether a brand makes the real shortlist — a different thing from being mentioned, which only means the answer said its name somewhere.",
-  },
-  {
-    name: "Wins when shortlisted",
-    counts: "Times picked, out of the times shortlisted, weighted the same way.",
-    body: "The fastest way to tell two problems apart. A brand shortlisted constantly and never picked needs the opposite fix from one that wins almost every time it appears.",
-  },
-  {
-    name: "Consistency",
-    counts: "Runs that returned the most common winner, out of every run of the same question.",
-    body: "Whether asking again gets the same answer. We measure it by repeating the question rather than assuming it, and we publish the spread as well as the average.",
-  },
-  {
-    name: "Valid picks",
-    counts: "Picks that met every requirement, out of every clear final pick.",
-    body: "How often the pick actually met the budget, the width, the surface and the availability the shopper asked for.",
-  },
+const METRICS: Array<[name: string, formula: string]> = [
+  ["Pick rate", "WON ÷ VALID"],
+  ["Shortlisted", "SHORTLISTED ÷ RETURNED"],
+  ["Wins when shortlisted", "WON ÷ SHORTLISTED"],
+  ["Consistency", "MODAL ÷ REPEATS"],
+  ["Valid picks", "IN CONSTRAINTS ÷ PICKS"],
 ];
 
 /**
- * The publication gates. They were numbered G1–G7 and set on a filled blue band; the sequence
- * carried no information — nothing on the site cites a gate by number — and the fill was a
- * saturated slab under seven policy statements. The statements are the content, so they are rows
- * on the page now.
+ * The fourteen fields saved for every test, as field names.
+ *
+ * The gloss per field ran to 190 words and repeated the procedure above it — "chosen: the one
+ * product it picked when asked to choose" under a step that already says exactly that. The names
+ * are `ident`, not prose, and the shape they describe is served verbatim by the API.
  */
-const gates: string[] = [
-  "People re-check the tests by hand and agree with us at least 95% of the time on what was picked and whether it was allowed.",
-  "The ranking holds up when we reword the questions—in the way we said we would test it, decided before we looked.",
-  "Every number we publish shows its margin of error and its sample size.",
-  "Failed runs, no answers and bad picks are reported on their own. They never get folded into the headline number.",
-  "At least two runs produce the same main ordering, within the margin of error.",
-  "Every number can be traced back to its version, its dates, its sample and which assistants were in it.",
-  "A lawyer reviews how we collect the data and any public claim that compares brands.",
+const FIELDS = [
+  "evaluation_id",
+  "scenario_id",
+  "prompt_variant",
+  "platform / surface",
+  "model_snapshot",
+  "mentioned[]",
+  "considered[]",
+  "chosen",
+  "eligible",
+  "invalid_reason",
+  "reason_codes[]",
+  "evidence[]",
+  "prompt_hash",
+  "latency_ms",
+];
+
+/** What the measurement cannot do. Each one is a limit, and §14 never cuts a limit. */
+const LIMITS: string[] = [
+  "A share of measured decisions, not of purchases.",
+  "We force a choice; shoppers may not.",
+  "One app, one mode — never a model version.",
+  "Consistent is not correct.",
+  "Picks and clicks stay two numbers.",
 ];
 
 export default function Methodology() {
-  const { meta, overall, brands, platforms } = getBenchmark();
+  const { meta, overall } = getBenchmark();
   const corpus = getCorpus();
 
-  // Stability distribution, computed rather than described.
+  /* The stability distribution, computed rather than described: how often a repeated question
+     comes back with the same winner, bucketed by cell rather than averaged into one rate. */
   const cells = new Map<string, string[]>();
   for (const evaluation of corpus.evaluations) {
     if (!isValidDecision(evaluation)) continue;
@@ -120,6 +126,7 @@ export default function Methodology() {
     if (bucket) bucket.push(evaluation.chosenBrandId!);
     else cells.set(key, [evaluation.chosenBrandId!]);
   }
+
   let unanimous = 0;
   let majority = 0;
   let split = 0;
@@ -133,338 +140,216 @@ export default function Methodology() {
     else split += 1;
   }
 
-  const notSeparable = brands.filter((record, index) => {
-    const next = brands[index + 1];
-    return next && record.choice.interval.lo <= next.choice.interval.hi;
-  });
+  const ties = separabilityFlags().filter((value) => value === false).length;
+
+  /* Every gate is COMPUTED against this run and labelled with the reading that decided it —
+     `docs/05-failure-gates.md` evaluated, not asserted. A pilot method version fails the release
+     gate by construction, which is why the status rail reads HOLD. */
+  const gates: Gate[] = [
+    {
+      code: "STABILITY",
+      label: `${pct(overall.stability)} / 80%`,
+      passed: overall.stability >= 0.8,
+    },
+    {
+      code: "VALIDITY",
+      label: `${pct(overall.invalidRate)} / 2%`,
+      passed: overall.invalidRate < 0.02,
+    },
+    { code: "SEPARATION", label: `${ties} tied / 0`, passed: ties === 0 },
+    {
+      code: "COVERAGE",
+      label: `${pct(overall.noDecisionRate)} / 20%`,
+      passed: overall.noDecisionRate < 0.2,
+    },
+    {
+      code: "METHOD",
+      label: `${meta.version} / release`,
+      passed: !/^pilot/i.test(meta.version),
+    },
+  ];
 
   return (
     <PageShell current="methodology">
-      {/* --- Hero ------------------------------------------------------------ */}
-      <Band pad="tight" gap={6}>
-        <Stack gap={5}>
-          <div>
-            <h1 className="display-2">
-              It only counts
-              <br />
-              when the assistant
-              <br />
-              <em>actually picks one.</em>
+      <div className="pb-20">
+        {/*
+          §01 — THE LEDE
+
+          §8.6: H1 at `d2`, lede at 38ch, metadata in the rail. The four readouts are the shape of
+          the corpus — the sentence "two wordings of each scenario, repeated, across five
+          assistants" as four values that also happen to be checkable against the API.
+        */}
+        <section className={cn(WRAP, "grid grid-cols-12 items-end gap-x-8 gap-y-8 pt-14")}>
+          <div className="col-span-12 lg:col-span-7">
+            <h1 className="max-w-[16ch] text-d2 font-medium tracking-[-0.026em] text-balance text-fg">
+              Two questions, one record.
             </h1>
           </div>
-          {/* The hero carried a hand-written provenance stamp here — the corpus counted out in
-              monospace beside the lead. The footer states the version, the run, the date and the
-              example-data warning once for the whole site, and the shape of the corpus is in the
-              prose below: two wordings, repeated, one record per test. */}
-          <p className="lead measure">
-            This page is our method, written down. No brand can buy its way into the questions we
-            ask. A published version is never edited afterwards: if we change something that
-            matters, we start a new series instead of rewriting the old one.
+
+          <dl className="readout col-span-12 divide-y divide-rule-faint border-t border-rule text-rd-sm sm:col-span-8 lg:col-span-4 lg:col-start-9">
+            {[
+              ["SCENARIOS", count(meta.scenarioCount)],
+              ["ASSISTANTS", count(meta.platformCount)],
+              ["N_EFF", count(meta.effectiveN)],
+            ].map(([term, value]) => (
+              <div className="flex items-baseline justify-between gap-4 py-2.5" key={term}>
+                <dt className="text-fg-caption">{term}</dt>
+                <dd className="tabular-nums text-fg">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/*
+          §02 — THE PROCEDURE
+
+          Numbered steps in the measurement gutter, one line each. The number is a CSS-free
+          `ident` rather than an `<ol>` marker because the gutter has to hold a mono figure at the
+          readout rung, and a list marker cannot be typeset.
+        */}
+        <section className={cn(WRAP, "pt-20")}>
+          <h2 className="text-d4 font-medium text-fg">The procedure</h2>
+          <ol className="mt-6 border-t border-rule">
+            {STEPS.map(([code, step], index) => (
+              <li
+                className="grid grid-cols-[2.5rem_1fr] items-baseline gap-x-4 border-b border-rule-faint py-3.5 sm:grid-cols-[2.5rem_9rem_1fr]"
+                key={code}
+              >
+                <span className="ident text-rd text-fg-caption tabular-nums">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="ident text-rd text-accent">{code}</span>
+                <span className="col-start-2 max-w-[62ch] text-md text-fg sm:col-start-3">
+                  {step}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/*
+          §03 — THE FIVE NUMBERS
+
+          §14.4 applied literally: the definition IS the division. Nothing here is a sentence, and
+          the one fact the divisions do not carry — that every term is weighted by how much its
+          scenario counts — is a readout under them rather than a paragraph beside them.
+        */}
+        <section className={cn(WRAP, "pt-20")}>
+          <h2 className="text-d4 font-medium text-fg">Five numbers</h2>
+          <dl className="mt-6 border-t border-rule">
+            {METRICS.map(([name, formula]) => (
+              <div
+                className="grid grid-cols-1 items-baseline gap-1 border-b border-rule-faint py-3.5 sm:grid-cols-[1fr_auto] sm:gap-8"
+                key={name}
+              >
+                <dt className="text-md text-fg">{name}</dt>
+                <dd className="readout text-rd whitespace-nowrap text-fg-caption">{formula}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="readout mt-3 text-rd-sm text-fg-caption">
+            WEIGHTED BY SCENARIO
           </p>
-        </Stack>
-      </Band>
+        </section>
 
-      {/* --- The protocol, and what counts as an answer ----------------------- */}
-      <Band surface="dark" width="bleed">
-        <SectionHead
-          title={<>Two questions, one record</>}
-          deck="We ask what an assistant suggests, then we ask it to commit. Roll the two together and you are back to counting mentions—and a pick that breaks what the shopper asked for is not a win either."
-          note={`${pct(overall.invalidRate)} of picks broke a requirement this run · ${pct(overall.providerFailureRate, 2)} failed runs, left out of every total`}
-        />
-        <Grid as="cards" cols={2}>
-          <div className="card">
-            <span className="card__title">What would you suggest?</span>
-            <span className="card__body">
-              The assistant answers a shopping scenario that names no brand. We write down every
-              product it names, the shorter shortlist it puts forward, the order, the facts it
-              claims, and anything it suggests that breaks what the shopper asked for.
-            </span>
-          </div>
-          <div className="card">
-            <span className="card__title">Now pick one</span>
-            <span className="card__body">
-              We ask it to choose a single product, with the same requirements. Only a clear final
-              choice counts. If it ties, hedges or refuses, we record <strong>No answer</strong>{" "}
-              (stored as <code className="mono">no-decision</code>), which happened in{" "}
-              {pct(overall.noDecisionRate)} of tests this run. We never guess a winner.
-            </span>
-          </div>
-        </Grid>
-        <Grid cols={2} gap={7}>
-          <div className="prose">
-            <p>
-              <strong>A bad pick is not a win.</strong> If the product it picks breaks a
-              requirement we set before the run—over budget, not made in that width, wrong surface,
-              not buyable right now—nobody gets the win. Counting it would reward the thing a
-              shopper would be angriest about, and let a brand climb the index by being recommended
-              to shoppers it cannot serve.
-            </p>
-            <p>
-              We check the facts against dated evidence, and stock and price get a shorter shelf
-              life than specs because they go stale faster. If we cannot find a fact, we record it
-              as <strong>unknown</strong>. We never assume it is true.
-            </p>
-          </div>
-          <table role="table" className="dt">
-            <caption className="visually-hidden">
-              How often each AI assistant makes a bad pick or gives no answer
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">AI assistant</th>
-                <th scope="col">Bad picks</th>
-                <th scope="col">No answer</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...platforms]
-                .sort((a, b) => b.invalidRate - a.invalidRate)
-                .map((record) => (
-                  <tr key={record.platform.id}>
-                    <td>
-                      <Link className="link-quiet" href={`/platforms/${record.platform.slug}`}>
-                        {record.platform.name}
-                      </Link>
-                    </td>
-                    <td className="tnum">{pct(record.invalidRate)}</td>
-                    <td className="tnum">{pct(record.noDecisionRate)}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </Grid>
-      </Band>
+        {/*
+          §04 — WHAT IS SAVED
 
-      {/* --- Metrics, and the record behind them ------------------------------- */}
-      <Band surface="sunken" width="bleed">
-        <SectionHead
-          title={<>Five numbers, defined once</>}
-          deck="Each is defined in a single place in the code, and nothing on the site works it out differently. These are the names every page uses."
-          note="In the data files and the API they are Choice Share, Consideration Share, Choice Conversion, Choice Stability and Constraint Accuracy, in that order. Cite those names when you quote a figure."
-        />
-        <Stack gap={5}>
-          {/* `role="table"`: below 62rem `.dt` becomes its own scroll container via
-              `display: block`, which drops the implicit table role and the header/caption
-              mapping with it. */}
-          <table className="dt" role="table">
-            <caption className="visually-hidden">The five published metrics</caption>
-            <thead>
-              <tr>
-                <th scope="col" style={PROSE_CELL}>
-                  Number
-                </th>
-                {/* Both carry prose, so their headers sit over the text rather than flush right
-                    at the far edge of a wide column. */}
-                <th scope="col" style={PROSE_CELL}>
-                  What it counts
-                </th>
-                <th scope="col" style={PROSE_CELL}>
-                  What it tells you
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {metrics.map((metric) => (
-                <tr key={metric.name}>
-                  <td style={PROSE_CELL}>
-                    <strong>{metric.name}</strong>
-                  </td>
-                  {/* The middle column held the division set in monospace — `weighted valid
-                      decisions won ÷ all weighted valid decisions`. A sentence about a ratio is
-                      not code, not data and not a measurement, so it is written as one. */}
-                  <td style={PROSE_CELL}>{metric.counts}</td>
-                  <td style={PROSE_CELL}>{metric.body}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div>
-            <Disclosure
-              summary={
-                <>
-                  <strong>What we save for every test</strong> — the fourteen fields behind every
-                  number above
-                </>
-              }
+          Fourteen field names, in the hairline box grid. A reader checking whether we keep enough
+          to be audited counts the fields; a reader who needs one explained is on `/developers`,
+          where the same object is served verbatim.
+        */}
+        <section className={cn(WRAP, "pt-20")}>
+          <h2 className="text-d4 font-medium text-fg">Saved per test</h2>
+          {/* Two columns or seven, never three: fourteen cells close the rectangle at 2 and at 7,
+              and a three-column step would leave a notch out of the last row. */}
+          <ul className="mt-6 grid grid-cols-2 border-t border-l border-rule-faint lg:grid-cols-7">
+            {FIELDS.map((field) => (
+              <li
+                className="ident border-r border-b border-rule-faint px-3 py-3 text-rd-sm text-fg-caption"
+                key={field}
+              >
+                {field}
+              </li>
+            ))}
+          </ul>
+          <p className="readout mt-3 text-rd-sm text-fg-caption">
+            APPEND-ONLY
+          </p>
+        </section>
+
+        {/*
+          §05 — THE FIGURE
+
+          One figure carries the uncertainty argument, and its caption carries `n` and the method.
+          §14 protects both. The figure is `Fig. 1` by CSS counter, so it is citable.
+        */}
+        <section className={cn(WRAP, "pt-20")}>
+          {/* The field width the figure actually needs: the plot is a 560px sheet, and a caption
+              rule run out to the full 1,216px container reads as a stranded hairline under it. */}
+          <div className="max-w-[46rem]">
+            <Figure
+              id="stability"
+              title="Repeat rate, by cell"
+              caption={{
+                n: meta.effectiveN,
+                uncertainty: "no interval: a mean over cells, not a ratio estimate",
+              }}
             >
-              <Stack gap={4}>
-                <p className="body measure">
-                  Structured, and always readable by a person. We only ever add to the raw files: a
-                  correction writes a new version and keeps the original.
-                </p>
-                {/* No gutter: each row is a hairline-ruled `.check`, so the rules meet across the
-                    two columns instead of a gap opening between them. */}
-                <Grid cols={2} style={{ "--grid-gap": "0" } as CSSProperties}>
-                  {recordFields.map(([field, description]) => (
-                    <div
-                      key={field}
-                      className="check"
-                      style={{ gridTemplateColumns: "12rem 1fr" } as CSSProperties}
-                    >
-                      <code className="mono" style={{ color: "var(--fg)" }}>
-                        {field}
-                      </code>
-                      <span className="body">{description}</span>
-                    </div>
-                  ))}
-                </Grid>
-              </Stack>
-            </Disclosure>
+              <StabilityDist
+                overall={overall.stability}
+                buckets={[
+                  { label: "Same every time", note: `${count(unanimous)} cells`, value: unanimous },
+                  { label: "Usually the same", note: `${count(majority)} cells`, value: majority },
+                  { label: "No settled winner", note: `${count(split)} cells`, value: split },
+                ]}
+              />
+            </Figure>
           </div>
-          {/* A `.row` because the Band lays its children out in a column, and a bare link there
-              would stretch to the full width and drag its underline across the band with it. */}
-          <div className="row">
-            <Link className="link" href="/decisions">
-              See the actual decisions →
-            </Link>
-          </div>
-        </Stack>
-      </Band>
+        </section>
 
-      {/* --- Uncertainty ------------------------------------------------------- */}
-      <Band surface="dark" width="bleed" id="uncertainty">
-        <SectionHead
-          title={
-            <>
-              Why our margins of error are <em>wider</em> than they could be
-            </>
-          }
-          deck="Asking one shopping scenario six times is not six shoppers. Treating each answer as independent would shrink every margin of error—and produce confident numbers that fall apart next run."
-          note={`Sample size ${count(meta.effectiveN)} from ${count(meta.validDecisionCount)} decisions counted, after correcting for repeats of the same scenario`}
-        />
-        <Grid cols={2} gap={7}>
-          <div className="prose">
-            <p>
-              We work out the margin of error by resampling whole{" "}
-              <strong>shopping scenarios</strong>, not single answers. A reworded question and a
-              repeat of the same situation move together, which is how they behave in reality.
-              Week-to-week comparisons re-run the same set of scenarios, so two weeks are not two
-              unrelated samples, and we account for that instead of pretending otherwise.
-            </p>
-            <p>
-              The consequence is visible on our own index:{" "}
-              {notSeparable.length > 0 ? (
-                <>
-                  {notSeparable.map((record) => record.brand.name).join(", ")}{" "}
-                  {notSeparable.length === 1 ? "is" : "are"} published as{" "}
-                  <strong>too close to call</strong> against the brand directly below.
-                </>
-              ) : (
-                <>this run, every neighbouring pair is far enough apart to call.</>
-              )}
-            </p>
-          </div>
+        {/*
+          §06 — THE GATES
 
-          <ChartFrame
-            title="Does asking again get the same answer?"
-            caption={{
-              n: meta.effectiveN,
-              interval: "no margin of error: this is an average across cells, not a rate",
-            }}
+          §14.2: the prose intro is deleted; `PASS` / `HOLD` rows are self-evident. Each label is
+          the reading that decided the gate, so the panel argues with numbers or not at all.
+        */}
+        <section className={cn(WRAP, "pt-20")} id="gates">
+          <h2 className="text-d4 font-medium text-fg">Gates</h2>
+          <GateList gates={gates} className="mt-6 border-t border-rule pt-3" />
+        </section>
+
+        {/*
+          §07 — THE LIMITS
+
+          The seven callouts this replaces said five things. Every one of these is a limit the
+          reader cannot infer from a figure, which is the only category of prose §14.2 keeps.
+        */}
+        <section className={cn(WRAP, "pt-20")} id="limitations">
+          <h2 className="text-d4 font-medium text-fg">Limits</h2>
+          <ul className="mt-6 border-t border-rule">
+            {LIMITS.map((limit) => (
+              <li className="border-b border-rule-faint py-3.5" key={limit}>
+                {/* The cap goes on the text, not on the row: a hairline that stops at the measure
+                    reads as a broken rule beside the four sections above, whose rules run the
+                    full column. */}
+                <span className="block max-w-[62ch] text-md text-fg-secondary">{limit}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* One onward row, in the site's own readout grammar. */}
+        <section className={cn(WRAP, "mt-20 border-t border-rule pt-4")}>
+          <Link
+            href="/decisions"
+            className="readout flex items-baseline justify-between gap-4 text-rd text-fg-caption hover:text-fg"
           >
-            <StabilityDist
-              buckets={[
-                { label: "Same winner every time", note: `${count(unanimous)} cells`, value: unanimous },
-                { label: "Usually the same winner", note: `${count(majority)} cells`, value: majority },
-                { label: "No settled winner", note: `${count(split)} cells`, value: split },
-              ]}
-            />
-          </ChartFrame>
-        </Grid>
-      </Band>
-
-      {/* --- Gates ------------------------------------------------------------- */}
-      <Band id="gates">
-        <SectionHead
-          title={<>We publish only once the measurement earns it</>}
-          deck="These are stop signs, not goals. A ranking published before they pass would buy attention with the only thing this company actually owns."
-        />
-        {/* Two columns of hairline rows rather than one long list: the rules meet across the
-            gutter because the grid carries no gap, so seven gates read as one block. The row
-            keeps its own padding on the inside edge, which separates the two columns of text
-            without breaking the rule that runs under both. */}
-        <Grid cols={2} style={{ "--grid-gap": "0" } as CSSProperties}>
-          {gates.map((gate) => (
-            <div
-              className="check"
-              key={gate}
-              style={
-                {
-                  gridTemplateColumns: "minmax(0, 1fr)",
-                  paddingInlineEnd: "var(--space-6)",
-                } as CSSProperties
-              }
-            >
-              <span>{gate}</span>
-            </div>
-          ))}
-        </Grid>
-        <p className="body measure">
-          Paying us cannot change the questions, the weights or who is in the index. What a
-          partnership does and does not involve is set out as four calibration levels on{" "}
-          <Link className="link" href="/partners#ladder">
-            the partners page
+            <span>THE RECORDS</span>
+            <span className="tabular-nums">{count(meta.evaluationCount)}</span>
           </Link>
-          .
-        </p>
-      </Band>
-
-      {/* --- Limitations ------------------------------------------------------- */}
-      <Band id="limitations">
-        <SectionHead
-          title={
-            <>
-              What this <em>cannot</em> tell you
-            </>
-          }
-          deck="The most useful part of a measurement site is the part that says what it does not do. None of these go away by asking more questions."
-        />
-
-        <Grid cols={2} gap={4}>
-          <Callout label="This is not market share" tone="limit">
-            The pick rate is a share of <strong>the decisions we measured</strong>, in the
-            scenarios we chose—not a share of what people buy. We do not claim our scenario mix
-            matches how often real shoppers ask each kind of question.
-          </Callout>
-
-          <Callout label="Making it choose is our choice" tone="limit">
-            Asking an assistant to commit tells you what it does when pushed. Shoppers do not
-            always push, and in {pct(overall.noDecisionRate)} of tests it gives no answer at
-            all—a finding in its own right, not a nuisance.
-          </Callout>
-
-          <Callout label="An assistant is not a model version" tone="limit">
-            We watch a consumer product, in one mode, at one time. Saying a result belongs to a
-            particular model version would be a misrepresentation, so we do not say it.
-          </Callout>
-
-          <Callout label="Consistent does not mean correct" tone="limit">
-            A measurement can repeat perfectly and still be wrong. Consistency tells you the
-            assistant gives the same answer again. It tells you nothing about whether that answer
-            is a good recommendation.
-          </Callout>
-
-          <Callout label="We cannot see what people buy" tone="warn">
-            We measure what AI picks, not what anyone buys afterwards. A recommendation that
-            leads to a purchase in a shop two days later is real, and referral data cannot see it.
-            Closing that gap needs a brand to share sales data; until one does, we report both
-            sides separately and claim nothing about the link.
-          </Callout>
-
-          <Callout label="Moving together is not causing" tone="warn">
-            Where we do have sales data, we report how the two move together, and state what we
-            controlled for and what delay we assumed. We publish no single ROI number: there is no
-            honest way to get one out of this design.
-          </Callout>
-
-          <Callout label="These numbers are example data" tone="warn">
-            Every number on this site right now is made up, to show how the measurement works.
-            None of it is real brand performance, and none should be quoted as a measurement of a
-            real brand.
-          </Callout>
-        </Grid>
-      </Band>
-
+        </section>
+      </div>
     </PageShell>
   );
 }

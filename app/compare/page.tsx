@@ -1,31 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Breadcrumb,
-  ChartFrame,
-  MetricCell,
-  PageShell,
-  SectionHead,
-  SubstitutionMatrix,
-} from "@/components";
-import { Band, Split, Stack } from "@/components/layout";
-import { TextReveal } from "@/components/motion/TextReveal";
-import { count, pct, pts, signedPts } from "@/lib/format";
+import { Figure } from "@/components/charts/Figure";
+import { HatchDefs } from "@/components/charts/HatchDefs";
+import { PageShell } from "@/components/chrome/PageShell";
+import { TCell, TH, THead, TRow, Table } from "@/components/ui/Table";
+import { count, signedPts } from "@/lib/format";
 import { getBenchmark, getHeadToHead, overlaps, pairSlug } from "@/lib/metrics";
+import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
+import { SHEET } from "@/app/platforms/_sheet";
 
 export const metadata: Metadata = {
   title: "Head to head—every pair of brands",
   description:
-    "Every pair of brands in the CHOSEN running-shoe index: how often AI picks each one, the gap between them, whether that gap is big enough to call, and how often a third brand took the decision instead. Example data.",
+    "Every pair of brands in the CHOSEN running-shoe index: the gap between them, whether that gap is bigger than the margin of error on either, and how often the two were on the same shortlist. Example data.",
   alternates: { canonical: "/compare" },
 };
 
+/**
+ * `/compare` — fifteen pairs, one table.
+ *
+ * The column that matters is CALLED. Any two brands have a gap; the question a benchmark is
+ * obliged to answer is whether its own sample can support the ordering, and the conservative test
+ * — do the two 95% intervals overlap — says no for several of these. Printing the unsettled pairs
+ * beside the settled ones, in the same column, is the argument. It needs no sentence.
+ *
+ * Canonicalised with `pairSlug` exactly as the route is, so this index and the page it links to can
+ * never disagree about which URL owns a comparison.
+ */
 export default function ComparePairsPage() {
-  const benchmark = getBenchmark();
-  const { meta, brands } = benchmark;
+  const { meta, brands } = getBenchmark();
 
-  // Every unordered pair, canonicalised the same way the route is, so this index and the pages it
-  // links to can never disagree about which URL owns a comparison.
   const pairs = brands
     .flatMap((a, index) =>
       brands.slice(index + 1).map((b) => {
@@ -40,188 +44,71 @@ export default function ComparePairsPage() {
         };
       }),
     )
-    .sort((x, y) => y.h2h.contestedCount - x.h2h.contestedCount);
+    .sort((x, y) => Math.abs(y.gap) - Math.abs(x.gap));
 
-  const unsettled = pairs.filter((entry) => !entry.separable);
-  const widest = pairs.reduce((worst, entry) =>
-    Math.abs(entry.gap) > Math.abs(worst.gap) ? entry : worst,
-  );
-  const busiest = pairs[0]!;
+  const called = pairs.filter((entry) => entry.separable).length;
 
   return (
-    <PageShell inSection="index">
-      {/* --- Headline -------------------------------------------------------- */}
-      <Band pad="tight" gap={6}>
-        <Breadcrumb
-          trail={[
-            { label: "Index", href: "/index" },
-            { label: "Head to head" },
-          ]}
-        />
+    <PageShell inSection="index" residue={{ kind: "corpus" }}>
+      <div className={SHEET}>
+        <HatchDefs />
 
-        <Split ratio="evidence">
-          <Stack gap={5}>
-            <TextReveal
-              className="display-1"
-              lines={[{ text: "Every pair," }, { text: "measured", em: true }]}
-              delay={0.1}
-            />
-            <p className="lead measure">
-              {pairs.length} comparisons across {brands.length} brands. Each one counts only the
-              decisions where both brands made the shortlist. {unsettled.length} of them are too
-              close to call.
-            </p>
-          </Stack>
+        <h1 className="text-d1 font-[450] text-fg">Every pair</h1>
 
-          <Stack gap={3}>
-            <span className="metric__label">Pairs too close to call</span>
-            <span className="figure figure--display">
-              {unsettled.length}
-            </span>
-            <span className="mono mono--quiet">
-              of {pairs.length} · their margins of error overlap
-            </span>
-          </Stack>
-        </Split>
-      </Band>
-
-      {/* --- Metric strip ----------------------------------------------------
-
-        Three cells, not four. The fourth was "Too close to call", which is the hero figure two
-        hundred pixels above it — the same number, twice, on one screen.
-      */}
-      <section className="frame">
-        <div className="metrics" style={{ "--cols": 3 } as React.CSSProperties}>
-          <MetricCell
-            label="Comparisons published"
-            value={String(pairs.length)}
-            note="Every pair, one page each"
-            interval={`${brands.length} brands in the index`}
-          />
-          <MetricCell
-            label="Widest gap"
-            value={`${pts(Math.abs(widest.gap))} points`}
-            note={`${widest.a.brand.name} and ${widest.b.brand.name}`}
-            interval={widest.separable ? "far enough apart to call" : "still too close to call"}
-          />
-          <MetricCell
-            label="Pair that met most"
-            value={count(busiest.h2h.contestedCount)}
-            note={`${busiest.a.brand.name} and ${busiest.b.brand.name} on the same shortlist`}
-            interval={`of ${count(meta.validDecisionCount)} decisions counted`}
-          />
-        </div>
-      </section>
-
-      {/* --- The pair table -------------------------------------------------- */}
-      <Band>
-        <SectionHead
-          title={
-            <>
-              Ordered by <em>how often they met</em>
-            </>
-          }
-          deck={`A pair only tells you something when the shopper had both in front of them, which is what the “times they met” column counts. The gap is the overall difference, across every shopping scenario, not only the shared ones. In ${unsettled.length} of the ${pairs.length} pairs the two margins of error overlap: we still show the gap, but we do not say which one is ahead.`}
-          note={`Sample size ${count(meta.effectiveN)} · margin of error from the spread across shopping scenarios · version ${meta.version}`}
-        />
-
-        <ChartFrame
-          title="Every pair in the index"
-          caption={{
-            n: meta.effectiveN,
-            interval:
-              "margin of error on each brand’s pick rate; we only call a pair when the two do not overlap",
-          }}
-        >
-          <table role="table" className="dt dt--roomy">
-            <caption className="visually-hidden">
-              Every pair of brands with the gap in pick rate, whether that gap is big enough to
-              call, the number of decisions where both were shortlisted, and how often a third
-              brand took the decision instead
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Pair</th>
-                <th scope="col">Gap</th>
-                <th scope="col">Can we call it?</th>
-                <th scope="col">Times they met</th>
-                <th scope="col">A third brand took</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pairs.map((entry) => {
-                const leader = entry.gap >= 0 ? entry.a : entry.b;
-                const otherShare = Math.max(0, 1 - entry.h2h.aShare - entry.h2h.bShare);
-                return (
-                  /* The too-close-to-call rule used to be spelled out in a note row under every
-                     unsettled pair — the same 34 words, once per tie. It is stated once in the
-                     deck now; the row still carries the tie tint, the "too close to call" line
-                     under its gap and a "no" in the call column, so nothing a reader needs at the
-                     row is missing. */
-                  <tr key={entry.slug} className={entry.separable ? undefined : "dt__tie"}>
-                    <td>
-                      <Link className="dt__link" href={`/compare/${entry.slug}`}>
-                        <strong>
-                          {entry.a.brand.name} vs {entry.b.brand.name}
-                        </strong>
-                      </Link>
-                      <span className="dt__sub">
-                        {pct(entry.a.choice.share)} · {pct(entry.b.choice.share)}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="dt__share">{signedPts(entry.gap)} points</span>
-                      {/* The gap is always reported. Which way round it points is only claimed
-                          when the intervals allow it. */}
-                      <span className="dt__sub">
-                        {entry.separable ? `${leader.brand.name} ahead` : "too close to call"}
-                      </span>
-                    </td>
-                    <td>
-                      <span className={entry.separable ? "flag flag--sig" : "flag flag--watch"}>
-                        {entry.separable ? "yes" : "no"}
-                      </span>
-                    </td>
-                    <td className="tnum">{count(entry.h2h.contestedCount)}</td>
-                    <td>
-                      <span className="tnum">{count(entry.h2h.otherWins)}</span>
-                      <span className="dt__sub">{pct(otherShare)} of the times they met</span>
-                    </td>
+        <div className="mt-12">
+          <Figure
+            id="pairs"
+            title={`${called} of ${pairs.length} gaps are bigger than the margin of error`}
+            caption={{
+              n: meta.effectiveN,
+              uncertainty: `95% cluster bootstrap per brand, ${DEFAULT_DRAWS} draws`,
+              note: "A pair is called only when the two intervals do not overlap. Met counts the decisions where both were on the same shortlist.",
+            }}
+          >
+            <div className="max-md:scroll-aware-x max-md:overflow-x-auto" data-density="compact">
+              <Table role="table" cellWidth="5rem">
+                <THead>
+                  <tr>
+                    <TH>Pair</TH>
+                    <TH numeric>Gap</TH>
+                    <TH>Called</TH>
+                    <TH numeric>Met</TH>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </ChartFrame>
-      </Band>
-
-      {/* --- Substitution overview ------------------------------------------- */}
-      <Band width="bleed" surface="dark">
-        <SectionHead
-          title={
-            <>
-              Who gets picked <em>when each one loses</em>
-            </>
-          }
-          deck="Read a row like this: this brand made the shortlist and lost anyway, and the cells show who got picked instead. Every cell opens that pair."
-          note="Only decisions where the brand made the shortlist. Losing a decision you were never in is a different problem, and we measure it elsewhere. The diagonal is hatched because a brand cannot lose to itself."
-        />
-
-        <ChartFrame
-          title="Who wins instead, brand by brand"
-          caption={{
-            n: meta.validDecisionCount,
-            interval:
-              "no margin of error: these are shares of the decisions each brand lost, with the counts in the last column",
-          }}
-        >
-          <SubstitutionMatrix
-            rows={brands.map((record) => record.substitution)}
-            brands={brands.map((record) => record.brand)}
-          />
-        </ChartFrame>
-      </Band>
-
+                </THead>
+                <tbody>
+                  {pairs.map((entry) => (
+                    <TRow key={entry.slug}>
+                      <TCell>
+                        <Link
+                          className="interactive inline-flex min-h-6 items-center text-fg underline-offset-4 hover:underline"
+                          href={`/compare/${entry.slug}`}
+                        >
+                          {entry.a.brand.name} vs {entry.b.brand.name}
+                        </Link>
+                      </TCell>
+                      <TCell className="num text-right text-fg">
+                        {signedPts(entry.gap)} pts
+                      </TCell>
+                      <TCell>
+                        <span
+                          className={
+                            entry.separable
+                              ? "readout text-rd-xs text-accent"
+                              : "readout text-rd-xs"
+                          }
+                        >
+                          {entry.separable ? "Yes" : "Too close"}
+                        </span>
+                      </TCell>
+                      <TCell className="num text-right">{count(entry.h2h.contestedCount)}</TCell>
+                    </TRow>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          </Figure>
+        </div>
+      </div>
     </PageShell>
   );
 }

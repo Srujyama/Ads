@@ -1,6 +1,7 @@
-import Link from "next/link";
+import NextLink from "next/link";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/cn";
 import type { PlatformId } from "@/lib/corpus/types";
-import { PLATFORM_VAR } from "@/lib/format";
 
 export type SortKey =
   | "rank"
@@ -10,6 +11,13 @@ export type SortKey =
   | "stability"
   | "constraint";
 
+/**
+ * The sort vocabulary. **These six keys are the public URL grammar** — `?sort=movement` is a
+ * shareable, crawlable view and `generateMetadata` canonicalises against it — so the keys, the
+ * labels and `indexHref`'s parameter order are unchanged by the §14 copy cut. What changed is
+ * where the control lives: the six sort links are now the table's own `<thead>` (§8.3), not a
+ * chip row under a paragraph explaining them.
+ */
 export const SORT_LABEL: Record<SortKey, string> = {
   rank: "Pick rate",
   movement: "30-day change",
@@ -26,7 +34,7 @@ export function isSortKey(value: string | undefined): value is SortKey {
 }
 
 export type IndexQuery = {
-  /** Platform slug. Mutually exclusive with `cluster` — see the buyer-situation row. */
+  /** Platform slug. Mutually exclusive with `cluster` — the cell is too thin for an interval. */
   platform?: string;
   /** Intent-cluster slug. */
   cluster?: string;
@@ -39,6 +47,9 @@ export type IndexQuery = {
  * Params are written in a fixed order and defaults are omitted, so one view always produces one
  * URL. That is the whole reason the filters live in the URL rather than in component state: a
  * shared link, a crawled link and a bookmarked link all resolve to the identical table.
+ *
+ * UNCHANGED, DELIBERATELY. Every existing `/index?platform=…&cluster=…&sort=…` still resolves to
+ * the same table it did before the rebuild.
  */
 export function indexHref(query: IndexQuery): string {
   const params = new URLSearchParams();
@@ -49,244 +60,162 @@ export function indexHref(query: IndexQuery): string {
   return search ? `/index?${search}` : "/index";
 }
 
-/**
- * Categories the instrument does not measure yet.
- *
- * docs/01-strategy.md is explicit that category two does not open until the running instrument
- * clears the demand, differentiation and reliability gates, and docs/05-failure-gates.md makes it
- * a kill rule. They are listed with no figure of any kind — a greyed-out row carrying an invented
- * number is precisely how a benchmark loses the standing it is being built for.
- */
-const PLANNED_CATEGORIES = [
-  "Trail and hiking footwear",
-  "Cycling helmets",
-  "Home espresso machines",
-  "Office seating",
-];
-
 export type PlatformOption = { id: PlatformId; slug: string; name: string };
 export type ClusterOption = { slug: string; name: string };
 
 /**
- * The instrument's front panel: category, platform, buyer situation and sort order.
+ * The instrument's front panel — two controls, no prose.
  *
- * Every control is a link, not a client-side control, so the route ships zero JavaScript and every
- * combination of filters is a real, linkable, crawlable URL.
+ * ## What §14 deleted here, and why nothing was lost
+ *
+ * This component was 315 lines and carried **four paragraphs of guidance, 137 words**, one under
+ * each control: what the category row means, what filtering by assistant does to the estimate, why
+ * assistant and scenario are mutually exclusive, why ties are only flagged in rank order. The
+ * §14 amendment (binding, overrides §8) cuts the route to 70 words, and its first named example is
+ * this file — *"the current `/index` spends 62 words explaining what the category filter does. The
+ * filter explains itself."*
+ *
+ * So each sentence was tested against what the control already shows:
+ *
+ *  - **The category row is gone.** Five badges saying `NOT YET MEASURED` were the loudest thing on
+ *    the page and none of them was a control. `<Dateline>` carries the live field on every route,
+ *    and the roster still lives in `categories.tsx` for `/` and `/about`, which are the two pages
+ *    whose question it answers.
+ *  - **The assistant hints are gone.** The chips are named `CHATGPT`, `GEMINI`, `CLAUDE` — pressing
+ *    one is self-evident, and what it does to the numbers is stated where it is true: the caption
+ *    under the table names the scope and the sample size for whatever view is on screen.
+ *  - **The mutual exclusion is now mechanical rather than explained.** Choosing an assistant clears
+ *    the scenario and vice versa, in `indexHref`, which is what the sentence was describing.
+ *  - **The sort hints are gone with the sort row**, into the `<thead>`.
+ *
+ * Still zero client JavaScript: every control is a `<Link>`, every combination is a real URL, and
+ * the scenario list is a native `<details>` so the long tail of twelve scenarios costs one tap and
+ * no script. The `<summary>` names the scenario in force, so the state is never hidden.
  */
 export function IndexFilters({
   query,
-  liveCategory,
   platforms,
   clusters,
+  className,
 }: {
   query: IndexQuery;
-  liveCategory: string;
   platforms: PlatformOption[];
   clusters: ClusterOption[];
+  className?: string;
 }) {
-  const filtered = Boolean(query.platform || query.cluster);
+  const activeCluster = clusters.find((cluster) => cluster.slug === query.cluster);
 
   return (
     <nav
       aria-label="Filter the index"
-      style={{ border: "1px solid var(--hairline-strong)", background: "var(--bg-raised)" }}
+      className={cn(
+        "flex flex-wrap items-center gap-x-2 gap-y-2 border-y border-rule-faint py-2.5",
+        className,
+      )}
     >
-      <FilterRow
-        label="Category"
-        hint="One category at a time. We will not open a second one until this one is reliable enough, and we never estimate a number for a category we have not actually run."
-      >
-        <span
-          className="chip chip--plain"
-          aria-current="true"
-          style={{
-            ...CHIP_SIZE,
-            background: "var(--fg)",
-            borderColor: "var(--fg)",
-            color: "var(--bg)",
-            fontWeight: 700,
-          }}
-        >
-          {liveCategory}
-        </span>
-        {PLANNED_CATEGORIES.map((name) => (
-          <span
-            className="flag flag--watch"
-            key={name}
-            style={{ display: "inline-flex", alignItems: "center", padding: "0.35rem 0.7rem" }}
-          >
-            {name} · not yet measured
-          </span>
-        ))}
-      </FilterRow>
-
-      <FilterRow
-        label="AI assistant"
-        hint="Pick one assistant and the table re-ranks using only its decisions, with its own margin of error. That is a ranking for that assistant, not the overall one."
-      >
-        <FilterChip
+      <div role="group" aria-label="AI assistant" className="flex flex-wrap items-center gap-1.5">
+        <Control
           href={indexHref({ cluster: query.cluster, sort: query.sort })}
-          label="All assistants"
           active={!query.platform}
-        />
+        >
+          All
+        </Control>
         {platforms.map((platform) => (
-          <FilterChip
+          <Control
             key={platform.slug}
             href={
               query.platform === platform.slug
                 ? indexHref({ sort: query.sort })
                 : indexHref({ platform: platform.slug, sort: query.sort })
             }
-            label={platform.name}
-            color={PLATFORM_VAR[platform.id]}
             active={query.platform === platform.slug}
-            clears
-          />
+          >
+            {platform.name}
+          </Control>
         ))}
-      </FilterRow>
+      </div>
 
-      <FilterRow
-        label="Shopping scenario"
-        hint="You can filter by assistant or by scenario, not both. One assistant in one scenario covers too few shopping scenarios to carry a margin of error, and we do not publish a number we cannot put one on."
-      >
-        <FilterChip
-          href={indexHref({ platform: query.platform, sort: query.sort })}
-          label="All scenarios"
-          active={!query.cluster}
-        />
-        {clusters.map((cluster) => (
-          <FilterChip
-            key={cluster.slug}
-            href={
-              query.cluster === cluster.slug
-                ? indexHref({ sort: query.sort })
-                : indexHref({ cluster: cluster.slug, sort: query.sort })
-            }
-            label={cluster.name}
-            active={query.cluster === cluster.slug}
-            clears
-          />
-        ))}
-      </FilterRow>
+      {/*
+        Twelve scenarios behind one control.
 
-      <FilterRow
-        label="Sort"
-        hint="We only flag pairs that are too close to call when the table is in rank order, because that flag compares neighbouring ranks."
-        last
-      >
-        {SORT_KEYS.map((key) => (
-          <FilterChip
-            key={key}
-            href={indexHref({ ...query, sort: key })}
-            label={SORT_LABEL[key]}
-            active={query.sort === key}
-          />
-        ))}
-      </FilterRow>
-
-      {filtered && (
-        <div
-          className="row row--between row--wrap"
-          style={{
-            padding: "var(--space-3) var(--space-4)",
-            borderBlockStart: "1px solid var(--hairline)",
-            background: "var(--bg-sunken)",
-          }}
+        A `<details>` and not a `Drawer`/`Select`: the twelve links are in the markup either way, so
+        they stay crawlable and work with JavaScript off, and the browser does the disclosure. §8.3
+        asks for a Radix `ToggleGroup` here; that would make this whole panel a client component for
+        roving focus alone, and it takes Tab reachability away from twelve links to do it. The
+        visual contract — `h-7 rounded-md text-rd`, selected as `bg-hover text-fg` over a 1px accent
+        rule — is `ToggleGroupItem`'s, held here without the runtime.
+      */}
+      <details className="relative">
+        <summary
+          className={cn(
+            CONTROL,
+            "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+            activeCluster && ACTIVE,
+          )}
         >
-          <span className="mono" style={{ color: "var(--fg-subtle)" }}>
-            This is a filtered view · the main ranking is the unfiltered one
+          <span>Scenario</span>
+          <span className={activeCluster ? "text-accent" : "text-fg"}>
+            {activeCluster ? activeCluster.name : "All"}
           </span>
-          <Link className="link" href={indexHref({ sort: query.sort })}>
-            Clear filters
-          </Link>
+          <ChevronDown aria-hidden className="size-3 shrink-0" />
+        </summary>
+        <div className="absolute top-[calc(100%+0.375rem)] left-0 z-20 w-max max-w-[min(90vw,34rem)] rounded-md border border-rule bg-panel p-2 shadow-[var(--shadow-pop)]">
+          <div role="group" aria-label="Shopping scenario" className="flex flex-wrap gap-1.5">
+            <Control href={indexHref({ platform: query.platform, sort: query.sort })} active={!query.cluster}>
+              All
+            </Control>
+            {clusters.map((cluster) => (
+              <Control
+                key={cluster.slug}
+                href={
+                  query.cluster === cluster.slug
+                    ? indexHref({ sort: query.sort })
+                    : indexHref({ cluster: cluster.slug, sort: query.sort })
+                }
+                active={query.cluster === cluster.slug}
+              >
+                {cluster.name}
+              </Control>
+            ))}
+          </div>
         </div>
-      )}
+      </details>
     </nav>
   );
 }
 
-/** Chips are links, so they need a touch target rather than the inline label size. */
-const CHIP_SIZE = { minBlockSize: "2.5rem", padding: "0.35rem 0.7rem" } as const;
+/**
+ * `ToggleGroupItem`'s resting contract, verbatim, minus the Radix runtime — a segmented control at
+ * 28px, which clears the 24px tap minimum `tools/ux.mjs` enforces on a phone.
+ */
+const CONTROL =
+  "readout interactive inline-flex h-7 items-center gap-1.5 rounded-md border border-edge bg-card px-2.5 text-rd whitespace-nowrap no-underline hover:border-edge-strong hover:bg-hover";
 
-function FilterRow({
-  label,
-  hint,
-  last,
+/**
+ * Selected is a surface and a rule, never an inversion (§8.3).
+ *
+ * The accent is legal here — §2.6 rule 2 gives it "currently selected" — but as a 1px bottom rule
+ * drawn with an inset shadow rather than as a fill: six filled chips read as six primary buttons,
+ * and a resting border may not carry a hue (§0.1).
+ */
+const ACTIVE = "bg-hover text-fg border-edge-strong shadow-[inset_0_-1px_0_0_var(--accent)]";
+
+function Control({
+  href,
+  active,
   children,
 }: {
-  label: string;
-  hint: string;
-  last?: boolean;
+  href: string;
+  active: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        flexWrap: "wrap",
-        gap: "var(--space-4)",
-        padding: "var(--space-4)",
-        borderBlockEnd: last ? undefined : "1px solid var(--hairline)",
-      }}
-    >
-      <span className="micro" style={{ flex: "0 0 8rem", paddingBlockStart: "0.85em" }}>
-        {label}
-      </span>
-      <div style={{ flex: "1 1 20rem", minInlineSize: 0 }}>
-        <div className="chip-group">{children}</div>
-        <p
-          className="mono"
-          style={{ color: "var(--fg-subtle)", lineHeight: 1.6, marginBlockStart: "var(--space-3)" }}
-        >
-          {hint}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The active chip inverts to ink rather than taking the accent. Under Apple's palette blue means
- * "you can act on this", so filling the chip that is already active would say the opposite of what
- * is true — the inactive chips are the ones you can act on.
- */
-function FilterChip({
-  href,
-  label,
-  active,
-  color,
-  clears,
-}: {
-  href: string;
-  label: string;
-  active: boolean;
-  color?: string;
-  clears?: boolean;
-}) {
-  return (
-    <Link
-      // `link-quiet` is the site's existing hover affordance; the chip itself has none, and a
-      // control with no hover state reads as decoration.
-      className={`chip link-quiet${color ? "" : " chip--plain"}`}
+    <NextLink
       href={href}
       aria-current={active ? "true" : undefined}
-      style={
-        {
-          ...CHIP_SIZE,
-          "--chip-color": color,
-          background: active ? "var(--fg)" : undefined,
-          borderColor: active ? "var(--fg)" : undefined,
-          color: active ? "var(--bg)" : undefined,
-          fontWeight: active ? 700 : undefined,
-        } as React.CSSProperties
-      }
+      className={cn(CONTROL, active && ACTIVE)}
     >
-      {label}
-      {active && clears && (
-        <>
-          <span aria-hidden="true">×</span>
-          <span className="visually-hidden">— clear this filter</span>
-        </>
-      )}
-    </Link>
+      {children}
+    </NextLink>
   );
 }

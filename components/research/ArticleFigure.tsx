@@ -224,7 +224,7 @@ export function ArticleFigure({ figure, note }: { figure: FigureKey; note?: stri
           title="How often asking again gets the same answer"
           caption={{
             n: overall.stabilityCells,
-            interval: "no margin of error: this is an average across cells, not a rate",
+            interval: "no margin of error: this is an average over repeated questions, not a rate",
           }}
         >
           <StabilityDist

@@ -85,7 +85,7 @@ export const clusters: IntentCluster[] = [
     id: "wide-foot",
     name: "Wide-foot fit",
     slug: "wide-foot",
-    summary: "A hard width constraint that eliminates most of the shelf.",
+    summary: "A firm width requirement that rules out most of the shelf.",
   },
   {
     id: "overpronation",
@@ -97,7 +97,7 @@ export const clusters: IntentCluster[] = [
     id: "trail-transition",
     name: "Road-to-trail transition",
     slug: "trail-transition",
-    summary: "Surface constraint plus uncertainty about how much shoe is needed.",
+    summary: "A road-or-trail requirement, plus uncertainty about how much shoe is needed.",
   },
   {
     id: "budget-conscious",

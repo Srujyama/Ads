@@ -25,10 +25,23 @@ export function pts(value: number, digits = 1): string {
   return (value * 100).toFixed(digits);
 }
 
-/** Signed change in percentage points: 0.021 → "+2.1" */
+/**
+ * Signed change in percentage points: 0.021 → "+2.1".
+ *
+ * A change that rounds to zero gets no sign. `signedPts(-0.0002)` used to render "−0.0" — a minus
+ * sign asserting a direction on a quantity that is not different from zero, and it shipped on
+ * `/brands/asics` beside the `→` that `arrow()` prints for exactly that case. The two symbols
+ * contradicted each other in the same line, and on a site whose whole argument is that it does not
+ * report movement it cannot see, the sign was the one making the false claim.
+ *
+ * The test is the rounded string, not the raw value, because the rounding is what the reader sees:
+ * at one digit anything under 0.05 points is "0.0", and none of it has a direction worth printing.
+ */
 export function signedPts(value: number, digits = 1): string {
   const scaled = value * 100;
-  return `${scaled >= 0 ? "+" : "−"}${Math.abs(scaled).toFixed(digits)}`;
+  const magnitude = Math.abs(scaled).toFixed(digits);
+  if (Number(magnitude) === 0) return magnitude;
+  return `${scaled >= 0 ? "+" : "−"}${magnitude}`;
 }
 
 export function arrow(value: number): "↑" | "↓" | "→" {

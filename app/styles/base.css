@@ -8,8 +8,20 @@
   box-sizing: border-box;
 }
 
+/*
+ * There is deliberately no `scroll-behavior: smooth` here.
+ *
+ * It does not only apply to a link you click. The browser also scrolls when focus moves, and that
+ * scroll is animated too, so Tab hands you focus on something the page is still travelling
+ * towards: measured on `/dashboard`, the stop after the tab order wraps sat 690px off screen a
+ * third of a second after the key, which for a keyboard user is a third of a second of not
+ * knowing where they are.
+ *
+ * The site has exactly two in-page anchors and both are skip links — the one target that must
+ * land instantly, since its whole purpose is to get you past the chrome without waiting. Smooth
+ * scrolling was paying that cost for nothing.
+ */
 html {
-  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
   /* Stated on the root, not just on body, for one specific reason: while the root's background is
      transparent the browser propagates BODY's background to the canvas and positions it against
@@ -26,17 +38,32 @@ html {
  * body, so it costs one paint, it scrolls with the document, and there is exactly one of it: no
  * per-section gradient, no backdrop-filter, no glass.
  *
- * Contrast, measured off the rendered page rather than reasoned about — the page was screenshot
- * with every glyph set to transparent, so the numbers below are the composited ground itself. The
- * brightest pixel the glow produces anywhere is #05121e, at the very top edge; it is down to
- * #030c15 by 120px and gone by roughly 500px. The quietest text token the site sets on the open
- * ground is --fg-subtle (#8e8e93), and on that brightest pixel it measures 5.79:1, against 6.44:1
- * on plain black. --fg-muted is 7.34:1 there and --fg is 17.3:1. The floor is 4.5:1, so the glow
- * costs 0.65 of a ratio point at its very worst and clears the floor by 1.29.
+ * It is also, since the surfaces became translucent overlays, the first time this layer has been
+ * worth painting. It used to be cut out wherever anything stood on it: an opaque #1d1d1f card and
+ * an opaque lifted band each deleted the light under their own footprint, and tools/depth.mjs
+ * counted 29 of those. The surfaces composite now, so the light crosses a band and a card instead
+ * of stopping at their top edges.
+ *
+ * One thing still cuts it out and it is correct: the masthead is an opaque bar precisely because
+ * content scrolls under it — no alpha short of a spatial blur keeps ~245 ink from reading through
+ * a ~8 bar, measured at 82, 86, 92, 95 and 97 percent — so it paints this same light on its own
+ * face instead, and the glow crosses it. The dashboard used to be the second: `terminal.css` now
+ * stops this layer painting under `[data-surface="terminal"]` at all and gives that surface a
+ * light of its own, aimed at the content column rather than at the window.
+ *
+ * Contrast. The pixel measurements are still true of the gradient itself — the page was screenshot
+ * with every glyph set to transparent, the brightest pixel the glow produces anywhere is #05121e
+ * at the very top edge, it is down to #030c15 by 120px and gone by roughly 500px — but the ground
+ * a word lands on is now a composite and is not read off this file. `node tools/contrast.mjs`
+ * resolves it in paint order and scores a gradient at its WORST stop, which for --glow is 13%
+ * #2997ff over the page: #0c1b2a. --fg-subtle is 5.32:1 there, --mark 5.75:1, --mark-hover 7.05:1.
+ * That is the conservative figure, below the 5.79:1 the brightest real pixel gives, and it still
+ * clears the 4.5:1 floor by 0.82. The full per-ground table is in the header of tokens.css.
  *
  * The site's actual worst pairing is untouched by any of this because it is not on the open ground
  * at all: --fg-subtle on --bg-hover, 4.27:1 — already under the floor, which is exactly why
- * tokens.css says that pairing must never be the colour of text.
+ * tokens.css says that pairing must never be the colour of text, and why no text on this site is
+ * it. The tightest pair that ships is --fg-subtle on a heat-mapped matrix cell, 4.61:1.
  */
 body {
   margin: 0;
@@ -117,6 +144,12 @@ textarea {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
   border-radius: 1px;
+  /* The ring settles onto the element instead of appearing at its final offset: outline-offset
+     runs out from the 0 it has at rest to 3px over --dur-control. The transition is declared
+     inside this block on purpose — a transition is read from the after-change style, so the ring
+     animates arriving and leaves instantly, which is the right asymmetry when you are tabbing
+     along a row of links and the previous ring should already be gone. */
+  transition: outline-offset var(--dur-control) var(--ease-out);
 }
 
 /* -----------------------------------------------------------------------------
@@ -238,12 +271,35 @@ table,
 /*
  * `background: var(--band-bg)`, not `var(--bg)`. A default band's --bg is the same black as the
  * page, so painting it was always a no-op — until the page grew a light source, at which point it
- * became a black rectangle drawn on top of it. --band-bg is transparent at :root and re-pointed to
- * --bg inside every [data-surface] block, so the bands that exist to *be* a different surface
- * still paint and the ones that exist only to hold rhythm no longer cover the ground.
+ * became a black rectangle drawn on top of it. --band-bg is transparent at :root, so the bands
+ * that exist only to hold rhythm no longer cover the ground.
+ *
+ * The bands that exist to *be* a different surface re-point it, and two of the three now re-point
+ * it to a translucent white overlay rather than to their own --bg: `dark` lifts by 5.5% and
+ * `sunken` by 8.5%, which land on #161717 and #1d1e1f over the page — the #161617 and #1d1d1f they
+ * used to paint, to within a value — except that the light source crosses them instead of stopping
+ * at their top edge. `mark` keeps its --bg, because that band is a colour and white over black is
+ * grey, not blue. Their --bg stays opaque in every case: it is the ground the overlay is measured
+ * against and the colour anything in the band that has to paint itself opaque falls back to.
+ */
+/*
+ * The band rhythm is a proportion of the screen, not a constant.
+ *
+ * 8rem above and below is 160px between two sections, which is right on a 900px-tall desktop
+ * window and is 19% of an 844px phone. Measured on `/brands/brooks` at 390: six band boundaries at
+ * the tight floor were 960px of the page's 1,304px of empty vertical — the single largest thing
+ * making a phone page long, ahead of any component on it.
+ *
+ * Both stops are chosen so the desktop value is reached and then held: 9vw passes 8rem at 1,422px
+ * and 6vw passes 5rem at 1,333px, so at 1440 these compute to exactly --space-9 and --space-8 and
+ * nothing above that width moves by a pixel. Below, they fall together rather than one at a time —
+ * the ratio between a major break and a tight one stays between 1.5 and 1.8 from 768px up, which
+ * is the thing a single shared vw would have destroyed. A tight band at 8vw would have been 61px
+ * at 768 against a major band's 80: two names for the same gap, on the width where a reader is
+ * most likely to be holding a tablet.
  */
 .band {
-  padding-block: var(--space-9);
+  padding-block: clamp(var(--space-8), 9vw, var(--space-9));
   padding-inline: max(var(--gutter), calc((100% - var(--frame)) / 2));
   background: var(--band-bg);
   color: var(--fg);
@@ -260,7 +316,7 @@ table,
 }
 
 .band--tight {
-  padding-block: var(--space-8);
+  padding-block: clamp(var(--space-6), 6vw, var(--space-8));
 }
 
 .band--flush {
@@ -502,10 +558,16 @@ table,
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
-  transition: text-decoration-thickness var(--dur-hover) var(--ease-out);
+  /* The shared token plus the one property it does not carry. Thickness is a text-decoration
+     property rather than a box property, so it belongs to the rules that actually draw an
+     underline instead of to every hover in the system. */
+  transition:
+    var(--transition-interactive),
+    text-decoration-thickness var(--dur-hover) var(--ease-out);
 }
 
 .prose a:not(.link-quiet):hover {
+  color: var(--mark-hover);
   text-decoration-thickness: 2px;
 }
 
@@ -524,6 +586,22 @@ table,
 
 /* -----------------------------------------------------------------------------
    Links and controls
+
+   The shared interaction defaults, which every other stylesheet in this system follows:
+
+   1. A hover moves MORE THAN ONE property. A control answers with its fill, its edge and its
+      shadow together; a link answers with its ink and its underline together. One property
+      changing is a state somebody toggled. `opacity` is never one of the properties — fading on
+      hover is a named ban in docs/18-anti-slop.md, and it makes a thing least legible at the
+      moment it is being read.
+   2. It takes `transition: var(--transition-interactive)`, which is the five properties at
+      --dur-hover (160ms) on --ease-out. Do not write the list out at a call site; if a rule needs
+      a sixth property, append it after the token rather than replacing it.
+   3. A raised thing carries --edge, not --hairline, and it moves to --edge-hover under the
+      pointer. An opaque grey line is a rule drawn inside a surface; a translucent white line is
+      the lit rim of an object. docs/21-depth.md.
+   4. Nothing here is an entrance. These are responses to input — hover, focus, press — and that
+      is the only motion this layer is allowed to add. Arrivals belong to docs/16-motion.md.
    -------------------------------------------------------------------------- */
 
 /*
@@ -537,17 +615,33 @@ table,
  * is saying the same thing twice.
  */
 .link {
-  display: inline-block;
-  color: var(--mark);
+  /* `inline-flex` with a 24px floor rather than `inline-block`: this class is the site's standalone
+     call-to-action link — "See the actual decisions →" — never a word inside a sentence, so it is
+     a target under WCAG 2.5.8 and was shipping at 20px tall. The flex box stays the width of its
+     own words, so two of them in a row cannot merge into one thumb press. */
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  /* `--link-ink`, which is `--mark` everywhere except on a lifted surface, where depth.css steps
+     it up. A link is ink; `--mark` is also the colour of a measured quantity, and the two want to
+     move independently. */
+  color: var(--link-ink, var(--mark));
   font-weight: 590;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
-  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  transition: var(--transition-interactive);
 }
 
+/* Two properties, not one: the underline arrives AND the ink steps up to --mark-hover, which is
+   the same blue carried 18% toward white. A link has no edge and no shadow to move, so its colour
+   is the half of the answer a control gets from its rim — and it moves brighter, never dimmer:
+   --mark-hover is 8.10:1 on the page against --mark's 6.61:1, so pointing at a link makes it
+   easier to read rather than harder. `currentColor` on the decoration means the underline arrives
+   already in the hovered ink instead of catching up a frame later. */
 .link:hover {
+  color: var(--mark-hover);
   text-decoration-color: currentColor;
 }
 
@@ -559,10 +653,15 @@ table,
   text-decoration-color: transparent;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
-  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  transition: var(--transition-interactive);
 }
 
+/* The quiet link keeps the colour of the text it sits in, so the colour it moves to is the full
+   ink rather than the blue: a --fg-muted cell steps to --fg and underlines. That is a rise in
+   contrast in both halves of the gesture, which is the fix for the `opacity` fade this replaced —
+   that one dropped the same cell to 2.89:1. */
 .link-quiet:hover {
+  color: var(--fg);
   text-decoration-color: currentColor;
 }
 
@@ -587,7 +686,12 @@ table,
   gap: var(--space-2);
   min-height: 2.875rem;
   padding: var(--space-3) var(--space-6);
-  border: 0;
+  /* --edge-strong, and it is not a border in the sense the old `border: 0` was avoiding. It is a
+     rim of white at 8%, which over this blue composites to a hair lighter than the fill and reads
+     as the top edge of the pill catching the light the page is lit by. 5% over a saturated colour
+     is nothing; anything over 10% is a stroke somebody drew. min-height is a border-box height,
+     so the pill does not change size by adopting it. */
+  border: 1px solid var(--edge-strong);
   border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--fg-on-accent);
@@ -595,15 +699,33 @@ table,
   font-size: var(--step-0);
   text-align: center;
   cursor: pointer;
-  transition: background var(--dur-hover) var(--ease-out);
+  /* The five-shadow control stack: ambient far, contact near and darkest. It is the thing that
+     makes a filled rectangle read as an object resting ON the page rather than printed on it. */
+  box-shadow: var(--shadow-control);
+  transition: var(--transition-interactive);
 }
 
-/* It does not levitate and it does not dim — the fill itself moves, which is the whole reason
-   `--accent-hover` is a token rather than an opacity. It moves darker rather than lighter, which
-   is the one place this parts company with Apple: lighter is the nicer gesture, but it puts white
-   at 4.32:1 and the hovered state is not the one to lose. */
+/* It does not dim and it does not levitate on a transform — three properties move at once and
+   every one of them is a property the object actually has. The fill steps to --accent-hover,
+   which is why that is a token rather than an opacity; the rim brightens to --edge-hover, which
+   is the half of the gesture you read as a reaction; and the shadow opens from contact to
+   ambient, which is the half you read as a rise. The fill moves darker rather than lighter, the
+   one place this parts company with Apple: lighter is the nicer gesture, but it puts white at
+   4.32:1 and the hovered state is not the one to lose. */
 .button:hover {
   background: var(--accent-hover);
+  border-color: var(--edge-hover);
+  box-shadow: var(--shadow-control-hover);
+}
+
+/* Pressed, the object goes back down: the shadow collapses out from under it and the rim dims to
+   the resting 5%, while the fill stays at the hovered value. It runs at --dur-control rather than
+   --dur-hover, because a press has to land under the finger and not 160ms after it. */
+.button:active {
+  background: var(--accent-hover);
+  border-color: var(--edge);
+  box-shadow: none;
+  transition-duration: var(--dur-control);
 }
 
 /* The default already is the filled pill; the modifier is kept so the 4 call sites that name it
@@ -619,16 +741,27 @@ table,
 .button--ghost {
   padding-inline: 0;
   background: transparent;
+  /* It is a link wearing a button's tap target, so it drops the whole object treatment: no rim to
+     light, no stack to sit on. Both are stated rather than left off, because the base `.button`
+     above sets them and this modifier has the same specificity. */
+  border-color: transparent;
+  box-shadow: none;
   color: var(--mark);
   text-decoration: underline;
   text-decoration-color: transparent;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
-  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  transition: var(--transition-interactive);
 }
 
-.button--ghost:hover {
+/* It answers the way .link does, because it is one: the underline arrives and the ink steps up.
+   The two resets are restating .button:hover, which is equal specificity and earlier in source. */
+.button--ghost:hover,
+.button--ghost:active {
   background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--mark-hover);
   text-decoration-color: currentColor;
 }
 
@@ -692,6 +825,10 @@ table,
   /* A control that hugs its label, so it is a pill — the same corner as every other button on the
      site. It was taking the card radius, which is the corner of a container. */
   border-radius: var(--radius-pill);
+  /* It arrives over whatever the page is showing and blocks it, which is the definition of the
+     high tier. Without a shadow a white pill on a scrolled page has nothing saying it is in
+     front. */
+  box-shadow: var(--shadow-high);
   transition: inset-block-start var(--dur-control) var(--ease-out);
 }
 
@@ -763,10 +900,6 @@ table,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   *,
   *::before,
   *::after {

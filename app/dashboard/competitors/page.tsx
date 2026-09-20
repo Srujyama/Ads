@@ -1,24 +1,70 @@
-import Link from "next/link";
-import { ChartFrame, DeltaFlag, ShareBar, SubstitutionMatrix } from "@/components";
-import { PanelHead } from "@/components/dashboard/PanelHead";
-import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
+import NextLink from "next/link";
+import { Panel } from "@/components/ui/Panel";
+import { NumCell, Table, TCaption, TCell, TH, THead, TRow } from "@/components/ui/Table";
+import { FloorGauge } from "@/components/instrument/FloorGauge";
+import { RankedBars } from "@/components/charts/RankedBars";
+import { SubstitutionMatrix } from "@/components/charts/SubstitutionMatrix";
+import { DashboardShell, DEMO_BRAND_SLUG } from "@/components/dashboard/DashboardShell";
+import { MetricStrip } from "@/components/dashboard/MetricStrip";
 import { count, pct } from "@/lib/format";
 import { getBenchmark, getBrandRecord, getHeadToHead, pairSlug } from "@/lib/metrics";
 
+/**
+ * Who takes the decisions this account loses.
+ *
+ * Three readings of one quantity, at three granularities: the account's own substitution row, the
+ * whole panel's substitution matrix, and the pairwise contest. §14 removed every sentence between
+ * them — the matrix's row/column meaning is in the `meta` line where a screenshot keeps it, and
+ * the "only decisions we both reached" limit is stated once, on the panel it constrains.
+ *
+ * `NO INTERVAL` is said out loud on both split figures, because a substitution share is a
+ * decomposition of losses that were already counted, not a bootstrap estimate — and §4.7's rule is
+ * that missing uncertainty is shown as missing rather than implied away.
+ */
 export default function DashboardCompetitors() {
   const { meta, brands } = getBenchmark();
   const record = getBrandRecord(DEMO_BRAND_SLUG)!;
   const rivals = brands.filter((item) => item.brand.id !== record.brand.id);
 
+  const pairs = rivals.map((rival) => {
+    const pair = getHeadToHead(record.brand.slug, rival.brand.slug)!;
+    const weAreA = pair.a === record.brand.id;
+    return {
+      rival,
+      pair,
+      ourShare: weAreA ? pair.aShare : pair.bShare,
+      theirShare: weAreA ? pair.bShare : pair.aShare,
+      otherShare: pair.otherWins / pair.contestedCount,
+    };
+  });
+
+  const topTaker = record.substitution.cells[0];
+  const floorScale = Math.max(
+    ...brands.map((entry) => Math.max(Math.abs(entry.delta), entry.choice.interval.halfWidth)),
+  );
+
   return (
     <DashboardShell current="competitors" title="Competitors">
-      <section className="panel panel--wide">
-        <PanelHead
-          title="Who takes the decisions we lose"
-          meta={`${count(record.substitution.lostCount)} decisions we made the shortlist for and lost`}
-        />
-        <ShareBar
+      <MetricStrip
+        cells={[
+          { label: "Lost from shortlist", figure: count(record.substitution.lostCount) },
+          {
+            label: "Top taker",
+            figure: topTaker ? pct(topTaker.share, 0) : "—",
+            lead: true,
+          },
+          { label: "Rivals", figure: count(rivals.length) },
+          { label: "N_eff", figure: count(meta.effectiveN) },
+        ]}
+      />
+
+      <Panel
+        title="Who takes our losses"
+        meta={`${count(record.substitution.lostCount)} DECISIONS WE REACHED AND LOST · NO INTERVAL: A SPLIT, NOT AN ESTIMATE`}
+      >
+        <RankedBars
           labelWidth="8rem"
+          digits={0}
           rows={record.substitution.cells.map((cell, index) => {
             const other = brands.find((item) => item.brand.id === cell.winnerId)!;
             return {
@@ -27,79 +73,70 @@ export default function DashboardCompetitors() {
               href: `/dashboard/why?vs=${other.brand.slug}`,
               value: cell.share,
               mark: index === 0,
-              note: `${count(cell.count)} decisions`,
+              note: count(cell.count),
             };
           })}
-          digits={0}
         />
-      </section>
+      </Panel>
 
-      <section className="panel panel--wide">
-        <PanelHead
-          title="Who wins instead, for every brand"
-          meta="row = the brand that lost · column = the brand that won"
+      <Panel
+        title="Every brand's losses"
+        meta={`ROW = LOST · COLUMN = WON · N_EFF ${count(meta.effectiveN)} · NO INTERVAL: A SPLIT, NOT AN ESTIMATE`}
+      >
+        <SubstitutionMatrix
+          rows={brands.map((entry) => entry.substitution)}
+          brands={brands.map((entry) => entry.brand)}
         />
-        <ChartFrame
-          caption={{
-            n: meta.effectiveN,
-            interval:
-              "no margin of error: this splits up each brand’s losses, it is not a rate we estimated",
-          }}
-        >
-          <SubstitutionMatrix
-            rows={brands.map((entry) => entry.substitution)}
-            brands={brands.map((entry) => entry.brand)}
-          />
-        </ChartFrame>
-      </section>
+      </Panel>
 
-      <section className="panel panel--wide">
-        <PanelHead title="Head to head" meta="only decisions we both made the shortlist for" />
-        <table role="table" className="dt">
-          <caption className="visually-hidden">Head-to-head results against each rival</caption>
-          <thead>
-            <tr>
-              <th scope="col">Rival</th>
-              <th scope="col">Both shortlisted</th>
-              <th scope="col">We win</th>
-              <th scope="col">They win</th>
-              <th scope="col">Someone else wins</th>
-              <th scope="col">Their change</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rivals.map((rival) => {
-              const pair = getHeadToHead(record.brand.slug, rival.brand.slug)!;
-              const weAreA = pair.a === record.brand.id;
-              const ourShare = weAreA ? pair.aShare : pair.bShare;
-              const theirShare = weAreA ? pair.bShare : pair.aShare;
-              return (
-                <tr key={rival.brand.id}>
-                  <td>
-                    <Link
-                      className="dt__link"
+      <Panel title="Head to head" meta="CONTESTED DECISIONS ONLY · BOTH ON THE SHORTLIST" flush>
+        <div className="max-lg:scroll-aware-x max-lg:overflow-x-auto">
+          <Table cellWidth="4.5rem">
+            <TCaption>
+              Shares within each contest. A third brand takes the rest, so the pair never reads as a
+              two-horse race.
+            </TCaption>
+            <THead>
+              <TRow>
+                <TH>Rival</TH>
+                <TH numeric>Contested</TH>
+                <TH numeric>We win</TH>
+                <TH numeric>They win</TH>
+                <TH numeric>A third brand</TH>
+                <TH numeric>Their 4-week change</TH>
+              </TRow>
+            </THead>
+            <tbody>
+              {pairs.map(({ rival, pair, ourShare, theirShare, otherShare }) => (
+                <TRow key={rival.brand.id}>
+                  <TCell>
+                    <NextLink
                       href={`/compare/${pairSlug(record.brand.slug, rival.brand.slug)}`}
+                      className="interactive text-fg hover:underline"
                     >
-                      <strong>{rival.brand.name}</strong>
-                    </Link>
-                  </td>
-                  <td className="tnum">{count(pair.contestedCount)}</td>
-                  <td className="tnum">{pct(ourShare, 0)}</td>
-                  <td className="tnum">{pct(theirShare, 0)}</td>
-                  <td className="tnum">{pct(pair.otherWins / pair.contestedCount, 0)}</td>
-                  <td>
-                    <DeltaFlag
-                      value={rival.delta}
-                      significant={rival.significant}
-                      halfWidth={rival.choice.interval.halfWidth}
+                      {rival.brand.name}
+                    </NextLink>
+                  </TCell>
+                  <TCell className="num text-right tabular-nums">
+                    {count(pair.contestedCount)}
+                  </TCell>
+                  <NumCell value={ourShare} max={1} format={(n) => pct(n, 0)} lead />
+                  <NumCell value={theirShare} max={1} format={(n) => pct(n, 0)} />
+                  <NumCell value={otherShare} max={1} format={(n) => pct(n, 0)} />
+                  <TCell className="text-right">
+                    <FloorGauge
+                      delta={rival.delta}
+                      floor={rival.choice.interval.halfWidth}
+                      label={`${rival.brand.name} change against the detection floor`}
+                      scale={floorScale}
                     />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
+                  </TCell>
+                </TRow>
+              ))}
+            </tbody>
+          </Table>
+        </div>
+      </Panel>
     </DashboardShell>
   );
 }

@@ -2,13 +2,24 @@ import Link from "next/link";
 import { pct } from "@/lib/format";
 import type { Brand } from "@/lib/corpus/types";
 import type { ClusterRecord } from "@/lib/metrics";
+import { HeatCell, MATRIX_GROUND } from "./SubstitutionMatrix";
 
 /**
- * Intent cluster × brand choice share.
+ * Intent cluster × brand choice share, plus the no-answer column.
  *
  * The overall ranking is an average that hides the fact that different brands own different buying
  * situations. This grid is where that becomes visible, and it is the surface a brand team actually
  * acts on — a cluster is a situation you can build a product or an assortment against.
+ *
+ * It is a real `<table>` and it shares the capped heat ramp with `SubstitutionMatrix` (§7.6):
+ * `--heat-1…6` for the first 60% of the range, an `--accent` baseline bar for the rest, the number
+ * printed in every cell at `--fg`, every cell a link. The two matrices have to read as one object
+ * because a reader meets them on the same page, so the rule lives in exactly one module.
+ *
+ * BOTH AXES ARE NAVIGABLE, and that is what "every cell a link" is for here. The row header goes
+ * to the situation; a cell goes to the brand whose column it is in. Sending the cell to the same
+ * cluster page the row header already points at would make six of the seven links in a row
+ * redundant, which is a link count, not a way out.
  */
 export function IntentGrid({
   clusters,
@@ -25,8 +36,10 @@ export function IntentGrid({
   );
 
   return (
-    <table role="table" className="matrix">
-      <caption className="visually-hidden">Pick rate for each brand in each shopping scenario</caption>
+    <table role="table" className="matrix" style={MATRIX_GROUND}>
+      <caption className="visually-hidden">
+        Pick rate for each brand in each shopping scenario, and how often no brand was picked
+      </caption>
       <thead>
         <tr>
           <th scope="col">Shopping scenario</th>
@@ -48,24 +61,44 @@ export function IntentGrid({
             </th>
             {brands.map((brand) => {
               const entry = cluster.shares.find((share) => share.brand.id === brand.id);
-              const value = entry?.share ?? 0;
               const isLead = cluster.shares[0]?.brand.id === brand.id;
               return (
-                <td
+                <HeatCell
                   key={brand.id}
-                  style={{ "--heat": value / peak } as React.CSSProperties}
+                  value={entry?.share ?? 0}
+                  peak={peak}
+                  href={`/brands/${brand.slug}`}
+                  emphasis={brand.id === highlightBrandId}
                   data-lead={isLead ? "true" : undefined}
-                >
-                  <span style={{ fontWeight: brand.id === highlightBrandId ? 700 : undefined }}>
-                    {value === 0 ? "—" : pct(value, 0)}
-                  </span>
-                </td>
+                />
               );
             })}
-            <td className="mono">{pct(cluster.noDecisionRate, 0)}</td>
+            <NoAnswerCell
+              rate={cluster.noDecisionRate}
+              href={`/intents/${cluster.cluster.slug}`}
+            />
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+/**
+ * "No answer" — the assistant refused, hedged or named no brand at all.
+ *
+ * A plain number, with no tint and no bar, and both absences are deliberate. It is a different
+ * quantity from the brand shares — "nobody was picked", not "this brand was picked" — so putting
+ * it on the same ramp would invite a comparison across the rule that does not mean anything, and
+ * borrowing the baseline bar would teach a reader that the mark means "over the tint cap" in six
+ * columns and something else in the seventh. A mark that means two things is not a mark.
+ */
+function NoAnswerCell({ rate, href }: { rate: number; href: string }) {
+  return (
+    <td>
+      <Link href={href} className="link-quiet num text-n5 text-fg">
+        {pct(rate, 0)}
+      </Link>
+    </td>
   );
 }

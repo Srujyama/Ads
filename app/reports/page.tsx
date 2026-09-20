@@ -1,293 +1,248 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Breadcrumb,
-  Callout,
-  ChartFrame,
-  MetricCell,
-  PageShell,
-  SectionHead,
-} from "@/components";
-import { Band, Grid, Stack } from "@/components/layout";
-import { HoverLift } from "@/components/motion/HoverLift";
+import { SHEET } from "@/app/platforms/_sheet";
+import { Figure } from "@/components/charts/Figure";
+import { PageShell } from "@/components/chrome/PageShell";
+import { BasisBadge } from "@/components/instrument/BasisBadge";
+import { RankGutter } from "@/components/instrument/RankGutter";
+import { Readout } from "@/components/instrument/Readout";
+import { TCell, TH, THead, TRow, Table } from "@/components/ui/Table";
 import { count, pct, pts } from "@/lib/format";
-import { getBenchmark } from "@/lib/metrics";
+import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
 import { getReports, reportCadence } from "@/lib/reports";
+import { EDITION_BASIS, Reading } from "./_basis";
 
 export const metadata: Metadata = {
-  title: "Reports—what moved, cycle by cycle",
+  title: "Reports—every edition, as published",
   description:
-    "Every cycle of the CHOSEN Running Index, written up: the standings with their margins of error, what moved, what we are not calling movement, and how the measurement itself behaved.",
+    "Every cycle of the CHOSEN Running Index: the leader, the movement called, the pairs too close to call, and whether the cycle was measured or rebuilt. Editions are never revised. Example data.",
+  alternates: { canonical: "/reports" },
 };
 
+/**
+ * `/reports` — the archive, at the §14 budget.
+ *
+ * It was 1,100 words: a display headline, a four-sentence lead, a five-row `dl` explaining the
+ * publication rule, two paragraphs arguing that a fixed cadence is what separates an instrument
+ * from a magazine, and seven cards each repeating its edition's standfirst. §14.2 deletes every one
+ * of them. The cadence is four readouts. The argument about publishing on a fixed cycle whether or
+ * not anything moved is made by the `CALLED 0` rows in the table, which is where it always was.
+ *
+ * WHAT SURVIVES THE CUT, because §14.2 exempts it: the reconstruction disclosure. It is a limit the
+ * reader cannot infer from the figure — the strongest possible case for (b) — so it keeps a
+ * sentence in the caption, and the hatch carries it per row for anyone who does not read captions.
+ *
+ * `basis: reconstructed` is drawn, not stated (`_basis.tsx`): a rebuilt edition's leader share is
+ * hatched in its own cell and badged `CARRIED`. Only the live cycle prints a plain numeral.
+ */
 export default function ReportsArchive() {
-  const { meta } = getBenchmark();
   const reports = getReports();
   const cadence = reportCadence();
   const current = reports[0]!;
-  const prior = reports.slice(1);
+  const leader = current.standings[0]!;
 
   const floorLo = Math.min(...reports.map((report) => report.detectionFloor.lo));
   const floorHi = Math.max(...reports.map((report) => report.detectionFloor.hi));
-  const leader = current.standings[0]!;
+  /* One scale for the gutter ticks: the leading share across the whole archive, so the ruler down
+     the left of the table reads as the level of the index over time rather than per-row noise. */
+  const peak = Math.max(...reports.map((report) => report.standings[0]!.share));
 
   return (
-    <PageShell>
-      {/* --- Masthead --------------------------------------------------------- */}
-      <Band pad="tight" gap={6}>
-        <Breadcrumb trail={[{ label: "Index", href: "/index" }, { label: "Reports" }]} />
+    <PageShell residue={{ kind: "corpus" }}>
+      <div className={SHEET}>
+        <h1 className="text-d1 font-[450] text-fg">Every edition</h1>
 
-        <Stack gap={5}>
-          {/*
-            The measure is set in `ch` of the display size, so the wrapper carrying it is sized
-            like the heading — otherwise 19ch would resolve against body copy and the line length
-            would change.
-          */}
-          <div style={{ maxWidth: "19ch", fontSize: "var(--step-5)" }}>
-            <h1 className="display-2">
-              The cycle, written down and
-              <br />
-              <em>left on the record.</em>
-            </h1>
+        {/* The hairline box grid (§14.3): 1px-outlined rectangles butted edge to edge, drawn by the
+            gap over a `--rule` ground rather than by four borders that would double at every seam.
+            `grid-cols-1` is not redundant — app/styles/base.css still owns the bare `.grid` class
+            and pins `grid-template-columns` on it, and layering only settles the properties a
+            utility actually sets. */}
+        <div className="mt-10 grid grid-cols-1 gap-px border-y border-rule bg-rule lg:grid-cols-4">
+          <Link
+            href={`/reports/${current.period}`}
+            className="interactive flex flex-col gap-3 bg-page p-5 hover:bg-hover lg:col-span-2"
+          >
+            <span className="readout text-rd-sm text-accent">{current.label}</span>
+            {/* Title + date + one link (§14.2 on §07/§08). The standfirst is gone. */}
+            <span className="text-d5 text-fg">{current.finding.headline}</span>
+            <dl className="mt-auto pt-2">
+              <Readout
+                className="justify-between border-t border-rule-faint pt-2"
+                k="Leads"
+                v={`${leader.brand.name} ${pct(leader.share)}`}
+              />
+              <Readout
+                className="justify-between border-t border-rule-faint pt-2"
+                k="Cycle"
+                v={current.dates}
+              />
+            </dl>
+          </Link>
+
+          <div className="flex flex-col gap-3 bg-page p-5">
+            <span className="readout text-rd-sm">Cadence</span>
+            <dl className="mt-auto pt-2">
+              <Readout
+                className="justify-between border-t border-rule-faint pt-2"
+                k="Every"
+                v={`${cadence.days} days`}
+              />
+              <Readout
+                className="justify-between border-t border-rule-faint pt-2"
+                k="Against"
+                v={`−${cadence.comparisonWeeks} weeks`}
+              />
+              <Readout
+                className="justify-between border-t border-rule-faint pt-2"
+                k="Editions"
+                v={cadence.editions}
+              />
+            </dl>
           </div>
-          <p className="lead measure">
-            Each edition is a write-up rather than a dashboard. It gives the standings with their
-            margins of error. It names the movement we will call and the movement we will not. It
-            reports how often the measurement itself failed, and it ends with what the edition does
-            not prove. We never revise an edition after publishing it.
-          </p>
-        </Stack>
-      </Band>
 
-      {/* --- Current edition -------------------------------------------------- */}
-      <Band surface="dark" width="bleed" gap={7}>
-        <Link
-          href={`/reports/${current.period}`}
-          className="split"
-          style={{ "--split-a": "1fr", "--split-b": "0.72fr", marginBlockStart: "var(--space-5)" } as React.CSSProperties}
-        >
-          <Stack gap={5}>
-            <h2 className="display-3">{current.finding.headline}</h2>
-            <p className="lead measure">{current.finding.standfirst}</p>
-          </Stack>
-
-          <Stack gap={4} style={{ alignSelf: "end" }}>
-            <span className="mono">
-              Version {current.methodVersion} · run {meta.runId} · sample size{" "}
-              {count(current.effectiveN)}
-            </span>
-            <span className="flag flag--sig">measured cycle</span>
-            <span className="link">Read the edition →</span>
-          </Stack>
-        </Link>
-
-        {/* The cells are direct children: `.metric + .metric` draws the dividers between them,
-            so a wrapper per cell would take those rules away. */}
-        <div className="metrics">
-          <MetricCell
-            label="Leads the index"
-            value={`${leader.brand.name} ${pct(leader.share)}`}
-            note={leader.separableFromNext ? "Clear of rank 02" : "Too close to call against rank 02"}
-            interval={`±${pts(leader.interval.halfWidth)} points`}
-          />
-          <MetricCell
-            label="Movement we will call"
-            value={String(current.called.length)}
-            note={`of ${current.standings.length} brands, over ${cadence.comparisonWeeks} weeks`}
-            interval={`smallest change we can spot: ±${pts(current.detectionFloor.lo, 2)}–${pts(current.detectionFloor.hi, 2)} points`}
-          />
-          <MetricCell
-            label="Too close to call"
-            value={String(current.ties.length)}
-            note={`pairs side by side, out of ${current.standings.length - 1}`}
-            interval="published as ties, not ranked"
-          />
-          <MetricCell
-            label="No answer"
-            value={pct(current.instrument[0]!.value)}
-            note="The assistant would not pick one"
-            interval={
-              current.instrument[0]!.interval
-                ? `±${pts(current.instrument[0]!.interval!.halfWidth)} points`
-                : undefined
-            }
-          />
+          <div className="flex flex-col gap-3 bg-page p-5">
+            <span className="readout text-rd-sm">Resolution</span>
+            <dl className="mt-auto pt-2">
+              <Readout
+                className="justify-between border-t border-rule-faint pt-2"
+                k="Floor"
+                v={`±${pts(floorLo, 2)}–${pts(floorHi, 2)} pts`}
+              />
+              <Readout
+                className="justify-between border-t border-rule-faint pt-2"
+                k="Method"
+                v={cadence.methodVersions.join(" → ")}
+              />
+              <Readout
+                className="justify-between border-t border-rule-faint pt-2"
+                k="Revisions"
+                v="None"
+              />
+            </dl>
+          </div>
         </div>
-      </Band>
 
-      {/* --- Cadence ---------------------------------------------------------- */}
-      <Band>
-        <SectionHead
-          title={<>What triggers a new edition</>}
-          deck={`One edition every ${cadence.days} days, each measured against the cycle ${cadence.comparisonWeeks} weeks before it. The rule is fixed in advance so that nothing about when we publish depends on what we found.`}
-          note={`${cadence.editions} editions from a ${cadence.seriesWeeks}-week run · versions ${cadence.methodVersions.join(" → ")}`}
-        />
+        {/* --- Fig. 1 — the archive ------------------------------------------- */}
+        <div className="mt-12">
+          <Figure
+            id="editions"
+            title="Editions of the Running Index"
+            caption={{
+              n: current.effectiveN,
+              uncertainty: `95% cluster bootstrap over scenarios (${DEFAULT_DRAWS} draws) · detection floor ±${pts(floorLo, 2)}–${pts(floorHi, 2)} pts across the archive`,
+              note: "One cycle was captured. Every earlier edition is reconstructed backwards from it, hatched here, and must not be cited as a past measurement.",
+            }}
+          >
+            <div className="relative max-lg:scroll-aware-x max-lg:overflow-x-auto">
+              {/*
+                `--gutter` is restated on the table: app/styles/tokens.css declares a PAGE gutter of
+                the same name on `:root` and loads after the Tailwind layers, so `w-(--gutter)`
+                resolves to 16px on a phone and the rank numerals collide with the edition column.
+                T22 deletes that sheet and this line becomes a no-op.
+              */}
+              <Table
+                cellWidth="5rem"
+                className="text-sm"
+                style={{ "--gutter": "2.75rem" } as CSSProperties}
+              >
+                <caption className="sr-only">
+                  Every edition, newest first, with the brand it ranked first, how many changes it
+                  called, how many adjacent pairs it could not separate, its effective sample size,
+                  and whether the cycle was measured or carried from the live run.
+                </caption>
 
-        <div className="split" style={{ "--split-a": "0.9fr", "--split-b": "1.1fr" } as React.CSSProperties}>
-          <dl className="prereg">
-            <dt>How often</dt>
-            <dd>
-              Every {cadence.days} days, when a cycle finishes. The same{" "}
-              {meta.scenarioCount} questions on the same {meta.platformCount} AI
-              assistants, every time.
-            </dd>
-            <dt>What starts one</dt>
-            <dd>
-              A finished cycle. Not a news story, not a customer request, and not an interesting
-              result showing up. A cycle that fails to capture is published as a failed cycle.
-            </dd>
-            <dt>What we compare against</dt>
-            <dd>
-              The cycle {cadence.comparisonWeeks} weeks earlier, on the same shopping situations. The
-              same questions at both ends, so most of the run-to-run noise cancels out.
-            </dd>
-            <dt>First edition</dt>
-            <dd>
-              Week {cadence.firstPublishableWeek} of a run. The opening{" "}
-              {cadence.comparisonWeeks} weeks have nothing to compare against, so they carry
-              standings but no published change.
-            </dd>
-            <dt>Corrections</dt>
-            <dd>
-              None. A real change to how we measure starts a new run rather than restating old
-              numbers, which is why every edition carries its version in the header.
-            </dd>
-          </dl>
+                <THead>
+                  <tr>
+                    {/* The ruler's head names the column for a screen reader without spending a
+                        word on the page (§14). */}
+                    <TH
+                      aria-label="Edition number and the leading pick rate"
+                      className="w-(--gutter) min-w-(--gutter) pr-0 pl-3"
+                    />
+                    <TH>Edition</TH>
+                    <TH>Leads</TH>
+                    <TH numeric>Called</TH>
+                    <TH numeric>Ties</TH>
+                    <TH numeric aria-label="Effective sample size">
+                      N_EFF
+                    </TH>
+                    <TH className="text-right">Basis</TH>
+                  </tr>
+                </THead>
 
-          {/* The stack spaces its children with `gap`, so each one is wrapped on its own rather
-              than grouped — grouping them would collapse the spacing between them. */}
-          <Stack gap={5}>
-            <p className="body">
-              A benchmark that publishes when it has something to say is a magazine. One that
-              publishes on a fixed cycle whether or not anything moved is an instrument.{" "}
-              {reports.filter((report) => report.called.length === 0).length} of these{" "}
-              {cadence.editions} editions report no movement we would call at all, and we published
-              them anyway.
-            </p>
-            <p className="body">
-              Each edition names the smallest change it could have spotted, brand by brand. Across
-              the archive that runs from ±{pts(floorLo, 2)} to ±{pts(floorHi, 2)} points, because
-              earlier cycles had smaller samples and wider margins of error. A change below a
-              brand&apos;s own limit is never reported as movement, however big the percentage looks.
-            </p>
-            {/* The link was a flex item of the stack, so its rule ran the full column width.
-                The wrapper is a column too, so wrapping it does not shorten that rule. */}
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <Link className="link" href="/methodology">
-                Read how we measure ↗
-              </Link>
+                <tbody>
+                  {reports.map((report, index) => {
+                    const basis = EDITION_BASIS[report.basis];
+                    const top = report.standings[0]!;
+
+                    return (
+                      <TRow key={report.period}>
+                        <td className="w-(--gutter) min-w-(--gutter) pr-0 pl-3 align-middle">
+                          <RankGutter
+                            rank={index + 1}
+                            share={top.share / peak}
+                            lead={report.isCurrent}
+                          />
+                        </td>
+
+                        <TCell className="text-fg">
+                          <Link
+                            href={`/reports/${report.period}`}
+                            className="interactive rounded-sm whitespace-nowrap no-underline underline-offset-[3px] hover:underline"
+                          >
+                            <strong className="font-medium text-fg">{report.label}</strong>
+                          </Link>
+                          <span className="readout mt-0.5 block whitespace-nowrap text-rd-xs">
+                            {report.dates} · {report.methodVersion}
+                          </span>
+                        </TCell>
+
+                        <TCell className="whitespace-nowrap">
+                          <Link
+                            href={`/brands/${top.brand.slug}`}
+                            className="interactive rounded-sm hover:text-fg"
+                          >
+                            {top.brand.name}
+                          </Link>{" "}
+                          {/* The reading, hatched when the cycle behind it is a reconstruction. */}
+                          <Reading basis={basis}>{pct(top.share)}</Reading>
+                        </TCell>
+
+                        <TCell className="text-right">
+                          <span
+                            className={
+                              report.called.length > 0
+                                ? "num text-n5 text-fg"
+                                : "num text-n5 text-fg-caption"
+                            }
+                          >
+                            {report.called.length}
+                          </span>
+                        </TCell>
+
+                        <TCell className="text-right">
+                          <span className="num text-n5 text-fg-caption">{report.ties.length}</span>
+                        </TCell>
+
+                        <TCell className="text-right whitespace-nowrap">
+                          <span className="num text-n5 text-fg-caption">
+                            {count(report.effectiveN)}
+                          </span>
+                        </TCell>
+
+                        <TCell className="text-right">
+                          <BasisBadge basis={basis} />
+                        </TCell>
+                      </TRow>
+                    );
+                  })}
+                </tbody>
+              </Table>
             </div>
-          </Stack>
+          </Figure>
         </div>
-      </Band>
-
-      {/* --- Archive ---------------------------------------------------------- */}
-      <Band surface="sunken" width="bleed">
-        <SectionHead
-          title={<>Every edition, as published</>}
-          deck="Each edition is listed with the version in force, the movement it called, and the ranks it could not tell apart. Nothing here has been restated."
-        />
-
-        <ChartFrame
-          title="Editions of the Running Index"
-          caption={{
-            n: current.effectiveN,
-            interval: `95% margins of error · smallest change each edition could spot: ±${pts(floorLo, 2)} to ±${pts(floorHi, 2)} points`,
-          }}
-        >
-          <table role="table" className="dt">
-            <caption className="visually-hidden">
-              Editions with the version in force, the leading brand, the movement called, and the
-              ranks too close to call
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Edition</th>
-                <th scope="col">Cycle</th>
-                <th scope="col">Version</th>
-                <th scope="col">Leads</th>
-                <th scope="col">Movement called</th>
-                <th scope="col">Too close to call</th>
-                <th scope="col">Sample size</th>
-                <th scope="col">Where from</th>
-              </tr>
-            </thead>
-            <tbody>
-              {reports.map((report) => (
-                <tr key={report.period}>
-                  <td>
-                    <Link className="dt__link" href={`/reports/${report.period}`}>
-                      <strong>{report.label}</strong>
-                    </Link>
-                  </td>
-                  <td className="body" style={{ textAlign: "right" }}>
-                    {report.dates}
-                  </td>
-                  <td className="mono">{report.methodVersion}</td>
-                  <td className="body" style={{ textAlign: "right" }}>
-                    {report.standings[0]!.brand.name} {pct(report.standings[0]!.share, 0)}
-                  </td>
-                  <td className="tnum">{report.called.length}</td>
-                  <td className="tnum">{report.ties.length}</td>
-                  <td className="tnum">{count(report.effectiveN)}</td>
-                  <td style={{ textAlign: "right" }}>
-                    <span className={report.isCurrent ? "flag flag--sig" : "flag flag--watch"}>
-                      {report.isCurrent ? "measured" : "rebuilt"}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ChartFrame>
-      </Band>
-
-      {/* --- Prior editions --------------------------------------------------- */}
-      <Band gap={5}>
-        <h2 className="display-4">Prior editions</h2>
-        <Grid as="cards" cols={3}>
-          {prior.map((report) => (
-            <div key={report.period} style={{ display: "grid" }}>
-              <HoverLift>
-                <Link
-                  className="card"
-                  href={`/reports/${report.period}`}
-                 
-                >
-                  <span className="card__title">{report.finding.headline}</span>
-                  <span className="card__body">{report.finding.standfirst}</span>
-                  <span className="card__foot">
-                    {report.dates} · {report.methodVersion} · rebuilt
-                  </span>
-                </Link>
-              </HoverLift>
-            </div>
-          ))}
-        </Grid>
-      </Band>
-
-      {/* --- The reconstruction disclosure ------------------------------------ */}
-      <Band pad="tight">
-        <Callout label="What these editions are, and are not" tone="limit">
-          <Stack gap={3}>
-          <p>
-            One cycle here was really measured: {current.label}, the live run. The other{" "}
-            {prior.length} editions are <strong>rebuilt</strong>. Every brand carries a{" "}
-            {cadence.seriesWeeks}-week history generated backwards from the current run so that it
-            lands exactly on the published number, and the earlier weeks of that history are what
-            the older editions report.
-          </p>
-          <p>
-            So they are not real past runs, and presenting them as real would be a fabrication. They
-            are published here because the shape of a recurring edition is the thing being shown:
-            its standings, its restraint about movement, its account of how the measurement
-            behaved. That shape is real even where the week behind it is not. Every edition repeats
-            this on its own page.
-          </p>
-          </Stack>
-        </Callout>
-      </Band>
-
+      </div>
     </PageShell>
   );
 }

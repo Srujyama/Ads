@@ -1,22 +1,38 @@
-import Link from "next/link";
-import { Callout, ChartFrame, PlatformSplit, ShareBar } from "@/components";
-import { PanelHead } from "@/components/dashboard/PanelHead";
-import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
-import { WEIGHT_LABEL, count, pct, type WeightKey } from "@/lib/format";
+import NextLink from "next/link";
+import { Panel } from "@/components/ui/Panel";
+import { Badge } from "@/components/ui/Badge";
+import { NumCell, Table, TCaption, TCell, TH, THead, TRow } from "@/components/ui/Table";
+import { PlatformDot } from "@/components/instrument/PlatformDot";
+import { PlatformSplit } from "@/components/charts/PlatformSplit";
+import { RankedBars } from "@/components/charts/RankedBars";
+import { DashboardShell, DEMO_BRAND_SLUG } from "@/components/dashboard/DashboardShell";
+import { MetricStrip } from "@/components/dashboard/MetricStrip";
+import { WEIGHT_LABEL, count, pct, pts, type WeightKey } from "@/lib/format";
 import { getBenchmark, getBrandRecord, getCorpus } from "@/lib/metrics";
 import { isValidDecision } from "@/lib/metrics/shares";
 
 /**
  * Surface behaviour and drift.
  *
- * Paraphrase sensitivity is computed here rather than asserted: variants A and B are semantically
+ * Paraphrase sensitivity is COMPUTED here rather than asserted: variants A and B are semantically
  * equivalent renderings of the same buyer situation, so the difference between our share under each
  * is a direct measurement of how much a result depends on wording. A benchmark that cannot report
  * this number has not earned the right to publish a ranking.
+ *
+ * §14 removed three callouts (196 words) and the closing "when we change how we measure" paragraph.
+ * Two of the three were arguing for a limit that the numbers beside them already state — the
+ * paraphrase gap against our own half-width, and the fact that a `modelSnapshot` is what we
+ * OBSERVED rather than what we were told. Those survive as readouts, which is where a screenshot
+ * keeps them.
  */
 export default function DashboardModels() {
-  const { meta, platforms } = getBenchmark();
+  const { meta, brands, platforms } = getBenchmark();
   const record = getBrandRecord(DEMO_BRAND_SLUG)!;
+
+  /* The strip's ruler: the category leader's share. A track scaled to 1.0 puts a 6.5% reading in
+     the first 6% of its own gauge and squeezes the 95% interval under it to a few pixels — the
+     one thing on this screen that must stay legible (§4.8). */
+  const leaderShare = brands[0]!.choice.share;
   const corpus = getCorpus();
 
   const variantShare = (variant: "a" | "b") => {
@@ -32,138 +48,159 @@ export default function DashboardModels() {
 
   const shareA = variantShare("a");
   const shareB = variantShare("b");
-  const paraphraseGap = Math.abs(shareA - shareB);
-  const withinInterval = paraphraseGap < record.choice.interval.halfWidth;
+  const gap = Math.abs(shareA - shareB);
+  const halfWidth = record.choice.interval.halfWidth;
+  const inside = gap < halfWidth;
+
+  const ranked = [...record.platformSplit].sort((a, b) => b.index - a.index);
+  const best = ranked[0]!;
+  const worst = ranked[ranked.length - 1]!;
 
   return (
     <DashboardShell current="models" title="AI assistants">
-      <section className="panel panel--wide">
-        <PanelHead
-          title="Our pick rate on each assistant"
-          meta="tick = our average across all of them"
-        />
+      <MetricStrip
+        cells={[
+          {
+            label: "Our average",
+            value: record.choice.share,
+            interval: record.choice.interval,
+            scale: leaderShare,
+            lead: true,
+          },
+          { label: "Best", figure: `${best.index.toFixed(2)}×` },
+          { label: "Worst", figure: `${worst.index.toFixed(2)}×` },
+          { label: "Wording gap", figure: `${pts(gap)} pts` },
+          { label: "Our margin", figure: `±${pts(halfWidth)} pts` },
+          { label: "Assistants", figure: count(meta.platformCount) },
+        ]}
+      />
+
+      <Panel
+        title="Our pick rate on each assistant"
+        meta={`N_EFF ${count(record.effectiveN)} · 95% · TICK = ${pct(record.choice.share)} CROSS-ASSISTANT AVERAGE`}
+      >
         <PlatformSplit splits={record.platformSplit} baseline={record.choice.share} />
-      </section>
+      </Panel>
 
-      <section className="panel panel--wide">
-        <PanelHead
-          title="How each assistant behaves"
-          meta="three ways it can go wrong, each measured on its own"
-        />
-        <table role="table" className="dt">
-          <caption className="visually-hidden">
-            How each AI assistant behaves, and how we do on it
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Assistant</th>
-              <th scope="col">No answer</th>
-              <th scope="col">Bad picks</th>
-              <th scope="col">Consistency</th>
-              <th scope="col">Cares most about</th>
-              <th scope="col">Us vs our average</th>
-            </tr>
-          </thead>
-          <tbody>
-            {platforms.map((entry) => {
-              const split = record.platformSplit.find(
-                (item) => item.platform.id === entry.platform.id,
-              )!;
-              const weights = (
-                Object.entries(entry.platform.weights) as Array<[WeightKey, number]>
-              ).sort((a, b) => b[1] - a[1]);
-              return (
-                <tr key={entry.platform.id}>
-                  <td>
-                    <Link className="dt__link" href={`/platforms/${entry.platform.slug}`}>
-                      <strong>{entry.platform.name}</strong>
-                    </Link>
-                  </td>
-                  <td className="tnum">{pct(entry.noDecisionRate)}</td>
-                  <td className="tnum">{pct(entry.invalidRate)}</td>
-                  <td className="tnum">{pct(entry.stability, 0)}</td>
-                  <td className="body" style={{ textAlign: "right" }}>
-                    {WEIGHT_LABEL[weights[0]![0]]} · {WEIGHT_LABEL[weights[1]![0]]}
-                  </td>
-                  <td className="tnum">{split.index.toFixed(2)}×</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
-
-      <div className="panel-grid" style={{ "--cols": "2" } as React.CSSProperties}>
-        <section className="panel">
-          <PanelHead
-            title="Does the wording change the answer?"
-            meta="we asked every scenario two ways, same meaning"
-          />
-          <ChartFrame
-            caption={{
-              n: meta.effectiveN,
-              interval: `our own margin of error is ±${(record.choice.interval.halfWidth * 100).toFixed(1)} points`,
-            }}
-          >
-            <ShareBar
-              labelWidth="8rem"
-              rows={[
-                { key: "a", label: "Wording A", value: shareA },
-                { key: "b", label: "Wording B", value: shareB, mark: true },
-              ]}
-            />
-          </ChartFrame>
-          <Callout label={withinInterval ? "Inside our margin of error" : "Watch this"} tone={withinInterval ? "default" : "warn"}>
-            Asking the same shopping scenario in different words moves our pick rate by{" "}
-            <strong>{(paraphraseGap * 100).toFixed(1)} points</strong>. That is{" "}
-            {withinInterval ? "inside" : "outside"} our margin of error. Any conclusion that rests
-            on one exact wording is{" "}
-            {withinInterval ? "not doing any work here" : "not safe to publish"}.
-          </Callout>
-        </section>
-
-        <section className="panel">
-          <PanelHead title="Where these answers came from" meta="what we can and cannot claim" />
-          <table role="table" className="dt">
-            <caption className="visually-hidden">Where each assistant’s answers came from</caption>
-            <thead>
-              <tr>
-                <th scope="col">Assistant</th>
-                <th scope="col">Mode</th>
-                <th scope="col">Version we saw</th>
-              </tr>
-            </thead>
+      <Panel title="How each assistant behaves" meta="THREE WAYS IT GOES WRONG, MEASURED SEPARATELY" flush>
+        <div className="max-lg:scroll-aware-x max-lg:overflow-x-auto">
+          <Table cellWidth="4.5rem">
+            <TCaption>
+              No-answer and bad-pick rates are properties of the assistant, not of any brand — but a
+              shopper lives with both.
+            </TCaption>
+            <THead>
+              <TRow>
+                <TH>Assistant</TH>
+                <TH numeric>No answer</TH>
+                <TH numeric>Bad picks</TH>
+                <TH numeric>Repeats</TH>
+                <TH>Weighs most</TH>
+                <TH numeric>Us vs our average</TH>
+              </TRow>
+            </THead>
             <tbody>
-              {platforms.map((entry) => (
-                <tr key={entry.platform.id}>
-                  <td>{entry.platform.name}</td>
-                  <td className="body" style={{ textAlign: "right" }}>{entry.platform.surface}</td>
-                  <td className="mono">{entry.platform.modelSnapshot}</td>
-                </tr>
-              ))}
+              {platforms.map((entry) => {
+                const split = record.platformSplit.find(
+                  (item) => item.platform.id === entry.platform.id,
+                )!;
+                const weights = (
+                  Object.entries(entry.platform.weights) as Array<[WeightKey, number]>
+                ).sort((a, b) => b[1] - a[1]);
+                return (
+                  <TRow key={entry.platform.id}>
+                    <TCell>
+                      <NextLink
+                        href={`/platforms/${entry.platform.slug}`}
+                        className="interactive inline-flex items-center gap-2 text-fg hover:underline"
+                      >
+                        <PlatformDot id={entry.platform.id} />
+                        {entry.platform.name}
+                      </NextLink>
+                    </TCell>
+                    <NumCell
+                      value={entry.noDecisionRate}
+                      max={1}
+                      interval={entry.noDecisionInterval}
+                      format={(n) => pct(n)}
+                    />
+                    <NumCell
+                      value={entry.invalidRate}
+                      max={1}
+                      interval={entry.invalidInterval}
+                      format={(n) => pct(n)}
+                    />
+                    <NumCell value={entry.stability} max={1} format={(n) => pct(n, 0)} />
+                    <TCell>
+                      {WEIGHT_LABEL[weights[0]![0]]} · {WEIGHT_LABEL[weights[1]![0]]}
+                    </TCell>
+                    <TCell className="num text-right tabular-nums text-fg">
+                      {split.index.toFixed(2)}×
+                    </TCell>
+                  </TRow>
+                );
+              })}
             </tbody>
-          </table>
-          <Callout label="What we cannot tell you" tone="limit">
-            These are <strong>the assistants people actually use</strong>, not specific model
-            versions. What we watched was a consumer product in one mode. Saying a result belongs
-            to a particular model version would be a misrepresentation, and we do not say it. If
-            the assistants start telling us more, we will report more.
-          </Callout>
-        </section>
-      </div>
+          </Table>
+        </div>
+      </Panel>
 
-      <section className="panel panel--wide">
-        <PanelHead
-          title="When we change how we measure"
-          meta={`${count(meta.evaluationCount)} questions this run`}
-        />
-        <p className="body">
-          When we change how we measure, we mark it on every chart instead of smoothing it away. A
-          big change starts a new line rather than rewriting the old one. We are on version{" "}
-          <strong>{meta.version}</strong>, and the switch from the last one shows as a marker on
-          the twelve-week charts.
-        </p>
-      </section>
+      <div className="grid gap-3 min-[60rem]:grid-cols-2">
+        <Panel
+          title="Does the wording change the answer"
+          meta={`TWO WORDINGS, SAME MEANING · OUR MARGIN ±${pts(halfWidth)} PTS 95%`}
+          action={
+            <Badge tone={inside ? "outline" : "flag"}>
+              {inside ? "INSIDE THE MARGIN" : "OUTSIDE THE MARGIN"}
+            </Badge>
+          }
+        >
+          <RankedBars
+            labelWidth="6rem"
+            rows={[
+              { key: "a", label: "Wording A", value: shareA },
+              { key: "b", label: "Wording B", value: shareB, mark: true },
+            ]}
+          />
+          {/* The limit, and no figure states it: a conclusion resting on one exact wording is
+              only safe while the gap stays under the interval we publish. */}
+          <p className="readout mt-2.5 text-rd-xs">
+            GAP {pts(gap)} PTS ·{" "}
+            <span className={inside ? undefined : "text-flag"}>
+              {inside
+                ? "NOT DOING WORK: SMALLER THAN OUR OWN MARGIN"
+                : "NOT SAFE TO PUBLISH ON ONE WORDING"}
+            </span>
+          </p>
+        </Panel>
+
+        <Panel title="What we actually watched" meta="CONSUMER PRODUCTS IN ONE MODE · NOT MODEL VERSIONS" flush>
+          <div className="max-lg:scroll-aware-x max-lg:overflow-x-auto">
+            <Table cellWidth="4rem">
+              <TCaption>
+                A result belongs to the assistant we observed, never to a named model version. If the
+                assistants start telling us more, we report more.
+              </TCaption>
+              <THead>
+                <TRow>
+                  <TH>Assistant</TH>
+                  <TH>Mode</TH>
+                  <TH>Snapshot we saw</TH>
+                </TRow>
+              </THead>
+              <tbody>
+                {platforms.map((entry) => (
+                  <TRow key={entry.platform.id}>
+                    <TCell className="text-fg">{entry.platform.name}</TCell>
+                    <TCell>{entry.platform.surface}</TCell>
+                    <TCell className="ident text-xs">{entry.platform.modelSnapshot}</TCell>
+                  </TRow>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+        </Panel>
+      </div>
     </DashboardShell>
   );
 }

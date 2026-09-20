@@ -1,44 +1,27 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Callout, MetricCell, PageShell, PlatformChip } from "@/components";
+import { PageShell } from "@/components/chrome/PageShell";
+import { Link } from "@/components/ui/Link";
+import { LedgerBoard } from "@/components/ledger/LedgerBoard";
 import {
-  OUTCOME_LABEL,
+  FILTERABLE,
+  LedgerFilters,
+  decisionsHref,
+  type DecisionsQuery,
+} from "@/components/ledger/LedgerFilters";
+import { LedgerStream } from "@/components/ledger/LedgerStream";
+import { toLedgerRecords } from "@/components/ledger/project";
+import {
   OUTCOME_NOTE,
-  OutcomeBadge,
-  RecordRow,
+  SORT_LABEL,
+  isLedgerSort,
   ledgerOutcome,
+  sortRecords,
   type LedgerOutcome,
-} from "@/components/ledger/RecordRow";
-import { Band, Split, Stack } from "@/components/layout";
-import type { Evaluation } from "@/lib/corpus/types";
-import { CONSTRAINT_LABEL, REASON_LABEL, count, intervalNote, pct } from "@/lib/format";
-import {
-  getBenchmark,
-  getCorpus,
-  getLedger,
-  lookupBrand,
-  lookupPlatform,
-  lookupProduct,
-  lookupScenario,
-  type LedgerFilter,
-} from "@/lib/metrics";
-
-/** The outcomes `getLedger` can filter on. Provider failures are never in the stream at all. */
-const FILTERABLE: ReadonlyArray<Exclude<LedgerOutcome, "provider-failure">> = [
-  "decision",
-  "no-decision",
-  "invalid",
-];
+} from "@/components/ledger/record";
+import { count, intervalNote, pct } from "@/lib/format";
+import { getBenchmark, getCorpus, getLedger, type LedgerFilter } from "@/lib/metrics";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
-
-export async function generateMetadata(): Promise<Metadata> {
-  const { meta } = getBenchmark();
-  return {
-    title: "Decisions—every test we ran",
-    description: `Every test behind the ${meta.category.toLowerCase()} numbers. Filter by AI assistant, shopping situation, brand and result. The times it wouldn’t pick one, and the times it picked badly, sit next to the wins. ${count(meta.evaluationCount)} tests, version ${meta.version}. Example data.`,
-  };
-}
 
 /** A repeated query parameter is a user error, not an intent to intersect. Take the first. */
 function one(value: string | string[] | undefined): string | undefined {
@@ -46,445 +29,246 @@ function one(value: string | string[] | undefined): string | undefined {
 }
 
 /**
- * Filter state lives entirely in the URL, so every view is linkable, crawlable and reproducible —
- * and the page ships no client JavaScript to maintain it.
+ * The stream is a capture log, not an estimate — and that is an uncertainty statement, which is
+ * why it is stated rather than left out. §14.2: the copy budget never cuts one.
  */
-function decisionsHref(
-  active: Record<string, string | undefined>,
-  key: string,
-  value?: string,
-): string {
-  const params = new URLSearchParams();
-  for (const [name, current] of Object.entries({ ...active, [key]: value })) {
-    if (current) params.set(name, current);
-  }
-  const query = params.toString();
-  return query.length > 0 ? `/decisions?${query}` : "/decisions";
+const UNCERTAINTY = "no interval: single records, not a ratio estimate";
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Search;
+}): Promise<Metadata> {
+  const { meta } = getBenchmark();
+  const raw = await searchParams;
+  const benchmark = getBenchmark();
+
+  /* Ordering changes presentation, not the set, so every ordering of one view canonicalises to
+     that view's default-sorted URL rather than competing with it. The filters are kept, because a
+     filtered ledger is a different set of records, not a different arrangement of the same one. */
+  const canonical = decisionsHref({
+    outcome: FILTERABLE.find((value) => value === one(raw.outcome)),
+    platform: benchmark.platforms.find((record) => record.platform.id === one(raw.platform))
+      ?.platform.id,
+    cluster: benchmark.clusters.find((record) => record.cluster.id === one(raw.cluster))?.cluster
+      .id,
+    brand: benchmark.brands.find((record) => record.brand.id === one(raw.brand))?.brand.id,
+    sort: "when",
+  });
+
+  return {
+    title: "Decisions—every test we ran",
+    description: `Every test behind the ${meta.category.toLowerCase()} numbers: what the shopper asked, which assistant answered, what it picked, and whether the pick met what was asked. The refusals and the bad picks sit in the same list as the wins. ${count(meta.evaluationCount)} tests, version ${meta.version}. Example data.`,
+    alternates: { canonical },
+  };
 }
 
+/**
+ * `/decisions` — the ledger.
+ *
+ * ## The §14 cut
+ *
+ * The route was 1,100 words: a headline, a 22-word deck, a specimen record printed in full beside
+ * it, four metric tiles each with a 20–40 word note, a 75-word callout about the two failure rates,
+ * four filter rows with a hint under one of them, and two paragraphs under the table explaining the
+ * window. What replaced each one:
+ *
+ * | deleted | the thing that was already saying it |
+ * |---|---|
+ * | the deck and the specimen card | the first row of the table, which links to the record |
+ * | four tile notes (118 words) | four counting rules of ≤6 words, on the tiles |
+ * | the failure-rate callout (75 words) | the two rates and their ± , in the tiles |
+ * | the brand-filter hint (28 words) | the control, and the caption's scope |
+ * | the two notes under the table (60 words) | the caption: n, the window, the ordering |
+ *
+ * **Nothing true about the measurement was cut.** The no-answer and bad-pick rates still carry
+ * their 95% half-widths, the provider-failure count is still stated and still absent from the
+ * stream, and the window (60 of n matching) is in the table's own caption where a screenshot keeps
+ * it.
+ *
+ * ## The client-JS shape
+ *
+ * `LedgerStream` is a Server Component: the table, its ordering and its four filters are rendered
+ * on the server and every view is a URL. `LedgerBoard` is a small client shell that adds one input,
+ * and only when a reader types does `next/dynamic` fetch the TanStack grid. §10.3c gives this route
+ * 18 KB gz and a headless table library is most of that budget; on load, none of it is requested.
+ */
 export default async function DecisionsPage({ searchParams }: { searchParams: Search }) {
-  const query = await searchParams;
+  const raw = await searchParams;
   const benchmark = getBenchmark();
   const { meta, overall } = benchmark;
 
-  // Every filter value is matched against the corpus rather than trusted, so an unknown or
-  // hand-edited parameter degrades to "unfiltered" instead of producing an empty, unexplained page.
-  const platformOptions = benchmark.platforms.map((record) => record.platform);
-  const clusterOptions = benchmark.clusters.map((record) => record.cluster);
-  const brandOptions = benchmark.brands.map((record) => record.brand);
+  /* Every filter value is matched against the corpus rather than trusted, so a stale bookmark or a
+     hand-edited parameter degrades to "unfiltered" instead of to an empty, unexplained page. */
+  const platforms = benchmark.platforms.map((record) => record.platform);
+  const clusters = benchmark.clusters.map((record) => record.cluster);
+  const brands = benchmark.brands.map((record) => record.brand);
 
-  const platform = platformOptions.find((item) => item.id === one(query.platform))?.id;
-  const cluster = clusterOptions.find((item) => item.id === one(query.cluster))?.id;
-  const brand = brandOptions.find((item) => item.id === one(query.brand))?.id;
-  const outcome = FILTERABLE.find((value) => value === one(query.outcome));
+  const sortParam = one(raw.sort);
+  const query: DecisionsQuery = {
+    outcome: FILTERABLE.find((value) => value === one(raw.outcome)),
+    platform: platforms.find((item) => item.id === one(raw.platform))?.id,
+    cluster: clusters.find((item) => item.id === one(raw.cluster))?.id,
+    brand: brands.find((item) => item.id === one(raw.brand))?.id,
+    sort: isLedgerSort(sortParam) ? sortParam : "when",
+  };
+  const filtered = Boolean(query.outcome ?? query.platform ?? query.cluster ?? query.brand);
 
-  const active = { outcome, platform, cluster, brand };
-  const filtered = Boolean(outcome ?? platform ?? cluster ?? brand);
-
-  // The outcome mix is computed over everything the other filters admit, so switching outcome
-  // never changes the denominator underneath the counts.
-  const scope: LedgerFilter = { platform, cluster, brand };
+  /* The outcome mix is computed over everything the OTHER filters admit, so selecting a result
+     never changes the denominator underneath the counts. */
+  const scope: LedgerFilter = {
+    platform: query.platform,
+    cluster: query.cluster,
+    brand: query.brand,
+  };
   const inScope = getLedger(scope, meta.evaluationCount);
-  const byOutcome = {
-    decision: inScope.filter((record) => ledgerOutcome(record) === "decision"),
-    "no-decision": inScope.filter((record) => ledgerOutcome(record) === "no-decision"),
-    invalid: inScope.filter((record) => ledgerOutcome(record) === "invalid"),
-  } as const;
+  /* One pass over the scope, not one per tile: the unfiltered scope is the whole run. */
+  const counts: Record<LedgerOutcome, number> = {
+    decision: 0,
+    "no-decision": 0,
+    invalid: 0,
+    "provider-failure": 0,
+  };
+  for (const record of inScope) counts[ledgerOutcome(record)] += 1;
 
-  const filter: LedgerFilter = { platform, cluster, brand, outcome };
-  const matches = getLedger(filter, meta.evaluationCount);
-  const rows = getLedger(filter); // the library's own capture window, earliest first
+  const filter: LedgerFilter = { ...scope, outcome: query.outcome };
+  const matches = getLedger(filter, meta.evaluationCount).length;
+  const records = sortRecords(toLedgerRecords(getLedger(filter)), query.sort);
 
   const share = (value: number) => (inScope.length === 0 ? "—" : pct(value / inScope.length, 1));
-  const providerFailures = getCorpus().meta.providerFailureCount;
 
   return (
     <PageShell current="decisions">
-      {/* --- Head -------------------------------------------------------------
-          A reader arrives wanting to see an actual decision, so the first screen is one —
-          printed in full, next to the headline. The stream below is then sixty more of the same
-          shape and needs no preamble explaining what a record is. */}
-      <Band pad="flush" gap={6} style={{ paddingBlock: "var(--space-8) var(--space-7)" }}>
-        <Split ratio="evidence">
-          <Stack gap={5}>
-            <h1 className="display-1">
-              Every number here
-              <br />
-              comes from <em>one test.</em>
-            </h1>
-            <p className="lead">
-              {count(meta.evaluationCount)} tests: {meta.scenarioCount} questions ×{" "}
-              {meta.platformCount} AI assistants × {meta.variantCount} wordings ×{" "}
-              {meta.repeatCount} runs. Here is one of them.
-            </p>
-          </Stack>
+      <div
+        data-density="comfortable"
+        className="mx-auto w-full max-w-(--container-wide) px-5 pt-10 pb-20"
+      >
+        {/* Two words at d1, weight 450. The table under it is the argument. */}
+        <h1 className="text-d1 font-[450] text-fg">Every decision</h1>
 
-          {rows[0] ? (
-            <Specimen evaluation={rows[0]} />
-          ) : (
-            <p className="lead">
-              Nothing matches this combination — a real answer about the data rather than an error.
-              We never ran a test like this.
-            </p>
-          )}
-        </Split>
-      </Band>
-
-      {/* --- Outcome mix ------------------------------------------------------
-          The counts lead the page rather than sitting under the table, because the mix between
-          them is the finding. Provider failures are the fourth outcome and are counted here even
-          though they are deliberately absent from the stream below. */}
-      <section className="frame">
-        <Stack gap={5}>
-        <div className="metrics">
-          <MetricCell
+        {/* §14.3's hairline box grid: four outlined rectangles butted edge to edge, no fill, no
+            shadow. Each is a count, a share of the view, and the counting rule that count obeys —
+            the only prose the amendment keeps, because a number cannot state its own exclusion. */}
+        <dl className="mt-8 grid grid-cols-2 border-t border-l border-rule-faint md:grid-cols-4">
+          <Tally
             label="Picked one"
-            value={count(byOutcome.decision.length)}
-            note={OUTCOME_NOTE.decision}
-            interval={`${share(byOutcome.decision.length)} of the tests in view`}
+            value={counts.decision}
+            share={`${share(counts.decision)} of the view`}
+            rule={OUTCOME_NOTE.decision}
           />
-          <MetricCell
+          <Tally
             label="No answer"
-            value={count(byOutcome["no-decision"].length)}
-            note={OUTCOME_NOTE["no-decision"]}
-            interval={`${share(byOutcome["no-decision"].length)} of the tests in view`}
+            value={counts["no-decision"]}
+            share={`${share(counts["no-decision"])} of the view`}
+            /* The published rate and its 95% half-width, which a count over one view cannot
+               carry. §14 protects an uncertainty statement from the copy budget. */
+            rate={`${pct(overall.noDecisionRate)} of the run, ${intervalNote(overall.noDecisionInterval.halfWidth)}`}
+            rule={OUTCOME_NOTE["no-decision"]}
           />
-          <MetricCell
+          <Tally
             label="Bad pick"
-            value={count(byOutcome.invalid.length)}
-            note={OUTCOME_NOTE.invalid}
-            interval={`${share(byOutcome.invalid.length)} of the tests in view`}
+            value={counts.invalid}
+            share={`${share(counts.invalid)} of the view`}
+            tone="flag"
+            rate={`${pct(overall.invalidRate)} of the run, ${intervalNote(overall.invalidInterval.halfWidth)}`}
+            rule={OUTCOME_NOTE.invalid}
           />
-          <MetricCell
+          <Tally
             label="Failed run"
-            value={count(providerFailures)}
-            note={OUTCOME_NOTE["provider-failure"]}
-            interval="across the whole run, never in the list below"
+            value={getCorpus().meta.providerFailureCount}
+            share="whole run"
+            rule={`${OUTCOME_NOTE["provider-failure"]} Never in this list.`}
           />
-        </div>
+        </dl>
 
-        {/* The two failure rates, carried as the caption to the counts rather than as a section of
-            their own — they are the same finding at a different denominator. */}
-        <Callout label="The misses sit on the same page as the wins" tone="limit">
-          Across the whole run the assistants wouldn’t pick one in{" "}
-          <strong>{pct(overall.noDecisionRate)}</strong> of tests (
-          {intervalNote(overall.noDecisionInterval.halfWidth)}) and picked a product that broke
-          something the shopper asked for in <strong>{pct(overall.invalidRate)}</strong> (
-          {intervalNote(overall.invalidInterval.halfWidth)}). Both margins of error come from
-          resampling whole situations, not single tests. Neither rate counts toward pick rate, and
-          neither is kept off this page.
-        </Callout>
-        </Stack>
-      </section>
+        <LedgerFilters
+          query={query}
+          platforms={platforms.map((item) => ({ id: item.id, name: item.name }))}
+          clusters={clusters.map((item) => ({ id: item.id, name: item.name }))}
+          brands={brands.map((item) => ({ id: item.id, name: item.name }))}
+          className="mt-8 border-y border-rule-faint"
+        />
 
-      {/* --- Filters and the stream -------------------------------------------
-          One section: the controls belong to the table they filter, and a band of their own was
-          paying a full section's air to say so. Filter state is the URL, so a filtered view can be
-          cited in a footnote and will still be the same view a year later. `dt--stream` is the
-          density modifier — sixty rows scanned down a column, not six rows read line by line. */}
-      <Band pad="flush" gap={4} style={{ paddingBlock: "var(--space-7)" }}>
-        <h2 className="visually-hidden">Filter the stream</h2>
-
-        <Stack gap={4}>
-          <FilterRow
-            label="Result"
-            param="outcome"
-            active={active}
-            options={FILTERABLE.map((value) => ({
-              value,
-              label: OUTCOME_LABEL[value],
-              note: count(byOutcome[value].length),
-            }))}
-          />
-          <FilterRow
-            label="AI assistant"
-            param="platform"
-            active={active}
-            options={platformOptions.map((item) => ({ value: item.id, label: item.name }))}
-          />
-          <FilterRow
-            label="Situation"
-            param="cluster"
-            active={active}
-            options={clusterOptions.map((item) => ({ value: item.id, label: item.name }))}
-          />
-          <FilterRow
-            label="Brand"
-            param="brand"
-            active={active}
-            options={brandOptions.map((item) => ({ value: item.id, label: item.name }))}
-            hint="Shows every test a brand was shortlisted in, not only the ones it won — otherwise you could never watch it lose."
-          />
-        </Stack>
-
-        <div className="row row--between row--wrap">
-          <p className="mono mono--quiet">
-            {count(matches.length)} matching test{matches.length === 1 ? "" : "s"} ·{" "}
-            {count(rows.length)} shown, oldest first · every view has its own link
-          </p>
-          {filtered && (
-            <Link className="link" href="/decisions">
-              Clear every filter →
+        {records.length === 0 ? (
+          /* A real answer about the data rather than an error: this combination was never run. */
+          <p className="readout mt-8 text-rd">
+            No test matches.{" "}
+            <Link href="/decisions" className="text-accent">
+              Clear
             </Link>
-          )}
-        </div>
-
-        {rows.length === 0 ? (
-          <p className="lead measure">
-            Nothing matches this combination. That is a real answer about the data rather than an
-            error: we never ran a test like this.{" "}
-            <Link className="link" href="/decisions">
-              Clear the filters
-            </Link>{" "}
-            to see everything.
           </p>
         ) : (
-          <table role="table" className="dt dt--stream">
-            <caption className="visually-hidden">
-              Tests in the order we ran them, with the AI assistant, the result, the product it
-              picked, how many requirements it met, and when we ran it. Each question is trimmed to
-              one line here; the record it links to carries it in full.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">What the shopper asked</th>
-                <th scope="col">AI assistant</th>
-                <th scope="col">Result</th>
-                <th scope="col">The pick</th>
-                <th scope="col">Requirements met</th>
-                <th scope="col">When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((record) => (
-                <RecordRow key={record.id} evaluation={record} />
-              ))}
-            </tbody>
-          </table>
+          <div className="mt-6">
+            <LedgerBoard
+              records={records}
+              sort={query.sort}
+              uncertainty={UNCERTAINTY}
+              shown={records.length}
+            >
+              <div className="max-lg:scroll-aware-x max-lg:overflow-x-auto">
+                <LedgerStream
+                  records={records}
+                  sort={query.sort}
+                  sortHref={(sort) => decisionsHref({ ...query, sort })}
+                  caption={
+                    /* The figure's parameters: what is on screen, out of what, in what order, and
+                       what the table is not. Twelve tokens in place of the two paragraphs that
+                       used to sit under it — and the sample size survives the cut, as §14 requires. */
+                    `N ${count(records.length)} of ${count(matches)} matching · by ${SORT_LABEL[
+                      query.sort
+                    ].toLowerCase()} · ${UNCERTAINTY}`
+                  }
+                />
+              </div>
+            </LedgerBoard>
+          </div>
         )}
 
-        {matches.length > rows.length && (
-          <p className="body micro" style={{ textTransform: "none", letterSpacing: 0 }}>
-            The first {count(rows.length)} of {count(matches.length)} matching tests, oldest first.
-            Narrow the filters to reach the rest. Every number we publish is worked out over all of
-            them, never over this window.
+        {filtered && records.length > 0 && (
+          <p className="readout mt-4 text-rd-xs">
+            <Link href="/decisions">Clear filters</Link>
           </p>
         )}
-      </Band>
-
+      </div>
     </PageShell>
   );
 }
 
 /**
- * One record from the view, printed in full.
+ * One cell of the tally grid.
  *
- * The page answers "show me a real one", and the stream answers it sixty times — but only for a
- * reader who already knows what a row holds. This is the first row of that stream opened up: the
- * question we sent, the result, the pick, whether it met what the shopper asked for, and what
- * carried the decision. It is deliberately the same record as the first row below, so the table
- * needs no section explaining itself, and it follows the filters, so it is always a record that is
- * actually in view.
+ * The count is the object; the share is the same quantity at the view's denominator; the rule is
+ * the one thing neither of them can say — whether this outcome reaches a published number.
  */
-function Specimen({ evaluation }: { evaluation: Evaluation }) {
-  const scenario = lookupScenario(evaluation.scenarioId);
-  const platform = lookupPlatform(evaluation.platformId);
-  if (!scenario || !platform) return null;
-
-  const outcome = ledgerOutcome(evaluation);
-  const product = evaluation.chosenProductId ? lookupProduct(evaluation.chosenProductId) : undefined;
-  const brand = evaluation.chosenBrandId ? lookupBrand(evaluation.chosenBrandId) : undefined;
-  const failed = evaluation.constraintChecks.filter((check) => !check.passed);
-  const checked = evaluation.constraintChecks.length;
-
+function Tally({
+  label,
+  value,
+  share,
+  rate,
+  rule,
+  tone = "neutral",
+}: {
+  label: string;
+  value: number;
+  share: string;
+  /** The published rate for this outcome, with its interval. Never cut (§14.2). */
+  rate?: string;
+  rule: string;
+  tone?: "neutral" | "flag";
+}) {
   return (
-    <Stack gap={4}>
-      <div className="row row--wrap" style={{ "--row-gap": "var(--space-3)" } as React.CSSProperties}>
-        <OutcomeBadge outcome={outcome} />
-        <PlatformChip id={platform.id} name={platform.name} />
-        <span className="flag">
-          wording {evaluation.variant} · run {evaluation.repeat}
+    /* The counting rule is pinned to the foot of the cell (`mt-auto`), so the four rules line up
+       across the row even though only two of the tiles carry a published rate above them. */
+    <div className="flex h-full flex-col border-r border-b border-rule-faint px-4 py-5">
+      <dt className="readout text-rd-sm">{label}</dt>
+      <dd className="mt-2 flex flex-1 flex-col">
+        <span className="num block text-n2 text-fg data-[tone=flag]:text-flag" data-tone={tone}>
+          {count(value)}
         </span>
-      </div>
-
-      <p className="record__prompt">{scenario.prompt}</p>
-
-      <div className="checks">
-        <SpecimenField
-          label="It picked"
-          note={
-            product
-              ? `$${product.price} · from ${count(evaluation.considered.length)} shortlisted`
-              : "a hedge, a tie or a refusal. We never guess a winner from one"
-          }
-        >
-          {product && brand ? (
-            <>
-              {brand.name} {product.name}
-            </>
-          ) : (
-            "Nothing"
-          )}
-        </SpecimenField>
-
-        <SpecimenField
-          label="Requirements"
-          note={
-            checked === 0
-              ? "recorded as missing, never as a pass"
-              : evaluation.constraintChecks
-                  .map((check) => `${check.passed ? "✓" : "✕"} ${check.label}`)
-                  .join(" · ")
-          }
-        >
-          {checked === 0 ? (
-            "Nothing to check"
-          ) : (
-            <>
-              {checked - failed.length} of {checked} met
-              {failed.length > 0 && (
-                <>
-                  {" — "}
-                  {failed.map((check) => CONSTRAINT_LABEL[check.code]).join(", ")}, so this counts
-                  as a bad pick and never as a win
-                </>
-              )}
-            </>
-          )}
-        </SpecimenField>
-
-        <SpecimenField
-          label="Why this one"
-          note={
-            evaluation.reasons.length > 0
-              ? "reason codes, read from what carried the pick rather than from asking"
-              : "reason codes only exist behind a pick"
-          }
-        >
-          {evaluation.reasons.length > 0
-            ? evaluation.reasons.map((code) => REASON_LABEL[code]).join(" · ")
-            : "No pick to explain"}
-        </SpecimenField>
-      </div>
-
-      <div className="row row--between row--wrap">
-        <Link className="link" href={`/decisions/${evaluation.id}`}>
-          The whole test, field by field →
-        </Link>
-        <span className="mono mono--quiet">every row below is one of these</span>
-      </div>
-    </Stack>
-  );
-}
-
-/**
- * A field, its value and the note that qualifies it. `.check` supplies the rule and the rhythm;
- * the note takes a line of its own because run together on one line the value and the note read
- * as a single garbled string ("Adidas Court Street$95").
- */
-function SpecimenField({
-  label,
-  note,
-  children,
-}: {
-  label: string;
-  note: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className="check"
-      style={{ gridTemplateColumns: "7rem minmax(0, 1fr)", alignItems: "start" } as React.CSSProperties}
-    >
-      <span className="micro">{label}</span>
-      <span>
-        {children}
-        <span className="check__code" style={{ display: "block", marginBlockStart: "2px" }}>
-          {note}
-        </span>
-      </span>
-    </div>
-  );
-}
-
-/**
- * A chip is a link, so it needs a real control's footprint: the design system's accessibility
- * contract puts interactive targets at 44px on touch, and `.flag` on its own is a label.
- */
-const CHIP_CONTROL: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "0.45em",
-  minBlockSize: "2.75rem",
-  paddingInline: "var(--space-3)",
-};
-
-function FilterChip({
-  href,
-  label,
-  note,
-  selected,
-}: {
-  href: string;
-  label: string;
-  note?: string;
-  selected: boolean;
-}) {
-  return (
-    <Link
-      className={`flag${selected ? " flag--sig" : ""}`}
-      href={href}
-      aria-current={selected ? "true" : undefined}
-      style={CHIP_CONTROL}
-    >
-      {label}
-      {note && <span style={{ color: "var(--fg-subtle)" }}>{note}</span>}
-    </Link>
-  );
-}
-
-function FilterRow({
-  label,
-  param,
-  active,
-  options,
-  hint,
-}: {
-  label: string;
-  param: string;
-  active: Record<string, string | undefined>;
-  options: Array<{ value: string; label: string; note?: string }>;
-  /** A caveat that only makes sense next to this control, rather than in a deck above all four. */
-  hint?: string;
-}) {
-  const current = active[param];
-
-  return (
-    <div className="row row--wrap" style={{ "--row-gap": "var(--space-4)" } as React.CSSProperties}>
-      <span className="micro" style={{ flex: "none", minInlineSize: "6rem" }}>
-        {label}
-      </span>
-      {/* Grows into the rest of the row so a long option set wraps within itself, rather than
-          wrapping as a block and leaving its label stranded on a line of its own. */}
-      <div style={{ flex: "1 1 20rem", minInlineSize: 0 }}>
-        <div className="chip-group">
-          <FilterChip href={decisionsHref(active, param)} label="All" selected={!current} />
-          {options.map((option) => (
-            <FilterChip
-              key={option.value}
-              href={decisionsHref(active, param, option.value)}
-              label={option.label}
-              note={option.note}
-              selected={current === option.value}
-            />
-          ))}
-        </div>
-        {hint && (
-          <span className="mono mono--quiet" style={{ display: "block", marginBlockStart: "var(--space-2)" }}>
-            {hint}
-          </span>
-        )}
-      </div>
+        <span className="readout mt-1 block text-rd-xs">{share}</span>
+        {rate && <span className="readout mt-0.5 block text-rd-xs">{rate}</span>}
+        <span className="mt-auto block pt-3 text-xs text-fg-caption">{rule}</span>
+      </dd>
     </div>
   );
 }

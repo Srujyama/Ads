@@ -1,188 +1,304 @@
-import Link from "next/link";
-import { MobileNav } from "./MobileNav";
+import NextLink from "next/link";
 import { pct } from "@/lib/format";
-import { getBenchmark } from "@/lib/metrics";
+import { getBenchmark, pairSlug } from "@/lib/metrics";
+import { getReports } from "@/lib/reports";
+import { articles } from "@/lib/research";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/ui/Button";
+import { CommandPalette, type PaletteItem } from "./CommandPalette";
+import { MobileNav, type NavGroup } from "./MobileNav";
+import { NAV, navState } from "./NavLinks";
+import { NavMenu, NavMenuLink, NavMenuPanel, NavMenuRow, NavMenuSeparator } from "./NavMenu";
+import { ThemeToggle } from "./ThemeToggle";
 
-export function Wordmark({ href = "/" }: { href?: string }) {
+/**
+ * The wordmark, and the site's only logo mark: `CHOSEN` at 15px, Inter 590, `-0.02em`, with a 4px
+ * accent square after it. The square is punctuation, not an icon — it is the one place in the
+ * masthead a hue is allowed to rest.
+ */
+export function Wordmark({ href = "/", className }: { href?: string; className?: string }) {
   return (
-    <Link className="wordmark" href={href} aria-label="CHOSEN home">
+    <NextLink
+      href={href}
+      aria-label="CHOSEN home"
+      className={cn(
+        /* `h-6`, because 15px of Inter is a 23px line box and WCAG 2.5.8's minimum is 24 — the
+           wordmark is the first tap target on every route and `tools/ux.mjs --mobile --only
+           targets` counted it twice per page, in the masthead and in the footer. */
+        "interactive relative inline-flex h-6 shrink-0 items-center pr-3 text-[15px] tracking-[-0.02em] text-fg",
+        "[font-weight:590]",
+        className,
+      )}
+    >
       CHOSEN
-      <span className="wordmark__mark" aria-hidden="true" />
-    </Link>
+      <span aria-hidden className="absolute right-1 bottom-[3px] size-1 bg-accent" />
+    </NextLink>
   );
 }
 
 /**
- * Restrained primary navigation with CSS-only mega-menus.
+ * The 52px masthead. DESIGN-SYSTEM.md §8.1.
  *
- * Profound's header works because it is short — five items with depth behind them, not twenty
- * across. The panels open on hover and focus without any JavaScript, so the header costs nothing
- * against the route's JS budget.
- */
-/**
- * `current` names the route the user is actually on. `inSection` names the section a route belongs
- * to without claiming to be it.
+ * Left to right: the wordmark, a 1px divider, five one-word sections (§14), and then the actions —
+ * the ⌘K trigger, the edition switch, the dashboard and the one filled control on the page.
  *
- * They were one prop, so six routes — movers, compare, the compare record, intents, the intent
- * record and the brand record — passed `current="index"` and made the Index link announce
- * `aria-current="page"` while the user was somewhere else. The underline is a section cue; the
- * ARIA state is a claim about identity, and only one of them may be approximate.
+ * It is 52px because ⌘K is the navigation: the palette below indexes every brand, assistant,
+ * cluster, pair, edition and article, so the bar does not have to carry them. Two of the five
+ * sections keep a panel for the things a reader browses rather than addresses.
+ *
+ * The bottom rule is `border-transparent` until `<html data-scrolled>` is set at 40px by
+ * `SmoothScrollAfterLoad` — a masthead welded to the page until the page has moved under it.
  */
-export function SiteHeader({
-  current,
-  inSection,
-}: {
-  current?: string;
-  inSection?: string;
-}) {
-  const { brands, platforms, meta } = getBenchmark();
-
-  const state = (id: string) => ({
-    "aria-current": current === id ? ("page" as const) : undefined,
-    "data-section": inSection === id || current === id ? "true" : undefined,
-  });
+export function SiteHeader({ current, inSection }: { current?: string; inSection?: string }) {
+  const { brands, platforms, clusters, meta } = getBenchmark();
+  const state = (id: string) => navState(id, current, inSection);
 
   return (
-    <header className="masthead">
-      <div className="masthead__inner frame">
+    <header
+      className={cn(
+        /*
+         * `[position:sticky]`, not `sticky`, and this is not a style preference.
+         *
+         * `app/styles/base.css` declares a class literally named `.sticky` — `position: sticky;
+         * top: 0; z-index: var(--z-sticky)` — and the legacy sheets are unlayered and imported
+         * last, so that rule outranks every Tailwind utility no matter how specific. Writing
+         * `sticky` here put the masthead on `z-index: 10` under a dateline the token system says
+         * is 40, and nothing in these class lists could have said otherwise. The arbitrary
+         * property never matches `.sticky`, so the token wins. T22 deletes the legacy sheets and
+         * this can go back to `sticky`.
+         */
+        "[position:sticky] top-0 h-(--header-h) border-b border-transparent",
+        /* One above the dateline: the masthead is the top layer, and its panels have to be able
+           to paint over the 28px strip directly under it. Same DOM order, same stacking context,
+           so without the +1 the later sibling wins and a panel opens *behind* the dateline. */
+        "z-[calc(var(--z-header)+1)]",
+        "bg-page/72 backdrop-blur-[14px] saturate-[1.6]",
+        "[html[data-scrolled]_&]:border-rule-faint",
+      )}
+    >
+      <div className="mx-auto flex h-full max-w-(--container-wide) items-center gap-3 px-5">
         <Wordmark />
+        <span aria-hidden className="hidden h-4 w-px shrink-0 bg-rule lg:block" />
 
-        <nav className="nav" aria-label="Primary">
-          <div className="nav__item">
-            <Link className="nav__link" href="/index" {...state("index")}>
-              Index <span aria-hidden="true">↓</span>
-            </Link>
-            <div className="nav__panel">
-              <p className="nav__panel-label">{meta.category} · {meta.market}</p>
-              <ul>
-                {brands.map((record) => (
-                  <li key={record.brand.id}>
-                    <Link href={`/brands/${record.brand.slug}`}>
-                      {record.brand.name}
-                      <span>{pct(record.choice.share)}</span>
-                    </Link>
-                  </li>
-                ))}
-                <li>
-                  <Link href="/index">
-                    <strong>Full index</strong>
-                    <span>{meta.scenarioCount} questions</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/movers">
-                    Movers this week<span>weekly</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/intents">
-                    Shopping scenarios<span>12 of them</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/reports">
-                    Weekly reports<span>archive</span>
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
+        <NavMenu className="hidden lg:block">
+          <NavMenuPanel label="Index" state={state("index")}>
+            {/* No figure on this row: the index's own number is a valid-decision RATE, and a bare
+                "80.6%" beside the word Index reads as a share of something else. §14 promotes a
+                number over a sentence, not a number over its meaning. */}
+            <NavMenuRow href="/index" label="Index" />
+            <NavMenuRow href="/movers" label="Movers" />
+            <NavMenuRow href="/compare" label="Compare" />
+            {/*
+                `clusters.length`, not `meta.scenarioCount`. This row points at `/intents`, which
+                is the twelve SITUATIONS the category splits into — the page says "twelve contests"
+                in display type. `scenarioCount` is 321, the questions those situations are made
+                of, and printing it here put a 321 beside a link to a page about 12.
+                `NavMenuRow`'s contract is "the number that destination is about", and
+                `tools/semantics.mjs --only counts` exists for exactly this drift.
+            */}
+            <NavMenuRow href="/intents" label="Scenarios" figure={String(clusters.length)} />
+            <NavMenuRow href="/reports" label="Reports" />
+            <NavMenuSeparator />
+            {brands.map((record) => (
+              <NavMenuRow
+                key={record.brand.id}
+                href={`/brands/${record.brand.slug}`}
+                label={record.brand.name}
+                figure={pct(record.choice.share)}
+              />
+            ))}
+          </NavMenuPanel>
 
-          <div className="nav__item">
-            <Link
-              className="nav__link"
-              href="/platforms"
-              {...state("platforms")}
-            >
-              AI assistants <span aria-hidden="true">↓</span>
-            </Link>
-            <div className="nav__panel">
-              <p className="nav__panel-label">How each assistant decides</p>
-              <ul>
-                {platforms.map((record) => (
-                  <li key={record.platform.id}>
-                    <Link href={`/platforms/${record.platform.slug}`}>
-                      {record.platform.name}
-                      <span>{pct(record.noDecisionRate)} no answer</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          <NavMenuPanel label="Assistants" state={state("platforms")}>
+            <NavMenuRow href="/platforms" label="Assistants" figure={String(meta.platformCount)} />
+            <NavMenuSeparator />
+            {platforms.map((record) => (
+              <NavMenuRow
+                key={record.platform.id}
+                href={`/platforms/${record.platform.slug}`}
+                label={record.platform.name}
+              />
+            ))}
+          </NavMenuPanel>
 
-          <Link className="nav__link" href="/decisions" {...state("decisions")}>
-            Decisions
-          </Link>
-          <Link
-            className="nav__link"
-            href="/methodology"
-            {...state("methodology")}
-          >
-            Method
-          </Link>
-          <Link
-            className="nav__link"
-            href="/research"
-            {...state("research")}
-          >
-            Research
-          </Link>
-        </nav>
+          {/* Named, not sliced: the two sections above are the ones with panels, and an ordering
+              change in `NAV` must not silently turn Decisions into a dropdown. */}
+          {NAV.filter((entry) => !PANELLED.includes(entry.id)).map((entry) => (
+            <NavMenuLink key={entry.id} href={entry.href} label={entry.label} state={state(entry.id)} />
+          ))}
+        </NavMenu>
 
-        <div className="masthead__actions">
-          <Link className="masthead__terminal" href="/dashboard">
-            Dashboard
-          </Link>
-          <Link className="masthead__cta" href="/partners">
-            Founding study <span aria-hidden="true">→</span>
-          </Link>
-          <MobileNav
-            groups={[
-              {
-                title: "This week",
-                links: [
-                  { label: "The table", href: "/index" },
-                  { label: "What moved", href: "/movers" },
-                  { label: "Weekly reports", href: "/reports" },
-                ],
-              },
-              {
-                title: "Brands",
-                links: brands.map((record) => ({
-                  label: record.brand.name,
-                  href: `/brands/${record.brand.slug}`,
-                  note: pct(record.choice.share),
-                })),
-              },
-              {
-                title: "AI assistants",
-                links: platforms.map((record) => ({
-                  label: record.platform.name,
-                  href: `/platforms/${record.platform.slug}`,
-                })),
-              },
-              {
-                title: "Evidence",
-                links: [
-                  { label: "Decisions", href: "/decisions" },
-                  { label: "Shopping scenarios", href: "/intents" },
-                  { label: "Method", href: "/methodology" },
-                  { label: "Research", href: "/research" },
-                ],
-              },
-              {
-                title: "More",
-                links: [
-                  { label: "Dashboard", href: "/dashboard" },
-                  { label: "About", href: "/about" },
-                  { label: "Founding study", href: "/partners" },
-                ],
-              },
-            ]}
-          />
+        <div className="ml-auto flex items-center gap-2">
+          <CommandPalette items={paletteIndex()} />
+          <ThemeToggle />
+          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+            <NextLink href="/dashboard">Dashboard</NextLink>
+          </Button>
+          <Button asChild variant="invert" size="md" className="hidden md:inline-flex">
+            <NextLink href="/partners">
+              Founding study <span aria-hidden>→</span>
+            </NextLink>
+          </Button>
+          <MobileNav className="lg:hidden" groups={mobileGroups()} />
         </div>
       </div>
     </header>
   );
+}
+
+/** The two sections deep enough to be worth a panel. Everything else is one link. */
+const PANELLED = ["index", "platforms"];
+
+/**
+ * Everything the palette can address, resolved on the server so the corpus never reaches the
+ * client — what ships is a flat array of labels and hrefs.
+ *
+ * Six brands, five assistants, twelve clusters, fifteen pairs, every report edition, four articles
+ * and the fixed pages. The keywords carry what the label does not: the slug you would type, and
+ * the verb you would reach for ("compare", "open", "go").
+ */
+function paletteIndex(): PaletteItem[] {
+  const { brands, platforms, clusters } = getBenchmark();
+  const items: PaletteItem[] = [];
+
+  for (const record of brands) {
+    items.push({
+      id: `brand-${record.brand.id}`,
+      group: "Brands",
+      label: record.brand.name,
+      href: `/brands/${record.brand.slug}`,
+      figure: pct(record.choice.share),
+      keywords: [record.brand.slug, "brand", `rank ${record.rank}`],
+    });
+  }
+
+  for (const record of platforms) {
+    items.push({
+      id: `platform-${record.platform.id}`,
+      group: "Assistants",
+      label: record.platform.name,
+      href: `/platforms/${record.platform.slug}`,
+      keywords: [record.platform.slug, "assistant", "platform", "model"],
+    });
+  }
+
+  for (const record of clusters) {
+    items.push({
+      id: `cluster-${record.cluster.id}`,
+      group: "Scenarios",
+      label: record.cluster.name,
+      href: `/intents/${record.cluster.slug}`,
+      figure: String(record.scenarioCount),
+      keywords: [record.cluster.slug, "scenario", "intent", "cluster"],
+    });
+  }
+
+  for (let left = 0; left < brands.length; left += 1) {
+    for (let right = left + 1; right < brands.length; right += 1) {
+      const a = brands[left]!.brand;
+      const b = brands[right]!.brand;
+      items.push({
+        id: `pair-${a.id}-${b.id}`,
+        group: "Compare",
+        label: `${a.name} vs ${b.name}`,
+        href: `/compare/${pairSlug(a.slug, b.slug)}`,
+        keywords: ["compare", "head to head", a.slug, b.slug],
+      });
+    }
+  }
+
+  for (const report of getReports()) {
+    items.push({
+      id: `report-${report.period}`,
+      group: "Editions",
+      label: report.label,
+      href: `/reports/${report.period}`,
+      keywords: [report.period, "report", "edition", "weekly", report.dates],
+    });
+  }
+
+  for (const article of articles) {
+    items.push({
+      id: `article-${article.slug}`,
+      group: "Research",
+      label: article.title,
+      href: `/research/${article.slug}`,
+      keywords: [article.slug, "research", "article"],
+    });
+  }
+
+  for (const [label, href, ...keywords] of PAGES) {
+    items.push({ id: `page-${href}`, group: "Pages", label, href, keywords });
+  }
+
+  return items;
+}
+
+/** The fixed routes, with the words someone would actually type for them. */
+const PAGES: Array<[string, string, ...string[]]> = [
+  ["Home", "/", "go home", "front"],
+  ["Index", "/index", "table", "standings", "rankings"],
+  ["Movers", "/movers", "changes", "week"],
+  ["Compare", "/compare", "head to head", "versus"],
+  ["Scenarios", "/intents", "clusters", "questions"],
+  ["Assistants", "/platforms", "models", "chatgpt", "claude", "gemini"],
+  ["Decisions", "/decisions", "ledger", "record", "evaluations"],
+  ["Method", "/methodology", "how we measure", "gates", "limitations"],
+  ["Research", "/research", "articles", "notes"],
+  ["Reports", "/reports", "editions", "weekly"],
+  ["Dashboard", "/dashboard", "account", "terminal", "go dashboard"],
+  ["About", "/about", "who we are", "independence"],
+  ["Badges", "/badges", "rules", "licence"],
+  ["Developers", "/developers", "api", "data"],
+  ["Partners", "/partners", "founding study"],
+];
+
+/** The phone drawer's contents: the same destinations, grouped the way a list has to be. */
+function mobileGroups(): NavGroup[] {
+  const { brands, platforms } = getBenchmark();
+
+  return [
+    {
+      title: "This week",
+      links: [
+        { label: "Index", href: "/index" },
+        { label: "Movers", href: "/movers" },
+        { label: "Compare", href: "/compare" },
+        { label: "Reports", href: "/reports" },
+      ],
+    },
+    {
+      title: "Brands",
+      links: brands.map((record) => ({
+        label: record.brand.name,
+        href: `/brands/${record.brand.slug}`,
+        note: pct(record.choice.share),
+      })),
+    },
+    {
+      title: "Assistants",
+      links: platforms.map((record) => ({
+        label: record.platform.name,
+        href: `/platforms/${record.platform.slug}`,
+      })),
+    },
+    {
+      title: "Evidence",
+      links: [
+        { label: "Decisions", href: "/decisions" },
+        { label: "Scenarios", href: "/intents" },
+        { label: "Method", href: "/methodology" },
+        { label: "Research", href: "/research" },
+      ],
+    },
+    {
+      title: "More",
+      links: [
+        { label: "Dashboard", href: "/dashboard" },
+        { label: "About", href: "/about" },
+        { label: "Badges", href: "/badges" },
+        { label: "Partners", href: "/partners" },
+      ],
+    },
+  ];
 }

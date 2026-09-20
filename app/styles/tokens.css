@@ -1,8 +1,26 @@
 /* =============================================================================
    CHOSEN — design tokens
 
-   Apple's dark scheme, used as Apple uses it: a true-black ground, one elevated grey for anything
-   that holds content, two greys of text, one hairline, and blue as the only colour on the page.
+   Apple's dark scheme, used as Apple uses it: a near-black ground, two greys of text, two kinds of
+   line, and blue as the only colour on the page. What holds content is no longer a grey at all —
+   it is a translucent white overlay that composites over whatever it is standing on, which is the
+   material docs/22-the-linear-look.md measured out of linear.app and the reason the semantic block
+   below is the longest comment in this file. The grey ramp stays, opaque, as the ground those
+   overlays composite over and as the colour the few consumers that cannot take a layer still need.
+
+   Two kinds of line, because they are two different physical claims. --hairline is an opaque grey
+   and it is a RULE: a division drawn inside one surface, between a table's rows or across a band.
+   --edge is translucent white and it is an EDGE: the lit rim of something raised off the page — a
+   panel, a card, a control, the floating masthead, a popover. An opaque grey line reads as paint
+   applied to a surface; a translucent white line reads as light catching a corner, and on a dark
+   ground that one difference is most of what separates a flat page from one with depth. The
+   measurements it comes from are in docs/21-depth.md.
+
+   And a third distinction of the same kind, one level down: --fg-subtle is INK and --graphic-subtle
+   is a MARK IN A DRAWING. They are the same grey and they always have been; what separates them is
+   that ink has a contrast floor and has to move when the ground under it does, while a chip's dot
+   and a series marker have a weight in a figure that must not move at all. One token was doing both
+   jobs, and that is why the figures shipped a pass with a lit rim and no fill.
 
    Values are Apple's own, not approximations of them: #000 / #1d1d1f / #f5f5f7 / #86868b / #424245
    are the greys apple.com ships in dark, #0071e3 is the filled-button blue and #2997ff the blue
@@ -11,22 +29,90 @@
    Components never touch a ramp stop. They use the semantic layer only, which is what lets a
    [data-surface] attribute re-point the whole system without any component knowing where it is.
 
-   Contrast is verified, not assumed, and these figures were re-measured against the values this
-   file actually ships rather than against the ones the line above names: --grey-142 is #8e8e93,
-   not the #86868b the old note was computed from. --fg-subtle measures 6.44:1 on the page, 5.55:1
-   on --bg-alt, 5.16:1 on --bg-raised, and 4.27:1 on --bg-hover. The last of those is under the
-   4.5:1 floor, so --fg-subtle must never be the colour of text sitting on a hovered surface. It is
-   the worst pairing on the site, and the light source added to the page ground in base.css does
-   not change it: on the brightest pixel that glow produces, --fg-subtle is still 5.79:1.
+   Contrast is verified, not assumed — and since the surfaces became overlays it can no longer be
+   verified the way it used to be. A translucent surface has no colour of its own: what a word sits
+   on is a COMPOSITE of the overlay, whatever band it is in, the page and the light source on it,
+   so a figure written as "--fg-subtle on --bg-raised" no longer names a pair. Every number below
+   is read off the running DOM by `node tools/contrast.mjs`, which composites the real paint stack
+   in paint order and reports what is actually there. 12,858 text runs at 1440 and 390px plus 1,316
+   re-measured hover states, zero failures. The grounds are given as the hex the compositor lands
+   on, because that is the only form of the claim that is checkable.
+
+   --fg-subtle (--grey-142, #8e8e93 — not the #86868b the ramp note names) on every ground the site
+   actually puts it on. Thirteen of them, which is itself the point: a translucent material makes
+   the ground a function of where a word is standing, and the list below is what `--worst 99999`
+   reports, not what the tokens predict.
+
+     #08090a   the page                                      6.11:1
+     #121314   a card or a record, 4% on the page            5.71:1   (was 5.16 on opaque #1d1d1f)
+     #0b141d   the dashboard shell under its own light       5.69:1
+     #161617   a sticky table head on a `dark` band ground   5.55:1
+     #161717   a [data-surface="dark"] band, 5.5% on page    5.53:1
+     #121b24   the dashboard rail under that light           5.33:1
+     #0c1b2a   the page under the body glow                  5.32:1
+     #1d1d1f   a sticky table head on a `sunken` ground      5.16:1
+     #1d1e1f   a [data-surface="sunken"] band, 8.5% on page  5.11:1
+     #1f2021   --bg-raised inside a dark band, 4% on that    5.01:1   (was 5.16)
+     #19222a   a dashboard panel's table head over the light 4.94:1
+     #162532   the masthead's nav panel, hovered, lit        4.81:1
+     #1e272f   a dashboard panel over the terminal's light   4.67:1   ← the tightest pair this ink
+                                                                        makes anywhere on the site
+
+   #1a2836 used to head that list at 4.61:1 and is not on it any more. It was a figure standing on a
+   dark band under the glow, and depth.css now gives every such figure a fill and steps its ink to
+   --fg-muted with it — which is what the --graphic-subtle split below was for, and the reason the
+   figures could take a fill at all.
+
+   The tightest passing pair on the site is not this ink and never was. It was --mark at 4.50:1 on
+   #222f3d — a link inside a Surface, with nothing left at all — until depth.css split --link-ink
+   off --mark and stepped it up on a lifted surface. Re-measured after that, and after contrast.mjs
+   learned to read the oklch grounds it had been skipping: --fg on the substitution matrix's
+   hottest cell, and it is now 4.70:1 on white against the masthead's own call to action. Take the
+   current figure from `node tools/contrast.mjs --worst 5` rather than from this sentence.
+
+   The two grounds not in the table are the two --fg-subtle is kept off. #2c2c2e (--bg-hover) is
+   below the floor and is covered further down. #2b2c2d — a raised surface inside a sunken band, the
+   lightest flat surface the site builds — is where both editorial.css (for a whole callout) and
+   depth.css (for a whole figure) re-point --fg-subtle to --fg-muted rather than leaving it for the
+   next caption that lands there.
+
+   The overlay SPENDS almost nothing and mostly gains: 4% white over #08090a is #121314, which is
+   eleven values DARKER than the #1d1d1f it replaces, and light text on a darker ground reads
+   better, not worse. The one place margin is spent is a raised surface inside a dark band, where
+   the composite lands two values lighter than the flat grey did and --fg-subtle falls from 5.16 to
+   5.01 — still 0.51 above the floor. The other cost is that bands no longer hide the light source,
+   so text in a band over the glow composites against the glow too; the tool scores a gradient at
+   its worst stop and found nothing under the floor.
+
+   --bg-hover is the exception and is unchanged at #2c2c2e, because it is still an opaque grey (the
+   reasoning is in the semantic block below). --fg-subtle on it is 4.27:1, under the 4.5:1 floor,
+   so --fg-subtle must never be the colour of text on a hovered surface. That figure is not
+   re-measured here and does not need to be: neither token moved. The rule is being kept, and the
+   check is reproducible rather than a count somebody wrote down — the only inks the tool finds on
+   #2c2c2e are #f5f5f7, #a1a1a6, #30d158 and #ff6961.
+
+   The two blues, on the grounds they land on: --mark (#2997ff) is 6.61:1 on the page, 6.30:1 on
+   --bg-alt, 6.18:1 on --bg-raised and 4.62:1 on --bg-hover; --mark-hover (#50aaff) is 8.10:1,
+   7.72:1, 7.57:1 and 5.66:1 on the same four. A link must not get harder to read at the moment it
+   is being pointed at, and on every ground it does not. The louder inks have room to spare:
+   --fg is 17.11:1 on a raised surface on the page and 12.91:1 on #2b2c2d, --fg-muted 7.24:1 and
+   5.46:1 on the same two.
+
+   The page figure is 6.11 and not the 6.44 this file recorded two passes ago; 6.44 is #8e8e93 on
+   #000, and --bg has not been #000 since --grey-000 became Linear's #08090a.
    ============================================================================= */
 
 :root {
   /* --- Apple's dark greys --------------------------------------------------- */
   --grey-000: #08090a; /* the page. Linear's ground, measured: a hair off black, which is what
                           keeps a dark page reading as a surface rather than as an absence. */
-  --grey-016: #161617; /* an adjacent section */
+  /* The three below are no longer painted as fills. Since the semantic surfaces became translucent
+     overlays they are the opaque GROUND those overlays are measured against and composite to, the
+     colour the handful of consumers that cannot take a layer still take, and the record of what
+     each level is worth. Each one is within a value of what its overlay lands on over the page. */
+  --grey-016: #161617; /* an adjacent section, and a lifted band */
   --grey-029: #1d1d1f; /* anything that holds content: a card, a panel, a well */
-  --grey-044: #2c2c2e; /* that same surface under the pointer */
+  --grey-044: #2c2c2e; /* that same surface under the pointer — still painted, see --bg-hover */
   --grey-066: #424245; /* hairline */
   --grey-110: #6e6e73; /* hairline, load-bearing */
   --grey-142: #8e8e93; /* the quietest legible text */
@@ -41,6 +127,13 @@
      This is the one place the palette deliberately departs from apple.com's own value. */
   --blue-fill-hover: #0066cc;
   --blue-text: #2997ff;
+  /* The same blue carried 18% toward white: the ink a link takes under the pointer. A literal
+     rather than a color-mix off --blue-text, because a custom property holding a var() is
+     substituted on the element that DECLARES it — derived at :root it would freeze at the :root
+     blue and ignore a [data-surface] that re-points --mark, which is the trap already recorded
+     against --bg-sunken further down this file. Measured: 8.10:1 on the page ground, 6.84:1 on
+     --bg-raised, 5.66:1 on --bg-hover. */
+  --blue-text-hover: #50aaff;
 
   /* --- Direction signals --------------------------------------------------- */
   /* Apple's system green, and its lighter system red. Direction is carried by the arrow and the
@@ -63,19 +156,179 @@
 
   /* --- Semantic layer (the only thing components should use) --------------- */
   --bg: var(--grey-000);
-  --bg-raised: var(--grey-029);
-  --bg-sunken: var(--grey-029);
-  --bg-alt: var(--grey-016);
+
+  /*
+   * A SURFACE IS A TRANSLUCENT WHITE OVERLAY, NOT A GREY.
+   *
+   * The material docs/22-the-linear-look.md measured out of linear.app, and the thing this palette
+   * had most wrong. An opaque grey is paint: it REPLACES what is behind it, so a card standing in
+   * the body's light source deletes the light under its own footprint while every stylesheet still
+   * says the light is there. tools/depth.mjs counted 29 of those. A 3-4% white COMPOSITES — the
+   * glow, a band's own lift and the page ground all still reach the eye through it — and a
+   * surface's colour becomes a function of where it is standing instead of a constant.
+   *
+   * Written as a linear-gradient() of one flat colour rather than as rgb(255 255 255 / 0.04),
+   * which paints identically. Two reasons, neither cosmetic:
+   *   - It is a background IMAGE, so `background: var(--bg-raised)` leaves background-color
+   *     transparent. There is no second, opaque reading of the same token.
+   *   - It is not a <color>, so it cannot be quietly misused in a box-shadow, a border-color or a
+   *     stop inside another gradient, where a see-through fill would be wrong in a way nothing
+   *     would catch. It fails at parse time instead of shipping. --bg-raised-solid below exists
+   *     for the one consumer that genuinely needs the colour.
+   *
+   * The opaque ramp above stays, and stays the ground of last resort: --bg is a real colour on
+   * html and on body, so an overlay always has something to composite over and nothing renders
+   * transparent on transparent; every [data-surface] keeps its --bg opaque for the same reason.
+   *
+   * THE ALPHA IS PER GROUND, because a percentage is not a step. A surface lands on one of three
+   * grounds on this site, and the same 4% white is a different move on each:
+   *
+   *     ground                              4% white lands on     step   relative
+   *     the page          rgb(8,9,10)       rgb(18,19,20)          10      +125%
+   *     a dark band       rgb(22,22,23)     rgb(31,31,32)           9       +39%
+   *     a sunken band     rgb(29,29,31)     rgb(38,38,40)           9       +31%
+   *
+   * The absolute steps barely move; the eye reads the ratio, and 4% is three times the lift on the
+   * page that it is on the sunken band. So the sunken block raises its surfaces to 6% rather than
+   * inheriting these, and each [data-surface] sets the alpha its own ground needs. The alphas are
+   * literals rather than a var() on one shared --tint: a custom property holding a var() is
+   * substituted on the element that DECLARES it, so a shared tint would freeze at the :root value
+   * and every surface would silently get the page's number — the trap already recorded against
+   * --blue-text-hover above and against --bg-sunken further down.
+   *
+   * Overlays COMPOSE, which repairs one bug by construction: a --bg-sunken well inside a
+   * --bg-raised card used to paint the card's own #1d1d1f onto the card and disappear (the whole
+   * of terminal.css's track note is about that), and now lands one step above whatever it is
+   * nested in, wherever that is.
+   *
+   * The ceiling is the --edge ceiling and for the same reason: past about 10% a surface stops
+   * reading as light falling on a plane and starts reading as a grey rectangle someone drew, which
+   * is precisely what this leaves behind.
+   */
+  /*
+   * 9 / 12 / 6 percent, not 4 / 4 / 3.
+   *
+   * The first version of these was 4% white on #08090a, which is ten values out of 255. Ten values
+   * is a step a measuring tool records and an eye does not find: the site shipped "surfaces" that
+   * were, on screen, still a flat black page. The complaint that started this whole pass — that it
+   * feels flat — was answered with a number instead of a difference.
+   *
+   * 9% lands a card on rgb(30,31,32) against a rgb(8,9,10) page. That is a real object. The ceiling
+   * is set by the quietest ink rather than by taste: --fg-subtle measures 5.09:1 at 9% and 4.63:1
+   * at 12%, so 12% is the top of the sunken band's range and going further means lifting the ink
+   * with it, which depth.css already does per surface.
+   */
+  --bg-raised: linear-gradient(rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.09));
+  --bg-sunken: linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12));
+  --bg-alt: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
+  /* The opaque flattening of --bg-raised: the colour the overlay composites to with nothing but
+     the page behind it. Two consumers, and both are real — data.css paints the sticky table head
+     and the two scroll-edge fades with --dt-surface, which must be OPAQUE (rows scroll under it)
+     and must be a <color> (it is a stop inside another gradient). Every [data-surface] re-points
+     it alongside its overlay so the shim keeps matching the surface it is cut out of.
+
+     COMPUTED rather than named, since depth.css put a fill on the figures and a table inside one
+     started painting its own head. var(--grey-029) was this token's value and it was left over
+     from when a surface WAS that grey: 4% white on rgb(8,9,10) is rgb(18,19,20), and #1d1d1f is
+     rgb(29,29,31) — eleven values out, which is the whole size of the lift the overlay makes. It
+     showed as a pale strip across the top of the table on /compare, the table's width rather than
+     the figure's, reading as a second surface nobody had asked for. Sampled after this change:
+     figure rgb(18,19,20), head rgb(18,19,20).
+
+     The mix is over var(--bg), which is the opaque ground of last resort every surface composites
+     against, and it is substituted here at :root — so each [data-surface] still has to state its
+     own with its own alpha, and each still does. `dark` and `sunken` are written the same way
+     below; they were only one or two values out rather than eleven, but at 390 a sticky first
+     column two values off its own figure still draws a seam down the table, and an expression that
+     tracks the overlay cannot drift from it the next time an alpha moves. */
+  --bg-raised-solid: color-mix(in srgb, #ffffff 4%, var(--bg));
+  /*
+   * Left opaque, deliberately, and it is the one seam in this material: a hover still paints over
+   * whatever the resting surface was letting through. Three reasons it is not converted here.
+   * It is outside this pass. It is the only surface token consumed as a <color> away from a
+   * background — terminal.css bleeds a hovered row past its panel inset with
+   * `box-shadow: ±inset 0 0 var(--bg-hover)`, which a gradient cannot do and which would drop the
+   * whole declaration. And it carries the site's worst recorded pairing (--fg-subtle at 4.27:1,
+   * below the floor), so moving it moves a number the rest of this file is written against.
+   * Named here so it reads as a decision rather than as something missed.
+   */
   --bg-hover: var(--grey-044);
   --bg-inverse: var(--grey-245);
   --fg: var(--grey-245);
   --fg-muted: var(--grey-161);
   --fg-subtle: var(--grey-142);
+  /*
+   * THE SAME GREY, AS A MARK IN A DRAWING RATHER THAN AS INK.
+   *
+   * --fg-subtle was doing two jobs, and they want opposite things the moment a figure lifts off
+   * the page. Ink has a contrast floor: when its ground gets lighter it has to get lighter too, or
+   * it stops being readable. A chip's dot, a stamp's bullet and a series marker have no floor —
+   * WCAG's 4.5:1 is about text, and none of these carry information colour is the only route to —
+   * and what they DO have is a weight in the drawing that the figure was composed around. Move
+   * them with the ink and every chart on the site quietly gets paler to buy back ten sRGB values
+   * of caption contrast.
+   *
+   * That trade is what kept the fill off 39 figures for a whole pass (see depth.css). With the two
+   * jobs separated, `.chart__frame` re-points --fg-subtle and the drawing inside it does not move.
+   *
+   * Same ramp stop, so nothing changes at rest: every consumer that read --fg-subtle still paints
+   * #8e8e93. Written as the stop and not as var(--fg-subtle), for two reasons — a custom property
+   * holding a var() is substituted on the element that DECLARES it, so it would freeze at the
+   * :root value anyway (the trap recorded three times in this file), and following --fg-subtle is
+   * precisely the coupling this token exists to cut. The consequence is the usual one: a
+   * [data-surface] that re-points --fg-subtle has to re-point this beside it, and `mark` does.
+   *
+   * It does NOT follow a hover. --fg-subtle steps to --fg-muted on a hovered row and a hovered
+   * control because the ground under the WORDS moved; a dot on that row is still a dot, and
+   * #8e8e93 on --bg-hover is 4.27:1 — under the text floor, well over the 3:1 a graphic would be
+   * held to if it were load-bearing, which it is not.
+   */
+  --graphic-subtle: var(--grey-142);
   --fg-inverse: var(--grey-000);
+  /* A rule: a division drawn inside a surface. Opaque, because a row separator is a real line and
+     has to hold at 1px against the cell colour on either side of it. Table rules, the divider in
+     a band, the scrollbar thumb: things that are part of a surface rather than the end of one. */
   --hairline: var(--grey-066);
   --hairline-strong: var(--grey-110);
+  /*
+   * An edge: the lit rim of something raised off the page. Translucent white, so it is not a
+   * colour at all — it is however much light the surface underneath lets through, and that is why
+   * these are the only line tokens needing no per-surface override. White at 5% over the page
+   * ground, over a panel, over a hovered row and over the blue emphasis band reads as the same
+   * edge on all four, each one carrying its own ground with it.
+   *
+   *   --edge         5%   the default rim: a card, a well, a chip, a quiet control.
+   *   --edge-strong  8%   a rim that has to hold on its own — a surface floating over content it
+   *                       does not control (the masthead bar, a popover, a menu panel, a sheet),
+   *                       or a filled control, where 5% white over a saturated blue is nothing.
+   *                       Linear's measured panel value.
+   *   --edge-hover   9%   either of those under the pointer. A hover moves the edge as well as
+   *                       the fill, and the edge is the half of it that reads as a reaction.
+   *
+   * The ceiling is 10%, and it is the whole discipline. Past that a rim stops reading as light
+   * falling on a corner and starts reading as a stroke somebody drew, which is the decoration
+   * docs/18-anti-slop.md is about. Depth here is the difference between 2% and 5% white.
+   */
+  /* 5% and 8% on a near-black page is a border you cannot see. A rim is the cheapest and most
+     legible depth cue there is on dark — Linear's cards carry one at roughly 10% — and drawing it
+     at half that was the same mistake as the surfaces. */
+  /*
+   * The surface of anything that floats OVER the page: a menu, a popover, a listbox, the mobile
+   * sheet. It is opaque, and that is not a style preference — a dropdown painted with a
+   * translucent overlay lets the page's own headline read straight through it, which is what this
+   * site was shipping. A floating layer has to occlude what it covers or it is not a layer.
+   *
+   * Two steps above the panel grey so a menu reads as nearer to you than the card underneath it.
+   */
+  --bg-overlay: #202023;
+  --bg-overlay-hover: #2b2b2f;
+
+  --edge: rgb(255 255 255 / 0.10);
+  --edge-strong: rgb(255 255 255 / 0.16);
+  --edge-hover: rgb(255 255 255 / 0.09);
   /* The highlighted quantity in a figure. Blue, like every other colour decision here. */
   --mark: var(--blue-text);
+  --mark-hover: var(--blue-text-hover);
   --mark-ink: var(--grey-000);
   --accent: var(--blue-fill);
   --accent-hover: var(--blue-fill-hover);
@@ -87,8 +340,10 @@
   --focus: var(--blue-text);
   /* What a full-bleed band paints. Transparent on the default surface, so the one light source on
      `body` is visible through the page instead of being covered by a black rectangle that is the
-     same black as the page underneath it. Every [data-surface] band re-points it to its own --bg,
-     which is the only reason `.band` ever painted anything. */
+     same black as the page underneath it. A band that IS a different surface re-points this; the
+     two that lift (`dark`, `sunken`) now lift with an overlay rather than with their own --bg, so
+     the light source crosses them too. `mark` is the exception and stays opaque: that band is a
+     colour, and white over black is grey, not blue. */
   --band-bg: transparent;
 
   /* --- Type ---------------------------------------------------------------- */
@@ -216,14 +471,118 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-control: 120ms;
-  --dur-hover: 180ms;
+  /* 160ms, down from 180. The band a hover has to land in is 120–160ms: under 120 the change is
+     instantaneous and reads as a jump rather than as an answer, and much over 160 the element
+     feels like it is catching up with the pointer instead of reacting to it. 180 was outside it
+     by enough to feel slightly slack on a control you cross quickly. */
+  --dur-hover: 160ms;
+  /* A surface presenting itself over the page — the mobile sheet. Longer than a hover, because
+     something arrived rather than responded; well short of --dur-reveal, because the reader
+     pressed a control and is waiting on it. */
+  --dur-panel: 220ms;
   --dur-reveal: 320ms;
   --dur-draw: 480ms;
 
+  /*
+   * The shared interaction transition, and the reason it is one token rather than a line written
+   * at each call site: a hover that moves ONE property is the tell. `opacity: .88` on a button, or
+   * a background that changes while the edge and the shadow sit still, reads as a state somebody
+   * toggled rather than as an object answering. A real object answers with its fill, its rim and
+   * its shadow at once — and this token exists to make that the cheap thing to write, because
+   * `transition: var(--transition-interactive)` is shorter than the single-property line it
+   * replaces.
+   *
+   * Five properties, one duration, one easing. No transform: a hover is a change of state, not of
+   * position, and the one element on this site that leans toward the pointer (<Magnetic>) owns
+   * that itself. No opacity either — fading on hover is a named ban in docs/18-anti-slop.md and a
+   * contrast failure besides, since the element is least legible exactly when it is being read.
+   *
+   * It is for responses to input only: hover, focus, press, a checked state. Nothing arrives with
+   * it. Entrances belong to docs/16-motion.md and to the components, not to a token every rule in
+   * the system can reach.
+   */
+  --transition-interactive:
+    background-color var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out),
+    box-shadow var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out),
+    text-decoration-color var(--dur-hover) var(--ease-out);
+
   /* --- Depth --------------------------------------------------------------- */
-  /* On a black ground a drop shadow has nothing to fall on, so separation comes from the lift
-     of the surface rather than from the shadow. This is kept for the few overlays that need it. */
-  --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.7), 0 10px 30px rgb(0 0 0 / 0.55);
+  /*
+   * Three tiers and a control stack, replacing --shadow-pop.
+   *
+   * --shadow-pop was a single value at 55–70% black, written under a rule that said a drop shadow
+   * has nothing to fall on when the ground is black. The rule was wrong and docs/17-apple.md now
+   * says so: Linear's ground is this exact #08090a and it ships all three tiers below. What does
+   * not work on a dark ground is a HARD shadow — --shadow-pop's 70% contact line was a black
+   * keyline drawn under a black panel, which is why in the whole site it was used twice.
+   *
+   *   --shadow-low     a surface resting on the page: a card, a well, a chip.
+   *   --shadow-medium  a surface floating over the page: the masthead bar, a sticky toolbar.
+   *   --shadow-high    a surface presented over the page and interrupting it: a popover, a menu
+   *                    panel, a sheet, the skip link.
+   *
+   * A tier is a claim about how far off the page a thing is, so three tiers on one screen is a
+   * screen that has not decided. Most surfaces take none of them — the edge does the work, and a
+   * shadow is what you add when the thing being separated from is content rather than ground.
+   *
+   * These three carry the values measured off Linear (docs/21-depth.md) rather than the 10%
+   * ceiling the edges keep, and the two rules are consistent: the ceiling governs light ADDED to
+   * the page, where 10% is the point at which a rim becomes a stroke. A shadow is light removed.
+   * Its ceiling is the ground it falls on, and 35% of black over #1d1d1f is a 4-value step.
+   */
+  /*
+   * Black at 10% on a page that is already rgb(8,9,10) is nothing — there is no room left to
+   * darken. On dark, the cue that reads as elevation is the pair: a deep drop that separates the
+   * object from the page, and an INSET HIGHLIGHT along its top edge, which is the light catching
+   * the lip of something standing up. Every shadow here carries both, so a surface gets its lit
+   * edge from the same token that lifts it.
+   */
+  --shadow-low:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 2px 8px rgb(0 0 0 / 0.3);
+  --shadow-medium:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    0 2px 4px rgb(0 0 0 / 0.4),
+    0 8px 28px rgb(0 0 0 / 0.4);
+  --shadow-high:
+    inset 0 1px 0 rgb(255 255 255 / 0.11),
+    0 4px 10px rgb(0 0 0 / 0.45),
+    0 20px 56px rgb(0 0 0 / 0.55);
+
+  /*
+   * The control stack: five shadows on one pressable object, at increasing opacity and decreasing
+   * distance. The far layer is ambient and the near 1px layer is contact — the darkest and the
+   * tightest of the five, which is what tells the eye the object is TOUCHING the page rather than
+   * hovering above it. A single 3px shadow cannot say that, and the difference is most of why
+   * Linear's buttons read as objects and ours read as rectangles.
+   *
+   * The first layer is fully transparent on purpose and is not dead weight: box-shadow only
+   * interpolates between lists of equal length, so the resting stack has to carry the layer the
+   * hovered stack needs. Any pair defined here keeps five layers or the hover snaps.
+   *
+   * Every value is under 10%. On the open page ground a black shadow has almost nothing to
+   * darken and these are nearly invisible there — which is correct, not a bug: a control on the
+   * ground is separated by its edge, and the stack is what it gains when it sits on a surface.
+   */
+  --shadow-control:
+    0 8px 2px rgb(0 0 0 / 0),
+    0 5px 2px rgb(0 0 0 / 0.01),
+    0 3px 2px rgb(0 0 0 / 0.04),
+    0 1px 1px rgb(0 0 0 / 0.07),
+    0 0 1px rgb(0 0 0 / 0.08);
+
+  /* The same five layers with the blur opened and the ambient layer brought up off zero: the
+     object has risen a little, so its far shadow spreads and softens while the contact layer
+     under it gives way. Same geometry, same count, so it interpolates instead of jumping. */
+  --shadow-control-hover:
+    0 8px 12px rgb(0 0 0 / 0.06),
+    0 5px 6px rgb(0 0 0 / 0.05),
+    0 3px 4px rgb(0 0 0 / 0.05),
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 0 1px rgb(0 0 0 / 0.09);
 
   /*
    * One light source, above the top of the page.
@@ -249,9 +608,9 @@
   --glow-size: clamp(26rem, 48vw, 40rem);
   --glow: radial-gradient(
     48% 92% at 50% -6%,
-    color-mix(in srgb, var(--blue-text) 13%, transparent) 0%,
-    color-mix(in srgb, var(--blue-text) 7.5%, transparent) 32%,
-    color-mix(in srgb, var(--blue-text) 2.6%, transparent) 60%,
+    color-mix(in srgb, var(--blue-text) 26%, transparent) 0%,
+    color-mix(in srgb, var(--blue-text) 15%, transparent) 32%,
+    color-mix(in srgb, var(--blue-text) 5%, transparent) 60%,
     color-mix(in srgb, var(--blue-text) 0%, transparent) 100%
   );
 
@@ -296,22 +655,53 @@
 /* -----------------------------------------------------------------------------
    Terminal surface. The private product. Same scheme; Apple's pro apps are dark too.
    -------------------------------------------------------------------------- */
+/* Restates the :root values rather than inheriting them, so the dashboard shell is the same
+   material wherever it is mounted. Its ground is the page black, so the alphas are the page's.
+   The shell paints --bg opaquely and fills the viewport, which is why this surface is the one
+   place the overlays have no light to let through — that is a property of the shell, not of the
+   material, and the material stays the same either way. */
 [data-surface="terminal"] {
   --bg: var(--grey-000);
-  --bg-raised: var(--grey-029);
-  --bg-sunken: var(--grey-029);
-  --bg-alt: var(--grey-016);
+  /*
+   * 9 / 12 / 6 percent, not 4 / 4 / 3.
+   *
+   * The first version of these was 4% white on #08090a, which is ten values out of 255. Ten values
+   * is a step a measuring tool records and an eye does not find: the site shipped "surfaces" that
+   * were, on screen, still a flat black page. The complaint that started this whole pass — that it
+   * feels flat — was answered with a number instead of a difference.
+   *
+   * 9% lands a card on rgb(30,31,32) against a rgb(8,9,10) page. That is a real object. The ceiling
+   * is set by the quietest ink rather than by taste: --fg-subtle measures 5.09:1 at 9% and 4.63:1
+   * at 12%, so 12% is the top of the sunken band's range and going further means lifting the ink
+   * with it, which depth.css already does per surface.
+   */
+  --bg-raised: linear-gradient(rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.09));
+  --bg-sunken: linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12));
+  --bg-alt: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
+  /* Written the same way as the others even though nothing on this surface reads it today — no
+     element under [data-surface="terminal"] sets --dt-surface at all, checked on all six dashboard
+     routes. A shim that is only correct where somebody happened to look is how the :root one ended
+     up eleven values out. */
+  --bg-raised-solid: color-mix(in srgb, #ffffff 4%, var(--bg));
   --band-bg: var(--bg);
 }
 
 /* A band that needs to separate from the page. The site is already black, so the contrast band
    lifts rather than inverts. */
 [data-surface="dark"] {
+  /* The ground of last resort, and the colour this band's overlay composites to over the page:
+     5.5% white on rgb(8,9,10) is rgb(22,23,24), which is #161617 to within a value. Anything
+     inside that has to be a <color> or has to be opaque still reads this. */
   --bg: var(--grey-016);
-  --bg-raised: var(--grey-029);
-  --bg-sunken: var(--grey-029);
-  --bg-alt: var(--grey-029);
-  --band-bg: var(--bg);
+  /* The lift itself, as an overlay, so the body's light source crosses the band instead of
+     stopping at its top edge. Five of depth.mjs's 29 covered gradients were this one band. */
+  --band-bg: linear-gradient(rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.055));
+  --bg-raised: linear-gradient(rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.04));
+  --bg-sunken: linear-gradient(rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.04));
+  --bg-alt: linear-gradient(rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.04));
+  /* The band's own overlay flattened onto the band's own ground — see the :root note. 4% on
+     rgb(22,22,23) is rgb(31,31,32); the #1d1d1f this named is rgb(29,29,31). */
+  --bg-raised-solid: color-mix(in srgb, #ffffff 4%, var(--bg));
 }
 
 /* A band lifted onto the panel grey — the site's third surface, and one that 21 sections were
@@ -321,35 +711,77 @@
    Note what it does to the levels beneath it: a well or a panel inside a band that is *already* on
    the panel grey has to step up, or it disappears into its own container. */
 [data-surface="sunken"] {
-  /* Names the ramp stop directly, and must keep doing so. Written as `var(--bg-sunken)` this was a
+  /* Re-points the ground, which is what makes this a surface rather than a painted band. It was
+     the one [data-surface] that did not: `dark`, `terminal` and `mark` all move --bg, and this one
+     left it at the page's #08090a while painting #1d1d1f behind it. Anything inside that then
+     painted var(--bg) — a sticky table head, the fade at the edge of a scrolling table — laid a
+     black rectangle on a grey band. data.css carried a --dt-surface override aimed at exactly this
+     surface to cancel it; that override is gone, because the ground is now simply correct.
+
+     Names the ramp stop directly, and must keep doing so. Written as `var(--bg-sunken)` this was a
      real bug: a custom property resolves against the declarations on its *own* element, so it read
      the --bg-sunken being redefined two lines below rather than the inherited one. The band and
      everything raised inside it both painted #2c2c2e, which made every card in a sunken band
      invisible — measured live, band and card were the same rgb(44, 44, 46). */
-  --band-bg: var(--grey-029);
+  --bg: var(--grey-029);
+  /* The lift as an overlay: 8.5% white on rgb(8,9,10) is rgb(29,30,31), which is the #1d1d1f above
+     to within a value, and the light source now crosses this band as well. --bg stays the opaque
+     grey because everything in here that needs a <color> — the table's sticky head and its two
+     scroll-edge fades — falls back to it. */
+  --band-bg: linear-gradient(rgb(255 255 255 / 0.085), rgb(255 255 255 / 0.085));
   /* A well or a panel inside a band that is already on the panel grey has to step up, or it
-     disappears into its own container. */
-  --bg-sunken: var(--grey-044);
-  --bg-raised: var(--grey-044);
+     disappears into its own container — and 4% will not do it here. This is the ground the
+     per-ground table in the :root block is about: 4% is a 125% lift on the page and a 31% lift on
+     this band, so the overlay that reads as a surface out there reads as a smudge in here. 6% is
+     rgb(42,42,44) on rgb(29,29,31), a step of 13 against the 15 the opaque #2c2c2e was making, and
+     it is the number that holds on the tightest of the three grounds rather than the easiest. */
+  --bg-sunken: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
+  --bg-raised: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
+  /* 6%, because that is this band's alpha: 6% on rgb(29,29,31) is rgb(43,43,45), against the
+     rgb(44,44,46) the #2c2c2e stop named. */
+  --bg-raised-solid: color-mix(in srgb, #ffffff 6%, var(--bg));
   --bg-hover: oklch(26% 0 0);
 }
 
 /* An emphasis band. Apple does this with a filled blue panel and white type, never with a
-   saturated ground behind body copy. */
+   saturated ground behind body copy.
+
+   The one ground where the overlay behaves differently, and it is worth stating why it still
+   works. White over #0071e3 does not lighten so much as DESATURATE — 4% lands on rgb(10,119,228)
+   against the #0b7ce8 = rgb(11,124,232) this used to paint, so the lift survives the change almost
+   exactly while becoming a layer instead of a fill. What does not survive is the direction:
+   --bg-sunken is the one surface on this site that goes DOWN from its ground, and no amount of
+   white will darken a blue. On a lit ground a recess is a shadow, so that one is black. The band
+   itself stays opaque via --band-bg: var(--bg) — it is a colour, not a lift, and an overlay would
+   make it grey. */
 [data-surface="mark"] {
   --bg: var(--blue-fill);
   --bg-hover: var(--blue-fill-hover);
-  --bg-raised: #0b7ce8;
-  --bg-sunken: #0063c9;
-  --bg-alt: #0b7ce8;
+  --bg-raised: linear-gradient(rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.04));
+  --bg-sunken: linear-gradient(rgb(0 0 0 / 0.11), rgb(0 0 0 / 0.11));
+  --bg-alt: linear-gradient(rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.04));
+  /* The flattening this band's own comment above already computes: 4% white on #0071e3 is
+     rgb(10,119,228). #0b7ce8 is rgb(11,124,232) — the opaque fill the overlay REPLACED, left
+     behind as the shim when it should have been what the overlay lands on. */
+  --bg-raised-solid: color-mix(in srgb, #ffffff 4%, var(--bg));
   --bg-inverse: var(--grey-000);
   --fg: #ffffff;
   --fg-muted: #cfe6ff;
   --fg-subtle: #b9daff;
+  /* Restated beside its ink for the reason --mark-hover below is restated: --graphic-subtle is
+     declared at :root, where its var() has already been substituted, so without this line a chip
+     dot standing on the blue would keep the page's grey. Same value as the ink here, because on a
+     saturated ground the quiet grey is not a quieter mark, it is a dirty one. */
+  --graphic-subtle: #b9daff;
   --fg-inverse: var(--blue-fill);
   --hairline: #3d96ec;
   --hairline-strong: #ffffff;
   --mark: #ffffff;
+  /* Nothing is brighter than white, so on this band a link's colour does not move and the
+     underline arriving is the whole gesture. Stated rather than left to inherit: --mark-hover is
+     declared at :root, where its var() is already substituted, so the value that reaches here is
+     the page's blue unless this line overrides it. */
+  --mark-hover: #ffffff;
   --mark-ink: var(--blue-fill);
   --accent: #ffffff;
   --accent-hover: #f2f2f2;

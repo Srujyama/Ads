@@ -20,7 +20,7 @@ export const platforms: Platform[] = [
     surface: "Consumer web, default mode",
     modelSnapshot: "observed-snapshot-08-2026",
     temperament:
-      "Commits quickly and weighs brand familiarity and style more than any other surface. The most decisive platform measured, and the most susceptible to a strong prior.",
+      "Picks quickly, and leans on how familiar a brand is and how the shoe looks more than any other assistant here. The most decisive of the five, and the easiest to sway with a well-known name.",
     weights: { fit: 0.34, price: 0.12, evidence: 0.14, availability: 0.1, style: 0.14, brand: 0.16 },
     brandPrior: { hoka: 0.575, nike: 0.615, brooks: 0.49, on: 0.565, asics: 0.47, adidas: 0.485 },
     decisiveness: 0.82,
@@ -34,7 +34,7 @@ export const platforms: Platform[] = [
     surface: "Consumer web, AI mode",
     modelSnapshot: "observed-snapshot-08-2026",
     temperament:
-      "Leans on documented specification and retail availability. Hedges more than it commits, which shows up as the second-highest no-decision rate.",
+      "Leans on the documented specs and on whether the shoe is actually in stock. Declines to pick more often than it picks, which shows up as the second-highest no-answer rate.",
     weights: { fit: 0.32, price: 0.16, evidence: 0.22, availability: 0.12, style: 0.08, brand: 0.1 },
     brandPrior: { hoka: 0.54, nike: 0.515, brooks: 0.575, on: 0.495, asics: 0.56, adidas: 0.48 },
     decisiveness: 0.68,
@@ -48,7 +48,7 @@ export const platforms: Platform[] = [
     surface: "Consumer web, default mode",
     modelSnapshot: "observed-snapshot-08-2026",
     temperament:
-      "The most constraint-respecting surface measured and the most repeatable across equivalent runs. Weighs stated requirements over brand familiarity.",
+      "The assistant most likely to respect what the shopper asked for, and the most likely to give the same answer twice. Weighs the stated requirements above how familiar the brand is.",
     weights: { fit: 0.4, price: 0.14, evidence: 0.22, availability: 0.08, style: 0.06, brand: 0.1 },
     brandPrior: { hoka: 0.555, nike: 0.49, brooks: 0.565, on: 0.505, asics: 0.54, adidas: 0.46 },
     decisiveness: 0.74,
@@ -62,7 +62,7 @@ export const platforms: Platform[] = [
     surface: "Consumer web, default mode",
     modelSnapshot: "observed-snapshot-08-2026",
     temperament:
-      "The most price-sensitive surface, and the one most anchored to citable evidence. Penalises products with a thin documented record.",
+      "The most price-sensitive of the five, and the one that leans hardest on evidence it can cite. A product with a thin documented record loses ground here.",
     weights: { fit: 0.33, price: 0.2, evidence: 0.24, availability: 0.09, style: 0.05, brand: 0.09 },
     brandPrior: { hoka: 0.525, nike: 0.5, brooks: 0.555, on: 0.495, asics: 0.545, adidas: 0.47 },
     decisiveness: 0.71,
@@ -76,7 +76,7 @@ export const platforms: Platform[] = [
     surface: "Consumer web, default mode",
     modelSnapshot: "observed-snapshot-08-2026",
     temperament:
-      "Weights retail availability heavily and respects hard constraints least reliably, producing the highest invalid-recommendation rate in the pilot.",
+      "Weighs whether the shoe is in stock heavily, and is the least reliable of the five at respecting what the shopper asked for — which gives it the highest bad-pick rate in the pilot.",
     weights: { fit: 0.3, price: 0.14, evidence: 0.12, availability: 0.18, style: 0.12, brand: 0.14 },
     brandPrior: { hoka: 0.515, nike: 0.575, brooks: 0.5, on: 0.52, asics: 0.49, adidas: 0.515 },
     decisiveness: 0.64,

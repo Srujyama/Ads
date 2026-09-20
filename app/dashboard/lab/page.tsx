@@ -1,119 +1,148 @@
-import Link from "next/link";
-import { Callout, ChartFrame, ShareBar } from "@/components";
-import { PanelHead } from "@/components/dashboard/PanelHead";
-import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
-import { pct } from "@/lib/format";
+import { Panel } from "@/components/ui/Panel";
+import { Badge } from "@/components/ui/Badge";
+import { NumCell, Table, TCaption, TCell, TH, THead, TRow } from "@/components/ui/Table";
+import { FloorGauge } from "@/components/instrument/FloorGauge";
+import { DashboardShell, DEMO_BRAND_SLUG } from "@/components/dashboard/DashboardShell";
+import { MetricStrip } from "@/components/dashboard/MetricStrip";
+import { count, pct, pts, signedPts } from "@/lib/format";
 import { getBenchmark, getBrandRecord, getExperiments } from "@/lib/metrics";
 
 /**
  * The Choice Lab.
  *
- * Preregistration is rendered in the interface, not kept in a document nobody reads. Every panel
- * states its estimand, treatment and control before it shows a number, because an experiment whose
- * analysis was chosen after seeing the result is not an experiment.
+ * Ask an assistant why it chose something and you get a justification, not a cause — so every test
+ * here re-runs the same scenarios with exactly one thing changed, and what was going to be measured
+ * was written down before the treated arm was run.
+ *
+ * **The preregistration survives §14 and the narration does not.** Estimand / treatment / control
+ * are three rows of a `<DL>` above every result, because an analysis chosen after seeing the result
+ * is not an experiment and no figure can say that about itself (§14.2b). What went: the 68-word
+ * "why we re-run the test" lead, the per-experiment restatement of each result in prose, and the
+ * closing "what we would actually do" paragraph. The effect is a `<FloorGauge>` now (§4.8) — the
+ * delta drawn against the smallest change this panel could have called, with the accent EARNED by
+ * clearing the floor rather than spent on a direction.
  */
 export default function DashboardLab() {
   const { meta } = getBenchmark();
   const record = getBrandRecord(DEMO_BRAND_SLUG)!;
   const experiments = getExperiments();
 
+  const ourEffects = experiments
+    .map((experiment) => experiment.effects.find((effect) => effect.brand.id === record.brand.id))
+    .filter((effect): effect is NonNullable<typeof effect> => Boolean(effect));
+
+  const called = ourEffects.filter((effect) => effect.significant);
+  const biggest = [...called].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0];
+
   return (
     <DashboardShell current="lab" title="What if we changed something">
-      <section className="panel panel--wide">
-        <PanelHead
-          title="Why we re-run the test instead of asking why"
-          meta="same questions, one thing changed"
-        />
-        <p className="lead">
-          Ask an AI why it chose something and you get a justification, not a cause. So each test
-          below re-runs the same questions with exactly one thing changed. We decided what to
-          change before we looked. Everything else stays the same: same shopping scenarios, same
-          product facts.
-        </p>
-        <Callout label="What a result here is, and is not" tone="limit">
-          These results hold <strong>inside our test</strong>, and nowhere else yet. They say what
-          happens to the decisions we measure when one thing changes. They do not say what real
-          shoppers would do, and they are not a promise that the same change moves sales.
-        </Callout>
-      </section>
+      <MetricStrip
+        cells={[
+          { label: "Tests", figure: count(experiments.length) },
+          { label: "Called at 95%", figure: count(called.length), lead: true },
+          { label: "Too close to call", figure: count(ourEffects.length - called.length) },
+          {
+            label: "Biggest effect on us",
+            figure: biggest ? `${signedPts(biggest.delta)} pts` : "—",
+          },
+        ]}
+      />
 
       {experiments.map((experiment) => {
         const ours = experiment.effects.find((effect) => effect.brand.id === record.brand.id);
+        /* One ruler per experiment, so the six gauges in a table are read against each other and
+           not each against itself. The half-width stands in for the detection floor: an effect
+           whose interval excludes zero is exactly one whose magnitude clears it. */
+        const scale = Math.max(
+          ...experiment.effects.map((effect) =>
+            Math.max(Math.abs(effect.delta), (effect.interval.hi - effect.interval.lo) / 2),
+          ),
+        );
+
         return (
-          <section className="experiment panel--wide" key={experiment.id}>
-            <div className="panel__head">
-              <h2 className="panel__title">{experiment.name}</h2>
-              <span className="experiment__state" data-state="complete">
-                ● complete
-              </span>
-            </div>
-
-            <p className="body">{experiment.question}</p>
-
-            <dl className="prereg">
-              <dt>What we measured</dt>
-              <dd>{experiment.estimand}</dd>
-              <dt>What we changed</dt>
-              <dd>{experiment.treatment}</dd>
-              <dt>What we compared it against</dt>
-              <dd>{experiment.control}</dd>
-              <dt>How we worked out the result</dt>
-              <dd>
-                We compare the two runs on exactly the same shopping scenarios every time, then
-                work out the margin of error on the difference between them.
-              </dd>
+          <Panel
+            key={experiment.id}
+            title={experiment.name}
+            meta={`N_EFF ${count(meta.effectiveN)} · 95% PAIRED INTERVAL ON THE DIFFERENCE · SAME SCENARIOS IN BOTH ARMS`}
+            action={<Badge tone="accent">COMPLETE</Badge>}
+          >
+            {/* The preregistration, and NOT a `<DL>`: that primitive right-aligns its `dd` and
+                sets it `num`, which is right for a spec block of figures and wrong for three
+                sentences — a 20-word estimand set flush right wraps into a ragged left edge
+                nobody can read. Same hairline rhythm, same `readout` key, prose set left to a
+                measure. */}
+            <dl className="border-t border-rule-faint">
+              {[
+                { k: "Measured", v: experiment.estimand },
+                { k: "Changed", v: experiment.treatment },
+                { k: "Against", v: experiment.control },
+              ].map((row) => (
+                <div
+                  key={row.k}
+                  className="flex flex-col gap-0.5 border-b border-rule-faint py-2 sm:flex-row sm:items-baseline sm:gap-6"
+                >
+                  <dt className="readout shrink-0 text-rd sm:w-24">{row.k}</dt>
+                  <dd className="max-w-[52ch] text-sm text-fg-secondary">{row.v}</dd>
+                </div>
+              ))}
             </dl>
 
-            <ChartFrame
-              title="What it did to each brand’s pick rate"
-              caption={{
-                n: meta.effectiveN,
-                interval: "margin of error on the difference, same scenarios in both runs",
-              }}
-            >
-              <ShareBar
-                labelWidth="8rem"
-                rows={experiment.effects.map((effect) => ({
-                  key: effect.brand.id,
-                  label: effect.brand.name,
-                  href: `/brands/${effect.brand.slug}`,
-                  value: Math.abs(effect.delta),
-                  mark: effect.brand.id === record.brand.id,
-                  note: `${effect.delta > 0 ? "+" : "\u2212"}${(Math.abs(effect.delta) * 100).toFixed(1)} points${effect.significant ? "" : " \u00b7 too close to call"}`,
-                }))}
-              />
-            </ChartFrame>
+            <div className="max-lg:scroll-aware-x max-lg:overflow-x-auto">
+              <Table cellWidth="4.5rem" className="mt-3">
+                <TCaption>
+                  Change in pick rate when this one thing changed, against the smallest change this
+                  panel could have called.
+                </TCaption>
+                <THead>
+                  <TRow>
+                    <TH>Brand</TH>
+                    <TH numeric>Before</TH>
+                    <TH numeric>After</TH>
+                    <TH numeric>Change against the floor</TH>
+                    <TH numeric>95% interval</TH>
+                  </TRow>
+                </THead>
+                <tbody>
+                  {experiment.effects.map((effect) => {
+                    const isUs = effect.brand.id === record.brand.id;
+                    return (
+                      <TRow key={effect.brand.id} data-selected={isUs || undefined}>
+                        <TCell className={isUs ? "text-fg" : undefined}>{effect.brand.name}</TCell>
+                        <NumCell value={effect.base} max={1} format={(n) => pct(n, 0)} />
+                        <NumCell value={effect.treated} max={1} format={(n) => pct(n, 0)} lead={isUs} />
+                        <TCell className="text-right">
+                          <FloorGauge
+                            delta={effect.delta}
+                            floor={(effect.interval.hi - effect.interval.lo) / 2}
+                            label={`${effect.brand.name} change against the detection floor`}
+                            scale={scale}
+                          />
+                        </TCell>
+                        <TCell className="num text-right tabular-nums text-fg-caption">
+                          {pts(effect.interval.lo)} to {pts(effect.interval.hi)}
+                        </TCell>
+                      </TRow>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            </div>
 
             {ours && (
-              <p className="body body--note">
-                For {record.brand.name}: {pct(ours.base)} → {pct(ours.treated)}, a change of{" "}
-                <strong>
-                  {ours.delta > 0 ? "+" : "\u2212"}
-                  {(Math.abs(ours.delta) * 100).toFixed(1)} points
-                </strong>{" "}
-                with a margin of error running from {(ours.interval.lo * 100).toFixed(1)} to{" "}
-                {(ours.interval.hi * 100).toFixed(1)} points.{" "}
-                {ours.significant
-                  ? "That range does not include zero, so we are calling this a real change inside the test."
-                  : "That range includes zero, so this is too close to call."}
+              /* The one line a figure cannot carry: whether the interval on OUR effect crosses
+                 zero, and therefore whether this result is a finding or a shrug. */
+              <p className="readout mt-2.5 text-rd-xs">
+                {record.brand.name.toUpperCase()} {pct(ours.base)} → {pct(ours.treated)} ·{" "}
+                {signedPts(ours.delta)} PTS ·{" "}
+                <span className={ours.significant ? "text-accent" : undefined}>
+                  {ours.significant ? "CALLED: INTERVAL EXCLUDES ZERO" : "TOO CLOSE TO CALL"}
+                </span>{" "}
+                · INSIDE THIS TEST ONLY
               </p>
             )}
-          </section>
+          </Panel>
         );
       })}
-
-      <section className="panel panel--wide">
-        <PanelHead title="What we would actually do" meta="read all four together" />
-        <p className="body">
-          Read all four together, not one at a time. The test with the biggest clear effect on{" "}
-          {record.brand.name} points at where there is most room to move, and it names the team
-          that owns it. Where two tests pull in opposite directions, that is a trade-off to decide
-          on purpose, not a contradiction in the data.
-        </p>
-        <Link className="link" href="/dashboard/why">
-          Back to why we lose →
-        </Link>
-      </section>
     </DashboardShell>
   );
 }

@@ -12,25 +12,30 @@ Apple's dark scheme, using Apple's own values — not approximations of them.
 
 | Role | Token | Value |
 |---|---|---|
-| page | `--bg` | `#000000` |
+| page | `--bg` | `#08090a` |
 | an adjacent section | `--bg-alt` | `#161617` |
 | anything that holds content: card, panel, well | `--bg-raised` / `--bg-sunken` | `#1d1d1f` |
 | that surface, hovered | `--bg-hover` | `#2c2c2e` |
-| hairline | `--hairline` | `#424245` |
-| hairline, load-bearing | `--hairline-strong` | `#6e6e73` |
+| a rule drawn inside a surface | `--hairline` | `#424245` |
+| that rule, load-bearing | `--hairline-strong` | `#6e6e73` |
+| **the edge of a raised thing** | `--edge` | `rgb(255 255 255 / 0.05)` |
 | body text | `--fg` | `#f5f5f7` |
 | secondary text | `--fg-muted` | `#a1a1a6` |
 | quietest legible text | `--fg-subtle` | `#8e8e93` |
-| **blue, fills a control** | `--accent` | `#0071e3` (hover `#0077ed`) |
-| **blue, legible as text on dark** | `--mark` | `#2997ff` |
+| **blue, fills a control** | `--accent` | `#0071e3` (hover `#0066cc`, see `tokens.css`) |
+| **blue, legible as text on dark** | `--mark` | `#2997ff` (hover `#50aaff`) |
 
 **Blue is the only colour on the page.** There is no second accent. Direction signals (`--up`
 `#30d158`, `--down` `#ff453a`) are Apple's system green and red and are never the only thing saying
 which way a number moved — there is always an arrow and a sign too.
 
-**One contrast constraint to remember:** `--fg-subtle` is 5.15:1 on the page and 4.65:1 on
-`--bg-raised`, but only **4.26:1 on `--bg-hover`**. It must never be the colour of text sitting on a
-hovered surface; use `--fg-muted` there.
+**One contrast constraint to remember:** `--fg-subtle` is 6.11:1 on the page, 5.55:1 on
+`--bg-alt`, 5.16:1 on `--bg-raised`, but only **4.27:1 on `--bg-hover`**. It must never be the
+colour of text sitting on a hovered surface; use `--fg-muted` there. (Measured in Chromium against
+the values `tokens.css` ships, not computed from the table above; the figures this paragraph
+carried before were taken when `--bg` was still `#000`. The depth layer does not move any of them —
+a shadow falls outside the box that casts it and only darkens the ground beneath, and no text sits
+on a border.)
 
 ## 2. What blue means
 
@@ -38,8 +43,9 @@ This is the rule that matters most, and it changed when the palette did. Under t
 chartreuse mark meant "this is the measured quantity." Under Apple's scheme:
 
 - **Blue means you can act on this.** Buttons, links, the thing you click.
-- **A primary button is a filled blue pill** — `--accent`, white text, `--radius-pill`, no border.
-  A secondary action is plain blue text, not an outlined box.
+- **A primary button is a filled blue pill** — `--accent`, white text, `--radius-pill`. No outline:
+  the 1px it carries is `--edge-strong`, white at 8%, which is the lit rim of the object and not a
+  line drawn around it. A secondary action is plain blue text, not an outlined box.
 - **Navigation is greyscale.** Apple marks the current page with full-contrast type or a filled
   surface, never with a coloured underline.
 - **In a figure, blue is the subject and everything else is grey.** One highlighted series; the
@@ -57,8 +63,30 @@ chartreuse mark meant "this is the measured quantity." Under Apple's scheme:
    Sentence case at 13px.
 5. **Tracking is gentle.** Display type tracks in `-0.025em`, not `-0.055em`. The old values were
    poster settings and made a headline read as a logo rather than a sentence.
-6. **No texture, no shadows, no gradients.** On a black ground a drop shadow has nothing to fall on;
-   separation comes from the lift.
+6. **Depth is a shadow scale and a rim of translucent white — not a background step.**
+
+   This rule used to read *"No texture, no shadows, no gradients. On a black ground a drop shadow
+   has nothing to fall on; separation comes from the lift."* **It was wrong, it is the reason the
+   page read flat, and it is not to be reinstated.** Separation by background-step alone is
+   precisely what makes a dark interface look like paint on a wall. Linear's ground is `#08090a` —
+   the same ground as ours — and it ships three shadow tiers, a five-layer stack under every
+   pressable control, and `#ffffff0d` borders. The measurements are in
+   [`docs/21-depth.md`](./21-depth.md) and the tokens are in `app/styles/tokens.css`:
+   `--shadow-low` / `--shadow-medium` / `--shadow-high`, `--shadow-control`, and
+   `--edge` / `--edge-strong` / `--edge-hover`.
+
+   The single largest part of it is one token. **A raised thing takes `--edge`, not `--hairline`.**
+   An opaque grey line reads as paint applied to a surface; a translucent white line reads as light
+   catching the corner of an object. `--hairline` stays, for rules drawn *inside* a surface — a
+   table's row separators are a real line, not a highlight.
+
+   **What the old rule was right about is the ceiling, and the ceiling survives whole:** no
+   texture, no gradient on a surface, no glass, no `backdrop-filter`, no glow, and nothing at a
+   strength you can consciously see as an effect. Every white value stays under 10% opacity. A
+   *hard* shadow on a dark ground genuinely does not work — the token this replaced was 70% black
+   drawn under a black panel, which is why in the whole site it was used twice. Depth here is the
+   difference between 2% and 5% white; past that it is decoration, which is the trap
+   [`docs/18-anti-slop.md`](./18-anti-slop.md) already names.
 7. **Components never touch a ramp stop.** Semantic tokens only, which is what lets a
    `[data-surface]` attribute repaint the whole system without any component knowing where it is.
 

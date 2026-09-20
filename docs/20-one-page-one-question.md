@@ -15,6 +15,27 @@ Measured in Chromium, before any cutting:
 | `/decisions` | 9.2 screens | 3,320 |
 | `/methodology` | 8.3 screens | 1,841 |
 
+### The same routes now
+
+Re-measured after the IA cut, the depth pass and the three narrow-width rules. `words` is the main
+element's own text, so a fall means content moved to the page that owns the question, not that a
+caveat was deleted — every number, interval, sample size and limitation is unchanged.
+
+| route | 1440 | 390 | words |
+|---|---|---|---|
+| `/developers` | **7.06** (was 22.5) | 12.35 | 1,250 (was 3,178) |
+| `/about` | **6.29** (was 10.8) | 12.57 | 1,650 |
+| `/partners` | **6.33** (was 10.5) | 13.47 | 1,789 |
+| **`/`** | **3.49** (was 10.2) | 5.38 | 480 (was 1,350) |
+| `/decisions` | **5.69** (was 9.2) | 8.76 | 3,217 |
+| `/methodology` | **6.09** (was 8.3) | 12.14 | 1,357 |
+
+The homepage is the one that matters against the brief above: **10.2 screens to 3.49**, and 1,350
+words to 480, without losing a claim — the sections that duplicated other pages went to those pages.
+
+Two routes are still too long and are named in `docs/25-depth-pass.md` with what to do about them:
+`/reports/[period]` at 17.6 screens on a phone, and `/platforms/[slug]` at 14.6.
+
 ## What is actually wrong with the homepage
 
 It has ten sections, and **every one of them after the second duplicates a page that already

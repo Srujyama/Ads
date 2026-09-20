@@ -1,21 +1,24 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  Breadcrumb,
-  Callout,
-  ChartFrame,
-  DeltaFlag,
-  MetricCell,
-  PageShell,
-  SectionHead,
-  Sparkline,
-} from "@/components";
-import { Band, Grid, Split, Stack } from "@/components/layout";
-import { HoverLift } from "@/components/motion/HoverLift";
-import { count, intervalNote, pct, pts, signedPts } from "@/lib/format";
+import { SHEET } from "@/app/platforms/_sheet";
+import { Figure } from "@/components/charts/Figure";
+import { Sparkline } from "@/components/charts/Sparkline";
+import { PageShell } from "@/components/chrome/PageShell";
+import { BasisBadge } from "@/components/instrument/BasisBadge";
+import { FigureRegister } from "@/components/instrument/FigureRegister";
+import { FloorGauge } from "@/components/instrument/FloorGauge";
+import { RankGutter } from "@/components/instrument/RankGutter";
+import { Readout } from "@/components/instrument/Readout";
+import { TieBracket } from "@/components/instrument/TieBracket";
+import { NumCell, TCell, TH, THead, TRow, Table } from "@/components/ui/Table";
+import { cn } from "@/lib/cn";
+import { count, pct, pts, signedPts } from "@/lib/format";
 import { getBenchmark } from "@/lib/metrics";
-import { getReport, reportPeriods, type InstrumentReading } from "@/lib/reports";
+import { DEFAULT_DRAWS } from "@/lib/metrics/bootstrap";
+import { getReport, reportPeriods } from "@/lib/reports";
+import { EDITION_BASIS, Reading } from "../_basis";
 
 export function generateStaticParams() {
   return reportPeriods().map((period) => ({ period }));
@@ -31,10 +34,11 @@ export async function generateMetadata({
   if (!report) return { title: "Edition not found" };
 
   return {
-    // `report.title` already ends in the edition label; appending it again rendered
-    // "The CHOSEN Running shoes Index — Week 38, 2025 — Week 38, 2025".
+    /* `report.title` already ends in the edition label; appending it again rendered
+       "The CHOSEN Running shoes Index — Week 38, 2025 — Week 38, 2025". */
     title: report.title,
     description: report.finding.standfirst,
+    alternates: { canonical: `/reports/${report.period}` },
     openGraph: {
       title: report.finding.headline,
       description: report.finding.standfirst,
@@ -44,12 +48,27 @@ export async function generateMetadata({
   };
 }
 
-const BASIS_FLAG: Record<InstrumentReading["basis"], string> = {
-  measured: "flag flag--sig",
-  implied: "flag flag--watch",
-  carried: "flag flag--hedged",
-};
-
+/**
+ * `/reports/[period]` — one edition, at the §14 budget.
+ *
+ * It was ~1,500 words across seven sections, and five of them were arguing for figures that were
+ * already on the page: a paragraph explaining how the headline is picked, a paragraph saying a
+ * change is not a cause, a paragraph defining measured / implied / carried, two paragraphs on why
+ * consistency carries no interval, and three of the four method notes restating the version that
+ * the masthead, the dateline and the table all already print. §14.2 deletes every one.
+ *
+ * **WHAT §14 EXPLICITLY DOES NOT CUT, and this route is the reason the exemption exists.** The
+ * limitations are the edition. They are uncertainty statements in the strict sense of §14.2(b) —
+ * limits a reader cannot infer from any figure on the page — and `lib/reports.ts` derives each one
+ * from this cycle rather than reusing a boilerplate list. They keep their full length and their own
+ * section. So does the one method note that says whether the comparison window is like-for-like.
+ *
+ * THE THREE FIGURES. Standings (rank, share on the underline-as-bar, the change against that
+ * brand's OWN detection floor, twelve weeks); the instrument's own readings, where a `carried`
+ * value is HATCHED in its cell as well as badged, because `lib/reports.ts` makes `basis` a
+ * first-class field precisely so a carried number is never passed off as a measured one; and the
+ * pre-registered test this edition reports, selected by rule.
+ */
 export default async function ReportEdition({
   params,
 }: {
@@ -59,14 +78,14 @@ export default async function ReportEdition({
   const report = getReport(period);
   if (!report) notFound();
 
-  const { meta, brands, overall } = getBenchmark();
+  const { meta, brands } = getBenchmark();
   const periods = reportPeriods();
   const index = periods.indexOf(report.period);
   const newer = index > 0 ? getReport(periods[index - 1]!) : undefined;
   const older = index < periods.length - 1 ? getReport(periods[index + 1]!) : undefined;
 
-  // The series truncated at this edition's week: a point-in-time document should not draw a line
-  // through weeks it was published before.
+  /* A series is truncated at the week this edition was published, so an edition never draws a line
+     through weeks it was published before. */
   const seriesTo = new Map(
     brands.map((record) => [
       record.brand.id,
@@ -74,635 +93,462 @@ export default async function ReportEdition({
     ]),
   );
 
-  const leader = report.standings[0]!;
-  const effect = report.counterfactual.leaderEffect;
-  const topEffect = report.counterfactual.experiment.effects[0]!;
+  const moves = [...report.called, ...report.watched];
+  const moveOf = new Map(moves.map((move) => [move.brand.id, move]));
 
+  const leader = report.standings[0]!;
+  const editionBasis = EDITION_BASIS[report.basis];
+  const peak = leader.share;
+
+  /* One ruler for every gauge in the column: the widest of any brand's change or its own floor,
+     padded. Each row still draws ITS OWN floor ticks — the shared scale only makes the rows
+     comparable, it never lends one brand another brand's threshold. */
+  const floorScale =
+    Math.max(...moves.map((move) => Math.max(Math.abs(move.delta), move.detectable))) * 1.35;
+
+  const experiment = report.counterfactual.experiment;
+  /* The second method note is the one built from `spansMethodChange`: whether a version change
+     falls inside the comparison window. That is a limit on every number in the edition, so it is
+     the one note of the four that survives §14. */
+  const windowNote = report.methodNote[1];
+
+  const figures = [
+    { id: "standings", title: `The index at ${report.label}`, n: report.effectiveN },
+    { id: "instrument", title: "How the measurement behaved", n: report.effectiveN },
+    { id: "test", title: experiment.question, n: meta.effectiveN },
+  ];
 
   return (
     <PageShell>
-      <article>
-        {/* --- Masthead ------------------------------------------------------- */}
-        <Band pad="tight" gap={6}>
-          <Breadcrumb
-            trail={[
-              { label: "Index", href: "/index" },
-              { label: "Reports", href: "/reports" },
-              { label: report.label },
-            ]}
-          />
+      <article className={SHEET}>
+        <h1 className="text-d3 font-[450] text-fg">{report.finding.headline}</h1>
 
-          <Stack gap={6} style={{ maxWidth: "58rem" }}>
-            {/* The headline and its standfirst are one unit; the byline row below follows them. */}
-            <Stack gap={5}>
-              <h1 className="display-3">{report.finding.headline}</h1>
-              <p className="lead">{report.finding.standfirst}</p>
-            </Stack>
-
-            <div className="row row--between row--wrap">
-              <span className="mono mono--quiet">
-                CHOSEN Research, {meta.category}, {meta.market} · run {meta.runId}, sample size{" "}
-                {count(report.effectiveN)}
-              </span>
-              <span className={report.isCurrent ? "flag flag--sig" : "flag flag--watch"}>
-                {report.isCurrent ? "measured cycle" : "rebuilt cycle"}
-              </span>
-            </div>
-          </Stack>
-        </Band>
-
-        {/* --- 01 The finding ------------------------------------------------- */}
-        <Band pad="tight" gap={7}>
-          <div className="split" style={{ "--split-a": "0.32fr", "--split-b": "0.68fr" } as React.CSSProperties}>
-            <Stack gap={4}>
-              <h2 className="display-4">The finding</h2>
-              <p className="micro" style={{ color: "var(--fg-subtle)" }}>
-                Picked by rule, not by an editor
-              </p>
-            </Stack>
-
-            <Stack gap={5}>
-              <div className="prose" style={{ maxWidth: "44rem" }}>
-                <p>
-                  The data picks this edition&apos;s headline. The rule asks, in order: did the lead
-                  change, and can the two brands be told apart; then did any brand move more than
-                  this cycle could spot; then can the top of the table be told apart at all. The
-                  first one that holds writes the headline, which is why{" "}
-                  {report.called.length === 0 ? "an edition with no movement to call still leads with a result" : "an edition reports the movement it can defend rather than the movement that reads best"}.
-                </p>
-              </div>
-
-              <ul
-                className="stack"
-                style={{ "--stack-gap": "var(--space-3)", listStyle: "none", padding: 0 } as React.CSSProperties}
-              >
-                {report.finding.support.map((line) => (
-                  <li
-                    className="body"
-                    key={line.slice(0, 48)}
-                    style={{ borderBlockStart: "1px solid var(--hairline)", paddingBlockStart: "var(--space-3)" }}
-                  >
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            </Stack>
+        {/* The edition's own provenance, as readouts. The standfirst it replaces was 45 words that
+            restated the three numbers the first figure opens with. */}
+        <dl className="readout mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-rule-faint py-3 text-rd-xs">
+          <Readout k="Cycle" v={report.dates} />
+          <Readout k="Method" v={report.methodVersion} />
+          <Readout k="Run" v={meta.runId} />
+          <Readout k="N_EFF" v={count(report.effectiveN)} />
+          <div className="ml-auto flex items-center">
+            <dt className="sr-only">Basis of this cycle</dt>
+            <dd>
+              <BasisBadge basis={editionBasis} />
+            </dd>
           </div>
+        </dl>
 
-          {/* The cells are direct children: `.metric + .metric` draws the dividers, so a wrapper
-              per cell would take those rules away. */}
-          <div className="metrics">
-            <MetricCell
-              label="Leads the index"
-              value={pct(leader.share)}
-              note={`${leader.brand.name}, rank 01 of ${report.standings.length}`}
-              interval={`±${pts(leader.interval.halfWidth)} points`}
-            />
-            <MetricCell
-              label="Movement we will call"
-              value={String(report.called.length)}
-              note={`of ${report.standings.length} brands, over ${report.comparison.label}`}
-              interval={`smallest change we can spot: ±${pts(report.detectionFloor.lo, 2)}–${pts(report.detectionFloor.hi, 2)} points`}
-            />
-            <MetricCell
-              label="Too close to call"
-              value={String(report.ties.length)}
-              note={`pairs side by side, out of ${report.standings.length - 1}`}
-              interval="their margins of error overlap"
-            />
-            <MetricCell
-              label="Sample size"
-              value={count(report.effectiveN)}
-              note="After grouping the repeats of one shopping situation"
-              interval={report.isCurrent ? "counted in this cycle" : "worked back from the margin of error"}
-            />
-          </div>
-        </Band>
-
-        {/* --- 02 Standings --------------------------------------------------- */}
-        <Band surface="dark" width="bleed">
-          <SectionHead
-            title={<>The index at {report.label}</>}
-            deck={`How often each brand is the final pick, across ${meta.scenarioCount} questions on ${meta.platformCount} AI assistants. Where two ranks' margins of error overlap, we publish them as too close to call, and the order between them means nothing.`}
-            note={`${report.ties.length} of ${report.standings.length - 1} side-by-side pairs are too close to call in this edition`}
+        {/* The hairline box grid (§14.3). Four readings, no scaffolding sentence. */}
+        <div className="mt-8 grid grid-cols-2 gap-px border-y border-rule bg-rule lg:grid-cols-4">
+          <Panel label="Leads" value={pct(leader.share)} sub={`${leader.brand.name} · ±${pts(leader.interval.halfWidth)} pts`} accent />
+          <Panel
+            label="Called"
+            value={String(report.called.length)}
+            sub={`of ${report.standings.length} · floor ±${pts(report.detectionFloor.lo, 2)}–${pts(report.detectionFloor.hi, 2)} pts`}
           />
+          <Panel
+            label="Too close"
+            value={String(report.ties.length)}
+            sub={`of ${report.standings.length - 1} adjacent pairs`}
+          />
+          <Panel
+            label="Against"
+            value={report.comparison.label}
+            sub={report.comparison.dates}
+          />
+        </div>
 
-          <ChartFrame
-            title={`Pick rate by brand, ${report.dates}`}
+        {/* --- Fig. 1 — the standings ----------------------------------------- */}
+        <div className="mt-12">
+          <Figure
+            id="standings"
+            title={`The index at ${report.label}`}
             caption={{
               n: report.effectiveN,
-              interval: `margin of error from resampling whole situations · ${intervalNote(leader.interval.halfWidth)} on the leading number`,
+              uncertainty: `95% cluster bootstrap over scenarios (${DEFAULT_DRAWS} draws) · paired on the same scenarios at both ends of the ${report.comparison.label} window`,
+              note: "A brace joins two ranks whose intervals overlap: the order between them is presentation, not a measurement. A change is drawn against that brand's own detection floor, so a bar short of the ticks moved by less than this panel can resolve.",
             }}
           >
-            <table role="table" className="dt dt--roomy">
-              <caption className="visually-hidden">
-                Pick rate by brand with its margin of error, change over{" "}
-                {report.comparison.label}, and rank movement
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Rank / brand</th>
-                  <th scope="col">Pick rate</th>
-                  <th scope="col">Change</th>
-                  <th scope="col">Rank move</th>
-                  <th scope="col">Trend so far</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.standings.map((standing, position) => {
-                  const move = [...report.called, ...report.watched].find(
-                    (entry) => entry.brand.id === standing.brand.id,
-                  )!;
-                  const next = report.standings[position + 1];
-                  return (
-                    <StandingRow key={standing.brand.id}>
-                      <tr className={standing.separableFromNext ? undefined : "dt__tie"}>
-                        <td>
-                          <Link className="dt__link" href={`/brands/${standing.brand.slug}`}>
-                            <span className="dt__rank">{String(standing.rank).padStart(2, "0")}</span>
-                            <strong>{standing.brand.name}</strong>
+            {/*
+                `relative` on the scroller, and it is load-bearing: `<FloorGauge>` states its
+                floor in an `sr-only` span, `sr-only` is `position: absolute`, and an absolutely
+                positioned box is clipped by an ancestor scroller ONLY when that scroller is also
+                its containing block. Without it the span's containing block was `<Figure>`'s
+                `relative` wrapper OUTSIDE the scroll container, so it kept its static position
+                inside the scrolled-off part of the table and pushed the whole DOCUMENT to 526px
+                at 390 — a page that scrolls sideways on a phone because of text nobody can see.
+                Measured with playwright, not guessed.
+              */}
+              <div className="relative max-lg:scroll-aware-x max-lg:overflow-x-auto">
+              <Table
+                cellWidth="5rem"
+                className="text-sm"
+                style={{ "--gutter": "2.75rem" } as CSSProperties}
+              >
+                <caption className="sr-only">
+                  Every brand&apos;s pick rate with its 95% interval, its change over{" "}
+                  {report.comparison.label} against its own detection floor, its rank movement, and
+                  its series to this edition.
+                </caption>
+
+                <THead>
+                  <tr>
+                    <TH
+                      aria-label="Rank"
+                      className="w-(--gutter) min-w-(--gutter) pr-0 pl-3"
+                    />
+                    <TH>Brand</TH>
+                    <TH numeric className="whitespace-nowrap">
+                      Pick rate
+                    </TH>
+                    <TH numeric aria-label="Margin of error, 95% interval, in percentage points">
+                      <span aria-hidden>±</span>
+                    </TH>
+                    <TH aria-label={`Change over ${report.comparison.label}, against this brand's own detection floor`}>
+                      Change
+                    </TH>
+                    <TH numeric>Rank</TH>
+                    <TH aria-label="Series to this edition">12w</TH>
+                  </tr>
+                </THead>
+
+                <tbody>
+                  {report.standings.map((standing, position) => {
+                    const next = report.standings[position + 1];
+                    const tied = next !== undefined && !standing.separableFromNext;
+                    const move = moveOf.get(standing.brand.id)!;
+                    const overlap = tied
+                      ? Math.min(standing.interval.hi, next.interval.hi) -
+                        Math.max(standing.interval.lo, next.interval.lo)
+                      : 0;
+
+                    return (
+                      <TRow
+                        key={standing.brand.id}
+                        data-tie={tied ? "true" : undefined}
+                        /* The rule between two joined rows is dropped so the pair reads as one
+                           block — the bracket is the separator now. */
+                        className={cn(tied && "border-b-transparent")}
+                      >
+                        {/* `pl-3` is the bracket's lane: `<TieBracket>` is absolute at the cell's
+                            left edge and 11px wide, so without it the brace runs through the rank
+                            numeral. */}
+                        <td className="relative w-(--gutter) min-w-(--gutter) pr-0 pl-3 align-middle">
+                          {tied && next ? (
+                            <TieBracket
+                              rows={2}
+                              note={`${pts(overlap)} PTS`}
+                              name={`Too close to call: ${standing.brand.name} and ${next.brand.name} overlap by ${pts(overlap)} points.`}
+                            />
+                          ) : null}
+                          <RankGutter rank={standing.rank} share={standing.share / peak} />
+                        </td>
+
+                        <TCell className="w-full text-fg">
+                          <Link
+                            href={`/brands/${standing.brand.slug}`}
+                            className="interactive rounded-sm whitespace-nowrap no-underline underline-offset-[3px] hover:underline"
+                          >
+                            <strong className="font-medium text-fg">{standing.brand.name}</strong>
                           </Link>
-                        </td>
-                        <td>
-                          <span className="dt__share">{pct(standing.share)}</span>
-                          <span className="dt__sub">
-                            {intervalNote(standing.interval.halfWidth)}
+                        </TCell>
+
+                        <NumCell
+                          value={standing.share}
+                          max={peak}
+                          interval={standing.interval}
+                          lead={standing.rank === 1}
+                          format={(value) => pct(value)}
+                        />
+
+                        <TCell className="text-right whitespace-nowrap">
+                          <span className="num text-n5 text-fg-caption">
+                            {pts(standing.interval.halfWidth)}
                           </span>
-                        </td>
-                        <td>
-                          <DeltaFlag
-                            value={move.delta}
-                            significant={move.called}
-                            halfWidth={standing.interval.halfWidth}
-                            window={report.comparison.label.split(",")[0]}
+                        </TCell>
+
+                        <TCell>
+                          <FloorGauge
+                            delta={move.delta}
+                            floor={move.detectable}
+                            scale={floorScale}
+                            label={`${standing.brand.name}, change over ${report.comparison.label}`}
                           />
-                        </td>
-                        <td className="tnum">
-                          {standing.rankChange === 0
-                            ? "—"
-                            : `${standing.rankChange > 0 ? "↑" : "↓"} ${Math.abs(standing.rankChange)} (was ${String(standing.priorRank).padStart(2, "0")})`}
-                        </td>
-                        <td>
+                        </TCell>
+
+                        <TCell className="text-right whitespace-nowrap">
+                          <span className="num text-n5 text-fg-caption" aria-hidden>
+                            {standing.rankChange === 0
+                              ? "—"
+                              : `${standing.rankChange > 0 ? "↑" : "↓"}${Math.abs(standing.rankChange)}`}
+                          </span>
+                          <span className="sr-only">
+                            {standing.rankChange === 0
+                              ? "Unchanged"
+                              : `Was rank ${String(standing.priorRank).padStart(2, "0")}`}
+                          </span>
+                        </TCell>
+
+                        <TCell>
                           <Sparkline
                             points={seriesTo.get(standing.brand.id) ?? []}
                             label={`${standing.brand.name} pick rate to ${report.label}`}
+                            width="5rem"
+                            height="1.25rem"
                           />
-                        </td>
-                      </tr>
-                      {!standing.separableFromNext && next && (
-                        <tr className="dt__tienote">
-                          <td colSpan={5}>
-                            <span>
-                              {standing.brand.name} and {next.brand.name} are too close to call.
-                              Their margins of error overlap by{" "}
-                              {pts(
-                                Math.min(standing.interval.hi, next.interval.hi) -
-                                  Math.max(standing.interval.lo, next.interval.lo),
-                              )}{" "}
-                              points on a gap of {pts(standing.share - next.share)}. Treat the
-                              order as provisional.
-                            </span>
-                          </td>
-                        </tr>
-                      )}
-                    </StandingRow>
-                  );
-                })}
-              </tbody>
-            </table>
-          </ChartFrame>
-
-          <p className="body measure">
-            {report.ties.length === 0
-              ? "No two ranks side by side in this edition overlap, so every step in this table is a real gap. That is true of this cycle's margins of error, not of the index in general."
-              : `A rank quoted out of this table without its margin of error is a number we did not measure. ${report.ties.map((tie) => `${tie.upper.name}/${tie.lower.name}`).join(", ")} ${report.ties.length === 1 ? "is" : "are"} published as ${report.ties.length === 1 ? "a tie" : "ties"}.`}
-          </p>
-        </Band>
-
-        {/* --- 03 What moved -------------------------------------------------- */}
-        <Band>
-          <SectionHead
-            title={<>What moved, and what we are <em>declining to call.</em></>}
-            deck={`Measured against ${report.comparison.label} (${report.comparison.dates}) on the same shopping situations. The same questions at both ends, so most of the run-to-run noise cancels out in the difference.`}
-            note={`Smallest change we can spot: ±${pts(report.detectionFloor.lo, 2)} to ±${pts(report.detectionFloor.hi, 2)} points, per brand · ${report.comparison.spansMethodChange ? `the version changed inside this window: ${report.comparison.methodVersion} → ${report.methodVersion}` : `${report.methodVersion} in force at both ends`}`}
-          />
-
-          <Stack gap={7}>
-          <ChartFrame
-            title="Movement this edition stands behind"
-            aside={
-              report.called.length > 0 ? (
-                <span className="flag flag--sig">{report.called.length} called</span>
-              ) : (
-                <span className="flag flag--watch">nothing called</span>
-              )
-            }
-            caption={{
-              n: report.effectiveN,
-              interval: "margin of error on the difference, same shopping situations each cycle",
-            }}
-          >
-            {report.called.length === 0 ? (
-              <p className="body measure">
-                No brand moved more than we could reliably spot this cycle. That is a result, not a
-                gap, and we publish it rather than lower the bar until something appears.
-              </p>
-            ) : (
-              <table role="table" className="dt">
-                <caption className="visually-hidden">
-                  Movement we will call, with margins of error and the smallest change we could have
-                  spotted for each brand
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Brand</th>
-                    <th scope="col">Now</th>
-                    <th scope="col">{report.comparison.label}</th>
-                    <th scope="col">Change</th>
-                    <th scope="col">Smallest we can spot</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.called.map((move) => (
-                    <tr key={move.brand.id}>
-                      <td>
-                        <Link className="dt__link" href={`/brands/${move.brand.slug}`}>
-                          <strong>{move.brand.name}</strong>
-                        </Link>
-                      </td>
-                      <td>
-                        <span className="dt__share">{pct(move.share)}</span>
-                        <span className="dt__sub">
-                          {intervalNote(move.interval.halfWidth)}
-                        </span>
-                      </td>
-                      <td className="tnum">{pct(move.priorShare)}</td>
-                      <td>
-                        <DeltaFlag
-                          value={move.delta}
-                          significant
-                          halfWidth={move.interval.halfWidth}
-                          window={report.comparison.label.split(",")[0]}
-                        />
-                      </td>
-                      <td className="mono">±{pts(move.detectable, 2)}</td>
-                    </tr>
-                  ))}
+                        </TCell>
+                      </TRow>
+                    );
+                  })}
                 </tbody>
-              </table>
-            )}
-          </ChartFrame>
+              </Table>
+            </div>
+          </Figure>
+        </div>
 
-            <ChartFrame
-              title="Watching: change against the smallest we can spot for each brand"
-              aside={<span className="flag flag--watch">declining to call</span>}
-              caption={{
-                n: report.effectiveN,
-                interval: "margin of error on the difference · the tick on each bar is the smallest change we could have spotted for that brand",
-              }}
-            >
-              {report.watched.length === 0 ? (
-                <p className="body measure">
-                  Every brand moved more than we could spot this cycle. An empty watch list is
-                  unusual enough to be worth saying out loud.
-                </p>
-              ) : (
-                <div
-                  className="bars"
-                  style={{ "--bar-label": "7rem" } as React.CSSProperties}
-                >
-                  {report.watched.map((move) => (
-                    <div key={move.brand.id}>
-                      <div className="bar-row">
-                        <div className="bar-row__label">
-                          <Link href={`/brands/${move.brand.slug}`}>{move.brand.name}</Link>
-                        </div>
-                        <div className="bar-track">
-                          <div
-                            className="bar-fill"
-                            style={
-                              {
-                                "--v": `${Math.min(100, (Math.abs(move.delta) / move.detectable) * 100)}%`,
-                              } as React.CSSProperties
-                            }
-                          />
-                          <div
-                            className="small__base"
-                            style={{ insetInlineStart: "100%" } as React.CSSProperties}
-                            aria-hidden="true"
-                          />
-                        </div>
-                        <div className="bar-row__value">
-                          {signedPts(move.delta)}
-                          <small>smallest we can spot ±{pts(move.detectable, 2)}</small>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </ChartFrame>
-          </Stack>
-
-          <p className="body measure">
-            A bar that does not reach its tick is a change we can see but cannot tell apart from
-            run-to-run noise. These are changes, not causes. A shift in pick rate could be a
-            catalogue change, a price change, a documentation change, or drift on one assistant.
-            This section does not separate them.
-          </p>
-        </Band>
-
-        {/* --- 04 The instrument ---------------------------------------------- */}
-        <Band surface="sunken" width="bleed">
-          <SectionHead
-            title={<>How the measurement itself behaved</>}
-            deck="A benchmark that reports only what it found, and never how often it found nothing, is asking to be trusted rather than checked. These are the measurement's own numbers for the cycle."
-            note={`No answers and bad picks are counted separately and never folded into the headline · ${report.isCurrent ? "every reading measured in this cycle" : "run-level readings carried over from the current run"}`}
-          />
-
-          <ChartFrame
+        {/* --- Fig. 2 — the instrument ---------------------------------------- */}
+        <div className="mt-12 border-t border-rule pt-8">
+          <Figure
+            id="instrument"
             title="How the measurement behaved"
+            aside={<BasisBadge basis={editionBasis} />}
             caption={{
               n: report.effectiveN,
-              interval: "a margin of error where the number is an estimate; straight proportions carry none",
+              uncertainty:
+                "95% cluster bootstrap where the reading is a ratio estimate; consistency and the failed-run rate are straight proportions and carry no interval",
+              note: report.isCurrent
+                ? "Every reading here was counted in this cycle."
+                : "A hatched cell is CARRIED: a property of a capture that the reconstruction does not vary, so the row shows the live run's reading rather than inventing one for this week. It is not a measurement of this cycle.",
             }}
           >
-            <table role="table" className="dt">
-              <caption className="visually-hidden">
-                No answers, bad picks, consistency, failed runs and sample size, each with its
-                margin of error and where the number came from
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Reading</th>
-                  <th scope="col">Value</th>
-                  <th scope="col">Margin of error (± points)</th>
-                  <th scope="col">Where from</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.instrument.map((reading) => (
-                  <tr key={reading.key}>
-                    <td>
-                      <strong>{reading.label}</strong>
-                      <span className="dt__sub" style={{ whiteSpace: "normal", maxWidth: "34rem" }}>
-                        {reading.note}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="dt__share">
-                        {reading.format === "rate" ? pct(reading.value, 2) : count(reading.value)}
-                      </span>
-                    </td>
-                    <td className="mono">
-                      {reading.interval ? `±${pts(reading.interval.halfWidth, 2)}` : "—"}
-                    </td>
-                    <td style={{ textAlign: "right" }}>
-                      <span className={BASIS_FLAG[reading.basis]}>{reading.basis}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </ChartFrame>
-
-          <Split ratio="even">
-            <p className="body">
-              <strong>Measured</strong> means counted in this cycle.{" "}
-              <strong>Implied</strong> means worked back from this cycle&apos;s margin of error
-              rather than counted. <strong>Carried</strong> means the number belongs to a whole run
-              that this edition&apos;s history does not vary, so we show the current run&apos;s
-              number and label it rather than invent one for the week.
-            </p>
-            <p className="body">
-              Consistency and the failed-run rate are published with no margin of error, because
-              neither is an estimate. One is a straight proportion over{" "}
-              {count(overall.stabilityCells)} repeated runs of the same question, the other a count
-              of runs lost to the assistant itself. Printing a margin of error would be worse than
-              printing none.
-            </p>
-          </Split>
-        </Band>
-
-        {/* --- 05 Counterfactual ---------------------------------------------- */}
-        <Band>
-          <SectionHead
-            title={<>{report.counterfactual.experiment.name}: <em>{report.counterfactual.experiment.question}</em></>}
-            deck={report.counterfactual.selection}
-            note={`Decided before we looked · margin of error worked out on the difference, same situations both ways · ${report.counterfactual.basis === "measured" ? "run on this cycle's data" : "run on the current data, not re-run for this cycle"}`}
-          />
-
-          <div className="split" style={{ "--split-a": "0.85fr", "--split-b": "1.15fr" } as React.CSSProperties}>
-            <dl className="prereg">
-              <dt>What we measured</dt>
-              <dd>{report.counterfactual.experiment.estimand}</dd>
-              <dt>What we changed</dt>
-              <dd>{report.counterfactual.experiment.treatment}</dd>
-              <dt>What we compared against</dt>
-              <dd>{report.counterfactual.experiment.control}</dd>
-              <dt>Big enough to call</dt>
-              <dd>
-                {report.counterfactual.significant.length} of{" "}
-                {report.counterfactual.experiment.effects.length} brands,{" "}
-                {pts(report.counterfactual.movement)} points of movement in total
-              </dd>
-            </dl>
-
-            <ChartFrame
-              title={`Effect on pick rate: ${report.counterfactual.experiment.treatment.toLowerCase()}`}
-              aside={<span className="flag flag--sig">same situations both ways</span>}
-              caption={{
-                n: meta.effectiveN,
-                interval: "margin of error on the difference; both versions run on the same shopping situations",
-              }}
-            >
-              <table role="table" className="dt">
-                <caption className="visually-hidden">
-                  Change in pick rate under {report.counterfactual.experiment.treatment}, with the
-                  likely range for each brand
+            <div className="relative max-lg:scroll-aware-x max-lg:overflow-x-auto">
+              <Table className="text-sm">
+                <caption className="sr-only">
+                  No answers, bad picks, consistency, failed runs and sample size, each with its
+                  margin of error and what the published number rests on.
                 </caption>
-                <thead>
+
+                <THead>
                   <tr>
-                    <th scope="col">Brand</th>
-                    <th scope="col">As it ran</th>
-                    <th scope="col">With the change</th>
-                    <th scope="col">Effect</th>
-                    <th scope="col">Likely range</th>
+                    <TH>Reading</TH>
+                    <TH numeric>Value</TH>
+                    <TH numeric aria-label="Margin of error, 95% interval, in percentage points">
+                      <span aria-hidden>±</span>
+                    </TH>
+                    <TH className="text-right">Basis</TH>
                   </tr>
-                </thead>
+                </THead>
+
                 <tbody>
-                  {report.counterfactual.experiment.effects.map((item) => (
-                    <tr key={item.brand.id}>
-                      <td>
-                        <Link className="dt__link" href={`/brands/${item.brand.slug}`}>
-                          <strong>{item.brand.name}</strong>
-                        </Link>
-                      </td>
-                      <td className="tnum">{pct(item.base)}</td>
-                      <td className="tnum">{pct(item.treated)}</td>
-                      <td>
-                        <DeltaFlag
-                          value={item.delta}
-                          significant={item.significant}
-                          window="effect"
-                        />
-                      </td>
-                      <td className="mono">
-                        {signedPts(item.interval.lo)} to {signedPts(item.interval.hi)}
-                      </td>
-                    </tr>
+                  {report.instrument.map((reading) => (
+                    <TRow key={reading.key}>
+                      <TCell className="text-fg">
+                        <strong className="font-medium text-fg">{reading.label}</strong>
+                      </TCell>
+
+                      {/* The cell itself hatches when the reading is carried (§4.7): the badge is
+                          the redundant channel, the hatch is the primary one. */}
+                      <TCell className="text-right whitespace-nowrap">
+                        <Reading basis={reading.basis} className="text-n4">
+                          {reading.format === "rate" ? pct(reading.value, 2) : count(reading.value)}
+                        </Reading>
+                      </TCell>
+
+                      <TCell className="text-right whitespace-nowrap">
+                        <span className="num text-n5 text-fg-caption">
+                          {reading.interval ? pts(reading.interval.halfWidth, 2) : "—"}
+                        </span>
+                      </TCell>
+
+                      <TCell className="text-right">
+                        <BasisBadge basis={reading.basis} />
+                      </TCell>
+                    </TRow>
                   ))}
                 </tbody>
-              </table>
-            </ChartFrame>
-          </div>
+              </Table>
+            </div>
+          </Figure>
+        </div>
 
-          <div className="prose" style={{ maxWidth: "48rem" }}>
-            <p>
-              {effect && effect.significant
-                ? `${leader.brand.name} leads this edition at ${pct(leader.share)}. Keep the questions, the seeds and every product fact the same, change only this one thing, and ${leader.brand.name} moves ${signedPts(effect.delta)} points. The likely range runs ${signedPts(effect.interval.lo)} to ${signedPts(effect.interval.hi)}, and it does not include zero. ${Math.abs(effect.delta) >= leader.share / 2 ? "That is more than half the lead itself, down to one factor rather than to the product." : "The lead survives the change, but not intact."}`
-                : `${leader.brand.name} leads this edition at ${pct(leader.share)} and this change does not move it by enough to call. The biggest effect belongs to ${topEffect.brand.name} at ${signedPts(topEffect.delta)} points.`}
-            </p>
-            <p>
-              Asking an assistant why it picked something does not give you a reliable answer. The
-              explanation is written after the fact and changes with how you ask. Re-running the
-              same decision with one thing changed does give you an answer. Separating brand
-              familiarity from price, from documentation and from where you can buy it is the thing
-              a visibility tool cannot do at all.
-            </p>
-            <p>
-              <Link className="link" href="/dashboard/lab">
-                All four things we tested ↗
-              </Link>
-            </p>
-          </div>
-        </Band>
+        {/* --- Fig. 3 — the pre-registered test -------------------------------- */}
+        <div className="mt-12 border-t border-rule pt-8">
+          <Figure
+            id="test"
+            title={experiment.question}
+            aside={<BasisBadge basis={report.counterfactual.basis} />}
+            caption={{
+              n: meta.effectiveN,
+              uncertainty:
+                "95% interval on the paired difference; both arms run on the same scenarios, so most run-to-run noise cancels in the difference",
+              note: report.counterfactual.selection,
+            }}
+          >
+            <div className="relative max-lg:scroll-aware-x max-lg:overflow-x-auto">
+              <Table className="text-sm">
+                <caption className="sr-only">
+                  Change in pick rate for every brand under {experiment.treatment}, with the
+                  interval on each effect.
+                </caption>
 
-        {/* --- 06 Method change ------------------------------------------------ */}
-        <Band pad="tight">
-          <div className="split" style={{ "--split-a": "0.32fr", "--split-b": "0.68fr" } as React.CSSProperties}>
-            <Stack gap={4}>
-              <h2 className="display-4">What changed in how we measure</h2>
-              <p className="micro" style={{ color: "var(--fg-subtle)" }}>
-                {report.methodVersion}
-                {report.comparison.spansMethodChange ? " · changed inside the window" : " · no change inside the window"}
-              </p>
-            </Stack>
+                <THead>
+                  <tr>
+                    <TH>Brand</TH>
+                    <TH numeric>As it ran</TH>
+                    <TH numeric>Changed</TH>
+                    <TH numeric>Effect</TH>
+                    <TH numeric>Interval</TH>
+                  </tr>
+                </THead>
 
-            <Stack gap={5}>
-              <div className="prose" style={{ maxWidth: "44rem" }}>
-                {report.methodNote.map((note) => (
-                  <p key={note.slice(0, 48)}>{note}</p>
-                ))}
-              </div>
+                <tbody>
+                  {experiment.effects.map((item) => (
+                    <TRow key={item.brand.id}>
+                      <TCell className="text-fg">
+                        <Link
+                          href={`/brands/${item.brand.slug}`}
+                          className="interactive rounded-sm whitespace-nowrap no-underline underline-offset-[3px] hover:underline"
+                        >
+                          <strong className="font-medium text-fg">{item.brand.name}</strong>
+                        </Link>
+                      </TCell>
+                      <TCell className="text-right whitespace-nowrap">
+                        <span className="num text-n5 text-fg-caption">{pct(item.base)}</span>
+                      </TCell>
+                      <TCell className="text-right whitespace-nowrap">
+                        <span className="num text-n5 text-fg-caption">{pct(item.treated)}</span>
+                      </TCell>
+                      <TCell className="text-right whitespace-nowrap">
+                        <span
+                          className={cn(
+                            "num text-n4",
+                            item.significant ? "text-fg" : "text-fg-caption",
+                          )}
+                        >
+                          {signedPts(item.delta)}
+                        </span>
+                        {item.significant && (
+                          <span className="readout ml-2 text-rd-xs text-accent">CALLED</span>
+                        )}
+                      </TCell>
+                      <TCell className="text-right whitespace-nowrap">
+                        <span className="num text-n5 text-fg-caption">
+                          <Range interval={item.interval} />
+                        </span>
+                      </TCell>
+                    </TRow>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          </Figure>
+        </div>
 
-              {report.comparison.spansMethodChange && (
-                <Callout label="This comparison is not like-for-like" tone="warn">
-                  The window opens under {report.comparison.methodVersion} and closes under{" "}
-                  {report.methodVersion}. Any movement reported in section 03 mixes a change in how
-                  we measure with a change in what we measured, and this edition does not try to
-                  separate the two. If you need a clean comparison, use an edition whose window sits
-                  entirely inside one version.
-                </Callout>
-              )}
-            </Stack>
-          </div>
-        </Band>
+        {/* --- The comparison window ------------------------------------------ */}
+        {windowNote && (
+          <section className="mt-12 border-t border-rule pt-6">
+            <h2 className="readout text-rd-sm">
+              Comparison window
+              {report.comparison.spansMethodChange ? (
+                <span className="ml-2 text-flag">NOT LIKE-FOR-LIKE</span>
+              ) : null}
+            </h2>
+            <p className="prose-measure mt-3 text-sm text-fg-secondary">{windowNote}</p>
+          </section>
+        )}
 
-        {/* --- 07 Limitations --------------------------------------------------- */}
-        <Band surface="dark" width="bleed">
-          <SectionHead
-            title={<>What this edition does <em>not</em> establish</>}
-            deck="This is the section that holds up the rest. Everything above is only worth quoting if this list is complete, specific to this cycle, and given the same space as the findings."
-            note={`${report.limitations.length} statements · ${report.basis} cycle · version ${report.methodVersion}`}
-          />
-
-          {/* A list, not a sequence: these limitations were numbered 01, 02, 03 in a 4rem column
-              of monospace, and nothing in the edition cites one by number. The rule above each
-              statement does the separating, and the count is already in the note. */}
-          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+        {/* --- Limitations -----------------------------------------------------
+            §14.2: "the copy budget never cuts an uncertainty statement." This is the section that
+            holds up every figure above it, each statement is derived from THIS cycle, and it keeps
+            its full length for that reason. */}
+        <section className="mt-12 border-t border-rule pt-6">
+          <h2 className="readout text-rd-sm">
+            What this edition does not establish
+            <span className="ml-2 text-fg-caption">{report.limitations.length}</span>
+          </h2>
+          <ul className="mt-2">
             {report.limitations.map((limitation) => (
               <li
                 key={limitation.slice(0, 48)}
-                style={{
-                  paddingBlock: "var(--space-5)",
-                  borderBlockStart: "1px solid var(--hairline)",
-                }}
+                className="border-b border-rule-faint py-4 last:border-b-0"
               >
-                <p className="body" style={{ maxWidth: "52rem" }}>
-                  {limitation}
-                </p>
+                <p className="prose-measure text-sm text-fg-secondary">{limitation}</p>
               </li>
             ))}
           </ul>
-        </Band>
+        </section>
 
-        {/* --- Adjacent editions ------------------------------------------------ */}
-        <Band gap={5}>
-          <h2 className="display-4">Adjacent editions</h2>
-          <Grid as="cards" cols={3}>
-            {newer && (
-              <div style={{ display: "grid" }}>
-                <HoverLift>
-                  <Link
-                    className="card"
-                    href={`/reports/${newer.period}`}
-                   
-                  >
-                    <span className="card__title">{newer.finding.headline}</span>
-                    <span className="card__body">{newer.dates}</span>
-                    <span className="card__foot">
-                      The next edition · {newer.methodVersion} ·{" "}
-                      {newer.isCurrent ? "measured" : "rebuilt"}
-                    </span>
-                  </Link>
-                </HoverLift>
-              </div>
-            )}
-            {older && (
-              <div style={{ display: "grid" }}>
-                <HoverLift>
-                  <Link
-                    className="card"
-                    href={`/reports/${older.period}`}
-                   
-                  >
-                    <span className="card__title">{older.finding.headline}</span>
-                    <span className="card__body">{older.dates}</span>
-                    <span className="card__foot">
-                      The previous edition · {older.methodVersion} · rebuilt
-                    </span>
-                  </Link>
-                </HoverLift>
-              </div>
-            )}
-            <div style={{ display: "grid" }}>
-              <HoverLift>
-                <Link className="card" href="/reports">
-                  <span className="card__title">Every edition, as published</span>
-                  <span className="card__body">
-                    How often we publish, and what starts a new edition.
-                  </span>
-                  <span className="card__foot">Editions are never revised</span>
-                </Link>
-              </HoverLift>
-            </div>
-          </Grid>
-        </Band>
+        {/* --- Adjacent editions ----------------------------------------------
+            Title + date + one link (§14.2). No standfirsts. */}
+        <nav
+          aria-label="Adjacent editions"
+          className="mt-12 grid grid-cols-1 gap-px border-y border-rule bg-rule sm:grid-cols-3"
+        >
+          {newer && <EditionLink report={newer} rel="Next edition" />}
+          {older && <EditionLink report={older} rel="Previous edition" />}
+          <Link
+            href="/reports"
+            className="interactive flex flex-col gap-2 bg-page p-5 hover:bg-hover"
+          >
+            <span className="readout text-rd-sm">Archive</span>
+            <span className="text-d6 text-fg">Every edition</span>
+            <span className="readout mt-auto text-rd-xs">Never revised</span>
+          </Link>
+        </nav>
+
+        <FigureRegister figures={figures} className="mt-12" />
       </article>
-
-      <Band pad="tight" gap={4}>
-        <p className="body" style={{ fontSize: "var(--step--1)", maxWidth: "52rem" }}>
-          {report.isCurrent
-            ? `This edition reports the live run. The cycle it is measured against, ${report.comparison.label}, is rebuilt from this run's history rather than captured on its own.`
-            : `This edition is rebuilt from the current run's history. Nothing here was captured in the week of ${report.dates}. It is published to show the shape of a recurring edition, and must not be quoted as a historical measurement.`}
-        </p>
-      </Band>
     </PageShell>
   );
 }
 
-/** Keeps a standings row and its tie note together without introducing a wrapper element. */
-function StandingRow({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+/** One reading in the hairline box grid: label, figure, and the qualifier under it. */
+function Panel({
+  label,
+  value,
+  sub,
+  accent,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-2 bg-page p-5">
+      <span className={cn("readout text-rd-sm", accent && "text-accent")}>{label}</span>
+      <span className="num text-n3 text-fg">{value}</span>
+      <span className="readout mt-auto text-rd-xs">{sub}</span>
+    </div>
+  );
+}
+
+/** `+1.2 to +4.8` — an interval printed as its two bounds, in points. */
+function Range({ interval }: { interval: { lo: number; hi: number } }) {
+  return (
+    <>
+      {signedPts(interval.lo)} to {signedPts(interval.hi)}
+    </>
+  );
+}
+
+function EditionLink({
+  report,
+  rel,
+}: {
+  report: NonNullable<ReturnType<typeof getReport>>;
+  rel: string;
+}) {
+  return (
+    <Link
+      href={`/reports/${report.period}`}
+      className="interactive flex flex-col gap-2 bg-page p-5 hover:bg-hover"
+    >
+      <span className="readout text-rd-sm">{rel}</span>
+      <span className="text-d6 text-fg">{report.label}</span>
+      <span className="readout mt-auto text-rd-xs">
+        {report.dates} · {report.isCurrent ? "MEASURED" : "CARRIED"}
+      </span>
+    </Link>
+  );
 }

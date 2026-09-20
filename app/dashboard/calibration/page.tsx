@@ -1,146 +1,162 @@
-import { Callout } from "@/components";
-import { Stack } from "@/components/layout";
-import { PanelHead } from "@/components/dashboard/PanelHead";
-import { DEMO_BRAND_SLUG, DashboardShell } from "@/components/dashboard/DashboardShell";
-import { count, pct } from "@/lib/format";
+import { Panel } from "@/components/ui/Panel";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Readout } from "@/components/instrument/Readout";
+import { DashboardShell, DEMO_BRAND_SLUG } from "@/components/dashboard/DashboardShell";
+import { MetricStrip } from "@/components/dashboard/MetricStrip";
+import { count } from "@/lib/format";
 import { getBenchmark, getBrandRecord } from "@/lib/metrics";
 
-const modes = [
+/**
+ * Outcome calibration — **the honest empty state** (DESIGN-SYSTEM.md §8.5).
+ *
+ * The page renders as an instrument with nothing connected, and that is the design rather than a
+ * gap in it. Inventing partner-side commerce figures to make a demo look complete is the exact
+ * fabrication `docs/05-failure-gates.md` treats as a kill rule, and an empty schema is a stronger
+ * product statement than a filled one: this is the shape, it populates when a brand connects.
+ *
+ * Three `bezel` panels at 55% opacity under the hatch, one `NO SIGNAL · 0 CONNECTED SOURCES`
+ * readout, and the three connection routes as the only live elements on the page. The hatch is the
+ * CSS twin (`@utility unmeasured`, §4.7) because these are HTML panels, not SVG — same 1px-on-5px
+ * pitch as `url(#hatch-unmeasured)`, same meaning everywhere it appears on the site: *the
+ * instrument cannot see this*.
+ *
+ * §14 cut the three option paragraphs (312 words) and the "what we would and would not report"
+ * two-column list (186 words) down to the only part that is a limit rather than a pitch: what data
+ * leaves the brand's systems on each route. That line stays because no figure carries it.
+ */
+const GHOSTS = [
+  { id: "visits", label: "Visits from AI", unit: "SESSIONS · WEEKLY" },
+  { id: "orders", label: "Orders credited to AI", unit: "ORDERS · WEEKLY" },
+  { id: "revenue", label: "Revenue credited to AI", unit: "CURRENCY · WEEKLY" },
+];
+
+const ROUTES = [
   {
-    level: "Option 1",
-    title: "You check it yourself",
-    body: "We hand you our numbers over time, plus a ready-to-run analysis. Your team compares them against your own traffic and orders, on your own systems, and tells us only whether the link holds. No raw numbers leave your side.",
-    moves: "Nothing. We get back a signed answer, not data.",
+    level: "01",
+    title: "You run it, we never see it",
+    moves: "Nothing. A signed answer comes back, not data.",
   },
   {
-    level: "Option 2",
-    title: "Totals only, nothing personal",
-    body: "A weekly file of AI-channel totals by category: visits, orders, revenue, and how many visits became orders. No customer names, no individual purchases, no emails or addresses. A spreadsheet your analyst can read through before sending it.",
-    moves: "Totals by channel, category and week.",
+    level: "02",
+    title: "Totals only",
+    moves: "Channel, category and week. No customer, no order line.",
   },
   {
-    level: "Option 3",
+    level: "03",
     title: "A read-only view you control",
-    body: "We read one view your team writes and controls, and nothing else. Only worth doing once the first two options have shown the link is real.",
-    moves: "Only the columns in a view you wrote.",
+    moves: "Only the columns in a view your team wrote.",
   },
 ];
 
-/**
- * Outcome calibration.
- *
- * The panel renders unpopulated on purpose. Inventing partner-side commerce figures to make a demo
- * look complete would be exactly the fabrication docs/05-failure-gates.md treats as a kill rule,
- * and the empty state is a more honest product statement than a filled one: this is the schema, and
- * it populates when a partner connects.
- */
 export default function DashboardCalibration() {
-  const { meta, platforms } = getBenchmark();
+  const { meta, brands, platforms } = getBenchmark();
   const record = getBrandRecord(DEMO_BRAND_SLUG)!;
 
+  /* The strip's ruler: the category leader's share. A track scaled to 1.0 puts a 6.5% reading in
+     the first 6% of its own gauge and squeezes the 95% interval under it to a few pixels — the
+     one thing on this screen that must stay legible (§4.8). */
+  const leaderShare = brands[0]!.choice.share;
+
   return (
-    <DashboardShell current="calibration" title="Do picks turn into sales">
-      <section className="panel panel--wide">
-        <PanelHead title="From pick to visit to order" meta="no brand connected yet" />
-        <p className="lead">
-          CHOSEN measures what AI picks. On its own it cannot measure what people then buy. This
-          page is where the two get compared, and that needs data only the brand has.
-        </p>
-        <table role="table" className="dt">
-          <caption className="visually-hidden">
-            The table we would fill in, waiting on a brand’s data
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">AI assistant</th>
-              <th scope="col">Pick rate</th>
-              <th scope="col">Visits from AI</th>
-              <th scope="col">Orders credited to AI</th>
-              <th scope="col">Revenue</th>
-              <th scope="col">Visits that become orders</th>
-            </tr>
-          </thead>
-          <tbody>
-            {platforms.map((platform) => {
-              const split = record.platformSplit.find(
-                (item) => item.platform.id === platform.platform.id,
-              )!;
-              return (
-                <tr key={platform.platform.id}>
-                  <td>{platform.platform.name}</td>
-                  <td className="tnum">{pct(split.share)}</td>
-                  <td className="mono" style={{ textAlign: "right" }}>—</td>
-                  <td className="mono" style={{ textAlign: "right" }}>—</td>
-                  <td className="mono" style={{ textAlign: "right" }}>—</td>
-                  <td className="mono" style={{ textAlign: "right" }}>—</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <Callout label="Why this is empty" tone="limit">
-          The left column is measured: {count(meta.validDecisionCount)} decisions counted this run.
-          The right four columns are yours, and we will not make them up. Filling this table with
-          plausible-looking sales numbers would make the product look finished and make it
-          worthless.
-        </Callout>
-      </section>
+    <DashboardShell
+      current="calibration"
+      title="Do picks turn into sales"
+      action={<Badge tone="flag">NO SIGNAL · 0 CONNECTED SOURCES</Badge>}
+    >
+      {/* The measured half, stated first, so the hatched half below reads as a boundary rather
+          than as a broken page. Everything in this strip comes from this run's own decisions. */}
+      <MetricStrip
+        cells={[
+          {
+            label: "Pick rate",
+            value: record.choice.share,
+            interval: record.choice.interval,
+            scale: leaderShare,
+            lead: true,
+          },
+          { label: "Decisions counted", figure: count(meta.validDecisionCount) },
+          { label: "Assistants", figure: count(meta.platformCount) },
+          { label: "Connected sources", figure: "0" },
+        ]}
+      />
 
-      <section className="panel panel--wide">
-        <PanelHead title="Three ways to connect" meta="start on the left, not the right" />
-        {/* Rows, not a three-up card grid. The three options are an ordered ladder — option 1 is
-            where you start — and a row of equal plates says the opposite of ordered. Hairlines
-            also let the paragraph run to a readable measure instead of a third of the column. */}
-        <Stack className="term-rows">
-          {modes.map((mode) => (
-            <div className="term-row" key={mode.level}>
-              <span className="term-row__title">{mode.title}</span>
-              <span className="term-row__go">{mode.level}</span>
-              <span className="term-row__body">{mode.body}</span>
-              <span className="term-row__meta">What data moves: {mode.moves}</span>
-            </div>
+      <div className="grid gap-3 min-[60rem]:grid-cols-3">
+        {GHOSTS.map((ghost) => (
+          <section
+            key={ghost.id}
+            /* 55% (§8.5), and the hatch over it rather than under: the panel is a schema the
+               instrument cannot fill, so the pattern has to read on top of the rows. */
+            className="bezel relative overflow-hidden opacity-55"
+            aria-label={`${ghost.label} — not connected`}
+          >
+            <span
+              aria-hidden
+              className="unmeasured pointer-events-none absolute inset-0 z-[4] opacity-45"
+            />
+            <header className="relative z-[3] border-b border-rule px-[var(--pad,1rem)] py-2.5">
+              <h2 className="text-d7 font-medium text-fg">{ghost.label}</h2>
+              <p className="readout text-rd">{ghost.unit}</p>
+            </header>
+            <dl className="relative z-[3] px-[var(--pad,1rem)] py-2">
+              {platforms.map((entry) => (
+                <div
+                  key={entry.platform.id}
+                  className="flex h-(--row-h) items-center justify-between gap-3 border-b border-rule-faint last:border-b-0"
+                >
+                  <dt className="readout text-rd-xs">{entry.platform.name}</dt>
+                  <dd className="num text-n4 text-fg-caption">—</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+
+      <Panel
+        title="Three ways to connect"
+        meta="START AT 01 · EACH ONE STATES WHAT LEAVES YOUR SYSTEMS"
+        flush
+      >
+        <ul>
+          {ROUTES.map((route) => (
+            <li
+              key={route.level}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-rule-faint px-[var(--pad,1rem)] py-3 last:border-b-0"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="ident text-rd text-fg-faint">{route.level}</span>
+                <span className="truncate text-sm text-fg">{route.title}</span>
+              </div>
+              <span className="readout text-rd-xs">{route.moves}</span>
+            </li>
           ))}
-        </Stack>
-      </section>
-
-      <section className="panel panel--wide">
-        <PanelHead title="What we would and would not claim" meta="the line that keeps this credible" />
-        <div className="grid" style={{ "--cols": "2" } as React.CSSProperties}>
-          <div className="stack">
-            <h3 className="panel__title">We would report</h3>
-            <ul className="stack" style={{ "--stack-gap": "var(--space-2)" } as React.CSSProperties}>
-              <li className="body">
-                How closely pick rate tracks the orders credited to AI, saying what we accounted
-                for and what delay we assumed.
-              </li>
-              <li className="body">
-                Pick rate, visits, orders and revenue as four separate lines, never squashed into
-                one score.
-              </li>
-              <li className="body">
-                How much of the link is left once we account for the season, promotions and changes
-                to the range.
-              </li>
-            </ul>
-          </div>
-          <div className="stack">
-            <h3 className="panel__title">We would not report</h3>
-            <ul className="stack" style={{ "--stack-gap": "var(--space-2)" } as React.CSSProperties}>
-              <li className="body">
-                A single ROI number. There is no honest way to get one out of this design.
-              </li>
-              <li className="body">
-                That AI picks caused a jump in sales, when all we have is a correlation we did not
-                control. However strong it looks.
-              </li>
-              <li className="body">
-                Visits credited to AI as the whole of AI’s influence. A pick that leads to a search
-                two days later and a purchase in a shop is real, and referral data never sees it.
-              </li>
-            </ul>
-          </div>
+        </ul>
+        <div className="border-t border-rule px-[var(--pad,1rem)] py-3">
+          <Button asChild variant="outline" size="sm">
+            <a href="mailto:hello@chosen.ai?subject=Outcome%20calibration">
+              Start at 01 <span aria-hidden>→</span>
+            </a>
+          </Button>
         </div>
-      </section>
+      </Panel>
+
+      {/* The claim this page would make, and the one it never will. Neither is inferable from an
+          empty table, so both survive the budget — as readouts, which is the form a limit takes
+          on this site (§14.2b). */}
+      <dl className="grid gap-x-8 border-t border-rule-faint sm:grid-cols-2">
+        <Readout
+          k="WOULD REPORT"
+          v="PICK RATE, VISITS, ORDERS, REVENUE — FOUR LINES"
+          className="border-b border-rule-faint py-2"
+        />
+        <Readout
+          k="WOULD NOT"
+          v="ONE ROI NUMBER · CAUSATION FROM AN UNCONTROLLED CORRELATION"
+          className="border-b border-rule-faint py-2"
+        />
+      </dl>
+
     </DashboardShell>
   );
 }

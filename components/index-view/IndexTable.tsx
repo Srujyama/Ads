@@ -1,9 +1,15 @@
-import { Fragment } from "react";
-import Link from "next/link";
-import { DeltaFlag, Sparkline } from "@/components";
-import { indexLabel, pct, pts } from "@/lib/format";
+import type { CSSProperties, ReactNode } from "react";
+import NextLink from "next/link";
+import { ArrowDown } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { NumCell, TCaption, TCell, TH, THead, TRow, Table } from "@/components/ui/Table";
+import { RankGutter } from "@/components/instrument/RankGutter";
+import { TieBracket } from "@/components/instrument/TieBracket";
+import { Sparkline } from "@/components/charts/Sparkline";
+import { cn } from "@/lib/cn";
+import { pct, pts, signedPts } from "@/lib/format";
 import { overlaps, type Interval } from "@/lib/metrics";
-import { SORT_LABEL, type SortKey } from "./IndexFilters";
+import { indexHref, SORT_LABEL, type IndexQuery, type SortKey } from "./IndexFilters";
 
 export type IndexRow = {
   brandId: string;
@@ -29,8 +35,6 @@ export type IndexRow = {
 
 export type Stratum = { kind: "platform" | "situation"; name: string };
 
-const COLUMNS = 8;
-
 /**
  * Which adjacent ranks the sample can actually order: true where the two intervals do not overlap.
  *
@@ -46,149 +50,281 @@ export function separability(rows: IndexRow[]): boolean[] {
 }
 
 /**
- * The full ranking.
+ * Archetype A (§8.3): the ranking, as a real `<table>` with URL-state `<Link>` filters.
  *
- * The load-bearing part of this table is not the order — it is the pairs the order cannot
- * justify. Adjacent ranks whose 95% intervals overlap are joined and annotated, so a reader can
- * see exactly how much of the ordering the sample actually supports.
+ * Three encodings compose inside a 44px row and none of them turns the table into an infographic:
+ *
+ *  1. **The measurement gutter (§4.9)** is column one — the rank as a mono two-digit numeral beside
+ *     a 1px tick whose height encodes the value. The leftmost column of the densest surface on the
+ *     site is literally a ruler.
+ *  2. **The underline-as-bar (§4.9)** is the pick-rate cell — a 2px rule under the numeral scaled to
+ *     the value, with the 95% interval as a lighter extension of the same rule, every row measured
+ *     against one `--cell-w` set on the table.
+ *  3. **The tie bracket (§4.8)** is a drafting brace down the left of any two adjacent ranks whose
+ *     intervals overlap, and it carries words. Not a footnote, not an asterisk. `data-tie` drops the
+ *     rule between the joined rows so a chain reads as one block: this run has two of them, over
+ *     three of the five adjacent pairs, and that should be the first thing a visitor notices.
+ *
+ * ## What §14 deleted
+ *
+ * The three sentences the old table printed under itself, and the tie *note row* — a full `<tr>` per
+ * tie carrying *"Nike and Hoka are too close to call. Their margins of error overlap by 5.0 points.
+ * Do not quote the order between these two as a result."* Twenty-four words, three times.
+ *
+ * That first became `TOO CLOSE TO CALL · 5.0 PTS`, and at Gate 2 it became `5.0 PTS`. The phrase was
+ * still being printed once per bracket and a fourth time in the figure's caption (`TOO CLOSE · 3 OF
+ * 5 PAIRS`) — one idea, four times, 21 of the route's words. What a reader needs per bracket is the
+ * quantity; what the brace means is stated once, in the caption, and carried per pair as the svg's
+ * accessible name so a screen-reader user loses nothing. Fifteen words for no claim.
+ *
+ * ## Sorting moved into the header
+ *
+ * Six sort links, one per sortable column, each an ordinary `<Link>` to the same URL the chip row
+ * used to produce. `aria-sort` marks the active column and an 11px arrow renders only there. So the
+ * control is on the thing it orders, the route still ships no JavaScript, and `?sort=` is unchanged.
  */
 export function IndexTable({
   rows,
   stratum,
-  sort,
+  query,
   caption,
 }: {
   rows: IndexRow[];
   /** Null in the benchmark view; set when the ranking has been recomputed for one stratum. */
   stratum: Stratum | null;
-  /** The active sort. Overlap is a claim about adjacent ranks, so it is annotated in rank order. */
-  sort: SortKey;
-  caption: string;
+  /** Drives both the sort links and the active column. */
+  query: IndexQuery;
+  /** The figure's own line: number, scope, n, interval method. Built by the route. */
+  caption: ReactNode;
 }) {
   const separable = separability(rows);
-  const ranked = sort === "rank";
-  const sortedBy = (key: SortKey) => (sort === key ? ("descending" as const) : undefined);
-
-  const notes: string[] = [];
-  if (stratum) {
-    notes.push(
-      `The 30-day change and the 12-week line still cover everything. We publish one weekly line per brand, not one per ${stratum.kind === "platform" ? "AI assistant" : "shopping scenario"}, so those two columns do not change when you filter.`,
-    );
-  }
-  if (!ranked) {
-    notes.push(
-      `Sorted by ${SORT_LABEL[sort].toLowerCase()}. We only flag pairs that are too close to call when the table is in rank order, because that flag compares neighbouring ranks, not neighbouring rows.`,
-    );
-  }
+  /* Overlap is a claim about ADJACENT RANKS, so the brackets are drawn in rank order only. */
+  const ranked = query.sort === "rank";
+  /* One scale for the column, from the rows on screen: the gutter tick and the bar agree. */
+  const max = Math.max(...rows.map((row) => row.share));
 
   return (
-    <>
-      <table role="table" className="dt dt--roomy">
-        <caption className="visually-hidden">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Rank / brand</th>
-            <th scope="col" aria-sort={sortedBy("rank")}>
-              {stratum ? `Pick rate · ${stratum.name}` : "Pick rate"}
-            </th>
-            <th scope="col" aria-sort={sortedBy("movement")}>
-              {stratum ? "30 days · overall" : "30 days"}
-            </th>
-            <th scope="col">{stratum ? "12 weeks · overall" : "12 weeks"}</th>
-            <th scope="col" aria-sort={sortedBy("consideration")}>
-              Shortlisted
-            </th>
-            <th scope="col" aria-sort={sortedBy("conversion")}>
-              Wins when shortlisted
-            </th>
-            <th scope="col" aria-sort={sortedBy("stability")}>
-              Consistency
-            </th>
-            <th scope="col" aria-sort={sortedBy("constraint")}>
-              Valid picks
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => {
-            const next = rows[index + 1];
-            const tied = ranked && separable[index] === false && next !== undefined;
+    /*
+      `--gutter` is redefined here, and it is the same class of collision as `.sticky` above:
+      `app/styles/tokens.css:468` declares `--gutter: clamp(1rem, 3vw, 2.5rem)` — the legacy PAGE
+      gutter — on `:root`, and that sheet loads after `app/globals.css`, where `--gutter: 2.75rem`
+      is the MEASUREMENT gutter (§4.9). Two different quantities, one name, and the legacy one wins:
+      measured on a phone, `w-(--gutter)` resolved to 16px and the pinned brand column landed on top
+      of the rank numerals. Restated on the table so the subtree gets the token the system means;
+      T22 deletes the legacy sheet and this line becomes a no-op rather than a lie.
+    */
+    <Table
+      role="table"
+      cellWidth="5rem"
+      className="text-sm"
+      style={{ "--gutter": "2.75rem" } as CSSProperties}
+    >
+      <TCaption className="pt-3">{caption}</TCaption>
 
-            return (
-              <Fragment key={row.brandId}>
-                <tr className={tied ? "dt__tie" : undefined}>
-                  <td>
-                    <Link className="dt__link" href={`/brands/${row.slug}`}>
-                      <span className="dt__rank">{String(row.rank).padStart(2, "0")}</span>
-                      <strong>{row.name}</strong>
-                    </Link>
-                    {row.rank !== row.benchmarkRank && (
-                      <span className="dt__sub">
-                        rank {String(row.benchmarkRank).padStart(2, "0")} overall
-                      </span>
-                    )}
-                  </td>
-                  <td>
-                    <span className="dt__share">{pct(row.share)}</span>
-                    <span className="dt__sub">
-                      ±{pts((row.interval.hi - row.interval.lo) / 2)} points
-                    </span>
-                    {row.index !== undefined && (
-                      <span className="dt__sub">{indexLabel(row.index)}</span>
-                    )}
-                  </td>
-                  <td>
-                    <DeltaFlag
-                      value={row.delta}
-                      significant={row.deltaSignificant}
-                      halfWidth={row.deltaHalfWidth}
-                    />
-                  </td>
-                  <td>
-                    <Sparkline points={row.history} label={`${row.name} pick rate`} />
-                  </td>
-                  <td className="tnum">{pct(row.consideration, 0)}</td>
-                  <td className="tnum">{pct(row.conversion, 0)}</td>
-                  <td className="tnum">{pct(row.stability, 0)}</td>
-                  <td className="tnum">{pct(row.constraintAccuracy, 1)}</td>
-                </tr>
+      <THead>
+        <tr>
+          {/* The gutter's head is the ruler's head: it has no name a reader needs, and `aria-label`
+              gives the column one without spending a word on the page (§14). */}
+          <TH aria-label="Rank" className={cn(HEAD, "w-(--gutter) min-w-(--gutter) pr-0 pl-3")} />
+          <TH className={HEAD}>Brand</TH>
+          <SortTH query={query} sortKey="rank" label={stratum ? `Pick rate · ${stratum.name}` : "Pick rate"} numeric />
+          <TH numeric className={HEAD} aria-label="Margin of error, 95% interval, in percentage points">
+            <span aria-hidden>±</span>
+          </TH>
+          <SortTH query={query} sortKey="movement" label="30d" name="30-day change" numeric />
+          {/* Left-aligned, unlike every other measured head: the sparkline starts at the cell's
+              left edge, and a head that does not sit over its own mark is a head for the next
+              column. */}
+          <TH className={HEAD} aria-label="Twelve weeks">12w</TH>
+          <SortTH query={query} sortKey="consideration" label="Shortlisted" numeric />
+          <SortTH query={query} sortKey="conversion" label="Wins" name="Wins when shortlisted" numeric />
+          <SortTH query={query} sortKey="stability" label="Consistency" numeric />
+          <SortTH query={query} sortKey="constraint" label="Valid" name="Valid picks" numeric />
+        </tr>
+      </THead>
 
-                {tied && (
-                  <tr className="dt__tienote">
-                    <td colSpan={COLUMNS}>
-                      <span>
-                        {row.name} and {next.name} are too close to call
-                        {stratum ? ` in ${stratum.name}` : ""}. Their margins of error overlap by{" "}
-                        {pts(overlapWidth(row.interval, next.interval))} points. Do not quote the
-                        order between these two as a result.
-                      </span>
-                    </td>
-                  </tr>
+      <tbody>
+        {rows.map((row, index) => {
+          const next = rows[index + 1];
+          const tied = ranked && next !== undefined && separable[index] === false;
+
+          return (
+            <TRow
+              key={row.brandId}
+              data-tie={tied ? "true" : undefined}
+              /* The rule between two joined rows is dropped so the pair reads as one block. */
+              className={cn(tied && "border-b-transparent")}
+            >
+              {/* `pl-3` is the bracket's lane. `<TieBracket>` is absolute at the cell's left
+                  edge and 11px wide, so without it the brace is drawn straight through the rank
+                  numeral — measured on the running page, not assumed. */}
+              <td className={cn("relative w-(--gutter) min-w-(--gutter) pr-0 pl-3 align-middle", STUCK_GUTTER)}>
+                {tied && next ? (
+                  <TieBracket
+                    rows={2}
+                    note={`${pts(overlapWidth(row.interval, next.interval))} PTS`}
+                    name={`Too close to call: ${row.name} and ${next.name} overlap by ${pts(overlapWidth(row.interval, next.interval))} points.`}
+                  />
+                ) : null}
+                <RankGutter rank={row.rank} share={row.share / max} />
+              </td>
+
+              <TCell className={cn("text-fg", STUCK_BRAND)}>
+                <NextLink
+                  href={`/brands/${row.slug}`}
+                  className="interactive rounded-sm no-underline underline-offset-[3px] hover:underline hover:decoration-[var(--fg-faint)]"
+                >
+                  <strong className="font-medium text-fg">{row.name}</strong>
+                </NextLink>
+                {row.rank !== row.benchmarkRank && (
+                  <span className="readout ml-2 text-rd-xs whitespace-nowrap">
+                    {`${String(row.benchmarkRank).padStart(2, "0")} overall`}
+                  </span>
                 )}
-              </Fragment>
-            );
-          })}
-        </tbody>
-      </table>
+              </TCell>
 
-      {notes.length > 0 && (
-        <div
-          className="stack"
-          style={
-            {
-              "--stack-gap": "var(--space-2)",
-              marginBlockStart: "var(--space-4)",
-            } as React.CSSProperties
-          }
-        >
-          {notes.map((note) => (
-            <p className="mono" key={note} style={{ color: "var(--fg-subtle)", lineHeight: 1.6 }}>
-              {note}
-            </p>
-          ))}
-        </div>
-      )}
-    </>
+              {/*
+                `dt__share` is a HOOK, not a style: `tools/semantics.mjs` §5 reads the pick rate off
+                this cell on four surfaces and fails when they disagree, and it finds it by that
+                class. The two inline properties neutralise what the legacy `app/styles/data.css`
+                rule still declares for it (24px serif) — that sheet loads after the Tailwind layers
+                on purpose until T22 deletes it, and an unlayered class beats a utility.
+              */}
+              <NumCell
+                className="dt__share"
+                style={{ fontSize: "inherit", letterSpacing: "inherit" }}
+                value={row.share}
+                max={max}
+                interval={row.interval}
+                lead={row.rank === 1}
+                format={(value) => pct(value)}
+              />
+
+              <Num>±{pts(row.interval.halfWidth)}</Num>
+
+              {/* A 30-day change is a reading against its own margin of error, so the number carries
+                  the instrument's verdict beside it rather than a colour nobody can name. */}
+              <TCell className="text-right whitespace-nowrap">
+                <span
+                  className={cn("num text-n5", row.deltaSignificant ? "text-fg" : "text-fg-caption")}
+                >
+                  {signedPts(row.delta)}
+                </span>
+                {row.deltaSignificant && (
+                  <Badge tone="accent" size="sm" className="ml-2 align-middle">
+                    Called
+                  </Badge>
+                )}
+              </TCell>
+
+              <TCell className="pr-0">
+                <Sparkline points={row.history} label={`${row.name} pick rate`} width="5rem" height="1.25rem" />
+              </TCell>
+
+              <Num>{pct(row.consideration, 0)}</Num>
+              <Num>{pct(row.conversion, 0)}</Num>
+              <Num>{pct(row.stability, 0)}</Num>
+              <Num>{pct(row.constraintAccuracy, 1)}</Num>
+            </TRow>
+          );
+        })}
+      </tbody>
+    </Table>
+  );
+}
+
+/**
+ * The sticky column heads (§8.3: `bg-band/92 backdrop-blur-[12px]`, a 1px rule under them).
+ *
+ * ## `[position:sticky]` and not `sticky`, and this is a landmine for every other Wave 1-4 task
+ *
+ * `app/styles/base.css:851` defines **`.sticky { position: sticky; top: 0; z-index: var(--z-sticky) }`**
+ * — a legacy component class whose name collides exactly with Tailwind's `sticky` utility. Those
+ * sheets still load AFTER the Tailwind layers on purpose (§9 Wave 0-4 safety property, T22 deletes
+ * them), and an unlayered rule beats any `@layer utilities` rule at equal specificity. So on this
+ * codebase, today, **`class="sticky top-(--chrome-h)"` silently renders `top: 0`**: the header sticks
+ * under the masthead instead of below it, and `z-[2]` becomes `10`. Measured, not inferred — the
+ * computed `top` is `0px` with `sticky`, `80px` with the arbitrary property, same markup.
+ *
+ * `THead`'s own `sticky` prop (`components/ui/Table.tsx`) emits the colliding class and is unusable
+ * until T22; it is left alone here rather than edited out of scope, and the heads carry their own.
+ *
+ * On the `<th>` rather than the `<thead>` for the second reason, which is `border-collapse: collapse`
+ * (the `<Table>` primitive sets it, because a 1px rule between rows is this surface's grammar): a
+ * `<thead>` border would scroll out from under its own cells, so the rule rides the cells too.
+ *
+ * `lg:` only, and that is not a tidy-up either: below `lg` the table is its own scroll container, so
+ * the sticky containing block becomes that container, which never scrolls vertically — the header
+ * is simply pushed 80px DOWN into the table and sits across the rows. `app/styles/data.css:1613`
+ * switches the legacy sticky header off at the same breakpoint for the same reason.
+ */
+const HEAD =
+  "lg:[position:sticky] lg:top-(--chrome-h) lg:z-[2] border-b border-rule bg-band/92 backdrop-blur-[12px]";
+
+/**
+ * Below `lg` the table is a `scroll-aware-x` scroller and the gutter and the brand travel with the
+ * reader, because a row of percentages with no name attached is not a row (§8.3).
+ */
+const STUCK = "max-lg:sticky max-lg:bg-page";
+/* z-2 over the brand's z-1: the two pinned cells are sibling stacking contexts, and the tie
+   bracket's note is absolutely positioned inside the GUTTER cell but reaches across the brand
+   column. Painted in DOM order it goes under the brand's opaque fill and the note loses its
+   middle three words — which is the one thing on this table that must never be half-legible. */
+const STUCK_GUTTER = `${STUCK} max-lg:left-0 max-lg:z-2`;
+/** 44px: the gutter's own width, so the two pinned columns sit beside each other, never stacked. */
+const STUCK_BRAND = `${STUCK} max-lg:z-1 max-lg:left-(--gutter) max-lg:shadow-[8px_0_8px_-8px_oklch(0_0_0/.5)]`;
+
+/** A measured cell: tabular, right-aligned, one step quieter than the value it qualifies. */
+function Num({ children }: { children: ReactNode }) {
+  return (
+    <TCell className="text-right whitespace-nowrap">
+      <span className="num text-n5 text-fg-caption">{children}</span>
+    </TCell>
+  );
+}
+
+/**
+ * A sortable column head.
+ *
+ * `label` is what the column is called on screen — short, because a readout label is 1–3 words —
+ * and `name` is what it is called to a screen reader and in the link's own accessible name, so
+ * `30d` never costs a reader the meaning of "30-day change".
+ */
+function SortTH({
+  query,
+  sortKey,
+  label,
+  name,
+  numeric,
+}: {
+  query: IndexQuery;
+  sortKey: SortKey;
+  label: string;
+  name?: string;
+  numeric?: boolean;
+}) {
+  const active = query.sort === sortKey;
+  const full = name ?? SORT_LABEL[sortKey];
+
+  return (
+    <TH
+      numeric={numeric}
+      className={HEAD}
+      aria-sort={active ? "descending" : undefined}
+      aria-label={full}
+    >
+      <NextLink
+        href={indexHref({ ...query, sort: sortKey })}
+        aria-label={`Sort by ${full.toLowerCase()}`}
+        className={cn(
+          "interactive inline-flex items-center gap-1 rounded-sm no-underline",
+          active ? "text-fg" : "hover:text-fg",
+        )}
+      >
+        {label}
+        {active && <ArrowDown aria-hidden size={11} strokeWidth={2} className="text-accent" />}
+      </NextLink>
+    </TH>
   );
 }
 
