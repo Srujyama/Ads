@@ -323,7 +323,21 @@ if (run("keyboard")) {
         return {
           off: Math.max(Math.round(r.bottom - innerHeight), Math.round(-r.bottom)),
           half: Math.round(innerHeight / 2),
-          covered: covered ? `${real.tagName.toLowerCase()}.${String(real.className || "").slice(0, 20)}` : null,
+          /*
+           * `className` on an SVG element is an SVGAnimatedString, not a string, so the old
+           * `String(real.className)` printed the literal "[object SVGAnimatedString]" — which is
+           * how this check reported an occluder nobody could then identify or find by hand.
+           * `.baseVal` is the string; `id` is the fallback, because most of our chart marks carry
+           * one and no class at all.
+           */
+          covered: covered
+            ? `${real.tagName.toLowerCase()}${(() => {
+                const c = real.className;
+                const name = typeof c === "string" ? c : c && c.baseVal ? c.baseVal : "";
+                if (name) return `.${name.slice(0, 24)}`;
+                return real.id ? `#${real.id.slice(0, 24)}` : "";
+              })()}`
+            : null,
           txt: (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 26),
         };
       });
@@ -653,7 +667,20 @@ if (run("state")) {
   for (const [route, sel] of [["/index", "main a[href^='/brands/']"],
                               ["/decisions", "main a[href^='/decisions/']"]]) {
     await page.goto(BASE + route, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(1100);
+    /*
+     * Wait for the LIST, not for a stopwatch. A fixed 1100ms is enough on an idle dev server and
+     * is not enough while it is compiling — under a parallel audit this check reported "Back
+     * restored scrollY 419, not 2000" on /decisions, and the same traversal driven by hand
+     * restored 1500 of 1500 on three routes in a row. A scroll assertion made before the rows
+     * exist is measuring the compiler, and a check that cries wolf is one nobody reads.
+     */
+    await page
+      .waitForFunction(
+        () => document.querySelectorAll("main table tbody tr").length > 5 &&
+          document.documentElement.scrollHeight > innerHeight + 2000,
+        { timeout: 15000 },
+      )
+      .catch(() => {});
     await page.evaluate(() => scrollTo(0, 2000));
     await page.waitForTimeout(700);
     const before = await scrollY_(page);

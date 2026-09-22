@@ -207,6 +207,17 @@ function SeriesPlot({
         const x = scaleLinear({ domain: [0, last], range: [0, frame.innerWidth] });
         const y = scaleLinear({ domain, range: [frame.innerHeight, 0], nice: true });
         const hit = Math.min(22, Math.max(10, frame.innerWidth / last));
+        /*
+         * The focus ring has to fit BETWEEN two points, not just around one. At a fixed r=7 the
+         * rings are 14px wide, and on a 390px viewport the weekly points sit closer than that —
+         * so the neighbour's ring painted over the focused point's own centre. `tools/ux.mjs
+         * --mobile` caught it as "focus stop is on screen but covered by circle": the occluder is
+         * a sibling <g>'s ring, which is why the hit test called it covered even though the
+         * element is correctly labelled and perfectly visible at 1440.
+         * Half the point spacing, less a pixel so two rings never touch, clamped so the ring stays
+         * a ring at both ends.
+         */
+        const ringR = Math.min(7, Math.max(3.5, frame.innerWidth / last / 2 - 1));
 
         return (
           <>
@@ -302,7 +313,7 @@ function SeriesPlot({
                     className="chart-point__ring"
                     cx={cx}
                     cy={cy}
-                    r={7}
+                    r={ringR}
                     fill="none"
                     stroke="var(--focus)"
                     strokeWidth={1.5}

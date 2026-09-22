@@ -124,6 +124,18 @@ function budgetFor(route) {
   if (route === "/about") return 90;
   if (route === "/brands" || route.startsWith("/brands/")) return 70;   // /brands/[slug]
   if (route === "/platforms" || route.startsWith("/platforms/")) return 70;
+  /*
+   * `/dashboard/lab` is a PREREGISTRATION RECORD, and that is a §14.2 case the table did not name.
+   * docs/02-evaluation-standard.md §7 requires every arm to declare its estimand, treatment and
+   * control before results are read, and `lib/metrics/experiments.test.ts` asserts it — four arms
+   * x three declarations is the page's content, not prose wrapped around it. Cutting to 50 means
+   * deleting a declaration the standard mandates and a test guards, which trades the methodology
+   * for a word count on the one page whose whole subject is the methodology.
+   * 100 is four arms at ~25 words. The generalisation pass already took the fat out: the estimands
+   * restated their own treatments verbatim ("Every shoe is equally easy to buy" / "Every shoe
+   * equally easy to buy") and every category noun was "shoe"; both are fixed, 94 -> 72.
+   */
+  if (route === "/dashboard/lab") return 100;
   if (route === "/dashboard" || route.startsWith("/dashboard/")) return 50;
   return DEFAULT_BUDGET;
 }
