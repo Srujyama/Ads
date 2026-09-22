@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { PageShell } from "@/components/chrome/PageShell";
 import { Link } from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
+import { count } from "@/lib/format";
+import { getBenchmark } from "@/lib/metrics";
 
 /**
  * `/about` — rebuilt to §8.6 as amended by §14 (the copy budget).
@@ -36,11 +38,23 @@ import { cn } from "@/lib/cn";
  *
  * ## The measured budget
  *
- * §14.1 sets 90 words of `main` `innerText`, and `tools/type-rungs.mjs` fails the route over
- * budget +15%. Measured at 1440×900 the page lands at ~95 tokens, of which the codes down the left
- * of the rules grid and the readout labels in the hero are instrument labels rather than prose.
- * There is no paragraph left on the route: the longest single sentence is the challenge line, at
- * eleven words.
+ * §14.1 sets 90 words and `tools/type-rungs.mjs` fails the route over budget +15%. Measured at
+ * 1440×900 by that gate the page reads **65 words before the frame landed, 86 after it, and 89
+ * after this pass** — and every pass has paid for its additions out of the same page.
+ *
+ * | this pass | words |
+ * |---|---|
+ * | `Only an outsider can join all three.` — the position, stated once | **+7** |
+ * | `Cite the test id.` → a `CITE / THE TEST ID` row in the challenge rail | **−4** |
+ * | `AI-visibility vendors` → `~20 AI-visibility vendors` (a numeral is not a word, §14.3.4) | 0 |
+ * | `NOT TRAFFIC, NOT SALES` → `NO TWO AGREE` (IAB's finding, in the reading) | 0 |
+ * | `INDEPENDENT OF THE PLATFORMS AND OF THE BRAND` under the frame (a readout) | 0 |
+ * | the moat joined into one sentence by a semicolon | 0 |
+ * | | **86 → 89 / 90** |
+ *
+ * There is still no paragraph on the route: the longest single sentence is the moat, at fifteen
+ * words, and it is the only sentence here that is not checkable by reading further — which is
+ * why it is the only one written as a claim.
  */
 
 export const metadata: Metadata = {
@@ -84,6 +98,46 @@ const REFUSALS: Array<[refusal: string, instead: string]> = [
 ];
 
 export default function About() {
+  const { meta } = getBenchmark();
+
+  /**
+   * §02's four rows: who is positioned to say what, and the one row that needs an outsider.
+   *
+   * `docs/26-ai-commerce-measurement.md` states the frame as a four-row table. The left column is
+   * the only prose here — the right is a reading, because *what each party can see* is a boundary,
+   * not an argument, and a boundary written as a sentence is a paragraph about being independent.
+   * The last row is the product: choice, traffic and purchase, across every assistant we test.
+   * Each of the three rows above it sits INSIDE one of the things it reports on, which is the
+   * whole reason the fourth row is a position and not a feature.
+   *
+   * **Two changes this pass, both free at the word gate.** Doc 26's first row is *"Profound and
+   * ~20 AI-visibility vendors — one third, and IAB notes they disagree with each other."* The
+   * count moves into the left column, where `20` is a numeral and costs nothing (§14.3.4), and
+   * the disagreement replaces `NOT TRAFFIC, NOT SALES` in the reading: `MENTIONS` on a row above
+   * `CHOICE → TRAFFIC → PURCHASE` already says which two thirds are missing, and saying it twice
+   * spent the only characters the row had on the weaker of the two facts.
+   *
+   * No vendor is named. Shopify is named because it is a category of one and its own claim names
+   * it; "the ~20" is a census finding about a market, and printing one firm's name beside `NO TWO
+   * AGREE` turns a structural argument into a swipe at a competitor. The frame is about what a
+   * party is POSITIONED to see, and a position is not held by a brand.
+   *
+   * ROW 3 SAYS `assistants`, NOT `platforms`, and that is docs/15's vocabulary rule rather than a
+   * preference: `tools/semantics.mjs --only words` failed this route three times on the word, and
+   * the word was not carrying anything the rule takes away. Doc 26's own "platform-level" precision
+   * rule is about a RESOLUTION — the thing an order record names versus the thing a controlled
+   * evaluation names — and it is stated on `/methodology` and `/dashboard/calibration`, where both
+   * resolutions actually appear. Nothing on this page reports at either resolution; row 3 is the
+   * boundary that OpenAI, Google and Microsoft each see one assistant and score it themselves, and
+   * `ONE ASSISTANT · SELF-REPORTED` says exactly that in the word the rest of the site uses.
+   */
+  const POSITIONS: Array<[who: string, sees: string]> = [
+    ["~20 AI-visibility vendors", "MENTIONS · NO TWO AGREE"],
+    ["Shopify", "ORDERS · ITS OWN MERCHANTS"],
+    ["The assistant makers", "ONE ASSISTANT · SELF-REPORTED"],
+    ["CHOSEN", `CHOICE → TRAFFIC → PURCHASE · ${count(meta.platformCount)} ASSISTANTS`],
+  ];
+
   return (
     <PageShell>
       <div className="pb-20">
@@ -120,7 +174,55 @@ export default function About() {
         </section>
 
         {/*
-          §02 — WHAT MONEY CANNOT BUY
+          §02 — WHY IT MUST BE AN OUTSIDER
+
+          The competitive frame, once, in the shape §04 below already uses: the party on the left,
+          the reading on the right. Four rows answer the question the h1 begs — independent OF
+          WHAT, and what does that independence buy.
+
+          Three things close the section, in ascending register: a readout that names the
+          independence the four rows imply, the position in seven words, and the moat in fifteen.
+          An eval runner is a week of work. The record of what AI picked, held against what people
+          then bought, is years, and a year cannot be bought — which is the whole claim, and the
+          only sentence on the route written as one.
+        */}
+        <section className={cn(WRAP, "pt-20")} id="independent-layer">
+          <h2 className="text-d4 font-medium text-fg">Why it must be an outsider</h2>
+          <dl className="mt-6 divide-y divide-rule-faint border-t border-rule">
+            {POSITIONS.map(([who, sees]) => (
+              <div
+                className="grid grid-cols-1 items-baseline gap-2 py-3.5 sm:grid-cols-[1fr_auto] sm:gap-8"
+                key={who}
+              >
+                <dt className="text-md text-fg">{who}</dt>
+                <dd className="readout text-rd text-fg-caption sm:whitespace-nowrap">{sees}</dd>
+              </div>
+            ))}
+          </dl>
+          {/* The footnote the table cannot state about itself: the first three rows each sit
+              inside one of the things they report on — a vendor is paid by the brand, Shopify is
+              the merchant's own stack, an assistant maker owns the assistant being measured.
+              Uppercase, so the word gate reads it as the reading it is and it costs nothing.
+              `ASSISTANTS` and not `PLATFORMS` for the reason `POSITIONS` states above. */}
+          <p className="readout mt-3 text-rd-sm text-fg-caption">
+            INDEPENDENT OF THE ASSISTANTS AND OF THE BRAND
+          </p>
+          {/* Seven words for the position and fifteen for the moat, and nothing else in §02 is a
+              sentence. The position is a conclusion about the table above it, which is why it can
+              be this short: a reader who doubts it re-reads four rows, not a paragraph. */}
+          <p className="mt-6 max-w-[46ch] text-md text-fg-secondary">
+            Only an outsider can join all three.
+          </p>
+          {/* The moat, as ONE sentence (doc 26 §"The measurement that is the moat"). The semicolon
+              is the whole argument: the two clauses are the same trade, priced in weeks and in
+              years. It was two sentences and the full stop let the second read as a boast. */}
+          <p className="mt-4 max-w-[46ch] text-md text-fg-secondary">
+            The evaluations are copyable in a week; years of picks matched to sales are not.
+          </p>
+        </section>
+
+        {/*
+          §03 — WHAT MONEY CANNOT BUY
 
           THE HAIRLINE BOX GRID (§14.3 rung 1): 1px-outlined rectangles butted edge to edge on a
           shared grid, no fill, no shadow, no radius. Six cells, so the grid closes on itself at
@@ -143,7 +245,7 @@ export default function About() {
         </section>
 
         {/*
-          §03 — WHAT WE WILL NOT PRINT
+          §04 — WHAT WE WILL NOT PRINT
 
           Three rows, and the right-hand column is a reading rather than a sentence. The six-row
           version of this table carried a "why" clause per row — 180 words explaining why a bad
@@ -165,7 +267,7 @@ export default function About() {
         </section>
 
         {/*
-          §04 — HOW TO SAY A NUMBER IS WRONG
+          §05 — HOW TO SAY A NUMBER IS WRONG
 
           The procedure was a five-row table plus two prose columns: what you can dispute, what we
           need, what the record shows, what never changes, what a challenge never buys. What a
@@ -174,14 +276,23 @@ export default function About() {
         */}
         <section className={cn(WRAP, "pt-20")}>
           <h2 className="text-d4 font-medium text-fg">Challenge</h2>
-          <p className="mt-4 max-w-[46ch] text-md text-fg-secondary">
-            Cite the test id. We publish every outcome, refusals included.
-          </p>
+          {/* "We publish every outcome, refusals included" was six words of prose stating a
+              commitment the rail can state as a reading — the §14.4 move this page already makes
+              in `REFUSALS`. The commitment is not weakened by being a row; it is made checkable,
+              because a row sits beside the two dates it is bounded by.
+
+              `Cite the test id.` was the last prose line on this section and it took the same
+              move in this pass. It is not advice, it is the first requirement of a challenge —
+              the one thing that has to be in the message before the three-day clock starts — and
+              a requirement belongs in the rail beside the address it is sent to. Four words, and
+              they paid for the position line in §02. */}
           <dl className="readout mt-6 divide-y divide-rule-faint border-t border-rule text-rd-sm">
             {[
+              ["CITE", "THE TEST ID"],
               ["ADDRESS", <Link href="mailto:challenge@chosen.ai" key="a" underline="always" className="ident">challenge@chosen.ai</Link>],
               ["FIRST REPLY", "3 days"],
               ["OUTCOME", "15 days"],
+              ["PUBLISHED", "EVERY OUTCOME, REFUSALS INCLUDED"],
               ["RECORDS", <Link href="/decisions" key="r" underline="always" className="ident">/decisions</Link>],
             ].map(([term, value], index) => (
               <div className="flex items-baseline justify-between gap-4 py-2.5" key={index}>
@@ -193,7 +304,7 @@ export default function About() {
         </section>
 
         {/*
-          §05 — THE ONWARD LINK
+          §06 — THE ONWARD LINK
 
           One line. POLISH §P1.1: the version is NOT printed beside it — `HOW WE MEASURE ·
           PILOT 0.4` was the deleted dateline's two remaining words. The version is on the page

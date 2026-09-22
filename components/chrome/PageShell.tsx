@@ -55,10 +55,22 @@ export function PageShell({
   children,
   current,
   inSection,
+  category,
 }: {
   children: ReactNode;
   current?: string;
   inSection?: string;
+  /**
+   * The category slug the route is showing, for the masthead's category switcher.
+   *
+   * ONE ROUTE PASSES IT: `/index`, which is the only surface whose corpus `?category=` can change.
+   * Everywhere else it is undefined and the switcher names the pilot, which is what those routes
+   * are in fact showing. It is drilled rather than read from the URL in the switcher itself
+   * because `useSearchParams` in a prerendered tree forces the masthead onto the client behind a
+   * `<Suspense>` boundary on all thirty routes (see `CategorySwitch`); a prop keeps the bar
+   * server-rendered and correct in the first byte of HTML.
+   */
+  category?: string;
   /**
    * ACCEPTED AND IGNORED. Twelve route files still name the slice the deleted residue strip drew
    * (`residue={{ kind: "brand", slug }}`), and those files belong to other passes running beside
@@ -91,7 +103,7 @@ export function PageShell({
       >
         Skip to content
       </a>
-      <SiteHeader current={current} inSection={inSection} />
+      <SiteHeader current={current} inSection={inSection} category={category} />
 
       {/*
         `<main>` carries no container of its own, and that is the deliberate half of POLISH P0.

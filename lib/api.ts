@@ -23,6 +23,15 @@
  *      than in a header, so the caveat survives a proxy, a log line and a copy-paste.
  */
 
+import {
+  COMMERCE_BASIS,
+  getCommerce,
+  getCommerceModel,
+  type AttributionGap,
+  type Calibration,
+  type CommerceTotals,
+  type CommerceWeek,
+} from "./commerce";
 import { PRODUCT_NAMING_NOTE } from "./corpus/catalog";
 import type { Brand, BrandId, IntentCluster, Platform, Product } from "./corpus/types";
 import { REASON_LABEL, REASON_OWNER } from "./format";
@@ -751,4 +760,368 @@ export function intentsPayload(): IntentsPayload {
 /** Panel-wide effective n, for collection responses. */
 export function panelEffectiveN(): number {
   return getBenchmark().meta.effectiveN;
+}
+
+/* -------------------------------------------------------------------------------------------- */
+/* /commerce/{slug}                                                                               */
+/* -------------------------------------------------------------------------------------------- */
+
+/**
+ * The TRAFFIC and PURCHASE stages on the wire.
+ *
+ * These figures are MODELLED, not observed, and that changes how this section obeys the file's own
+ * rule 1. Everywhere else, a number leaves through `figure()`, which cannot produce a value without
+ * an effective sample size — because everywhere else the number IS a sample statistic. A modelled
+ * session count has no sample behind it to size, and attaching an `effective_n` to one would be a
+ * worse lie than a bare float: it would dress a simulation up as an estimate.
+ *
+ * So the honesty is carried differently here, and structurally rather than by review:
+ *
+ *   1. `modelled: true` sits on the payload AND on every platform block, so a consumer that walks
+ *      into the middle of this body still lands on the flag.
+ *   2. `model_version` and `basis` say which model produced it and how, in one sentence.
+ *   3. The envelope's `illustrative: true` and `disclaimer` apply as they do to every other
+ *      resource, and `commerce_disclosure` repeats the stamp inside `data` where it cannot be
+ *      stripped by a client that keeps only the payload.
+ *
+ * `interval` is absent rather than null throughout: the benchmark does not bootstrap a modelled
+ * series, because there is nothing to resample.
+ *
+ * Commerce is addressed BY PLATFORM and never by model version (docs/26-ai-commerce-measurement.md,
+ * "A precision rule the site must state, not blur"). `PlatformRefDTO.model_snapshot` is deliberately
+ * NOT carried into these blocks: a merchant's order record says `ChatGPT`, and repeating a snapshot
+ * label beside an order count would invite exactly the conflation the rule forbids.
+ */
+
+export type CommerceWeekDTO = {
+  week: number;
+  week_start: string;
+  label: string;
+  /** Measured. The input to the model, and the series the calibration correlates against. */
+  choice_share: number;
+  sessions: number;
+  /** Orders a merchant can see as AI-originated. A subset of `influenced_orders`. */
+  attributed_orders: number;
+  /** Orders the assistant caused, including those that arrive looking like direct traffic. */
+  influenced_orders: number;
+  conversion: number;
+  aov_usd: number;
+  revenue_usd: number;
+  influenced_revenue_usd: number;
+  attribution_rate: number;
+  /** Within-platform, across brands — the traffic and purchase analogues of `choice_share`. */
+  session_share: number;
+  order_share: number;
+  /** Within-brand, across platforms. Sums to 1 over a week's platforms. */
+  traffic_mix: number;
+  purchase_mix: number;
+};
+
+export type CommerceTotalsDTO = {
+  sessions: number;
+  attributed_orders: number;
+  influenced_orders: number;
+  revenue_usd: number;
+  influenced_revenue_usd: number;
+};
+
+export type CommercePlatformDTO = {
+  platform: PlatformRefDTO;
+  modelled: true;
+  /** This platform's share of the category's AI-referred sessions. */
+  reach_share: number;
+  choice_share: number;
+  session_share: number;
+  order_share: number;
+  traffic_mix: number;
+  purchase_mix: number;
+  conversion: number;
+  attribution_rate: number;
+  aov_usd: number;
+  /** Choice→purchase correlation on this platform, estimated across every brand in the panel. */
+  correlation: number;
+  totals: CommerceTotalsDTO;
+  weeks: CommerceWeekDTO[];
+};
+
+/**
+ * The gap between what an assistant caused and what a merchant's analytics can see.
+ *
+ * Referral data is not complete, and a commerce API that published only `attributed_orders` would
+ * let a consumer read it as if it were. Both quantities ship, with the difference named.
+ */
+export type AttributionGapDTO = {
+  attributed_orders: number;
+  influenced_orders: number;
+  unattributed_orders: number;
+  attributed_revenue_usd: number;
+  influenced_revenue_usd: number;
+  unattributed_revenue_usd: number;
+  /** `attributed_orders / influenced_orders`. */
+  coverage: number;
+  /** `1 − coverage`: the share of caused demand referral analytics cannot see. */
+  gap: number;
+  by_platform: Array<{
+    platform: PlatformRefDTO;
+    coverage: number;
+    gap: number;
+    unattributed_orders: number;
+    unattributed_revenue_usd: number;
+  }>;
+};
+
+export type CalibrationDTO = {
+  /** Pearson's r on week-over-week LOG CHANGES, never on levels. See `lib/commerce/types.ts`. */
+  method: "pearson-on-log-change";
+  /** Weeks between a choice move and the purchase move it is correlated with. */
+  lag_weeks: number;
+  r: number;
+  r_squared: number;
+  /** Paired (platform, week) observations behind `r`. */
+  n: number;
+  /** r at each lag tested. The peak is the evidence that the relationship has a direction. */
+  by_lag: Array<{ lag_weeks: number; r: number; n: number }>;
+  /** Per platform, estimated across every brand in the panel — hence the larger `n`. */
+  by_platform: Array<{ platform: PlatformRefDTO; r: number; n: number }>;
+};
+
+export type CommerceSeriesPointDTO = {
+  week: number;
+  week_start: string;
+  label: string;
+  choice_share: number;
+  sessions: number;
+  attributed_orders: number;
+  influenced_orders: number;
+  revenue_usd: number;
+  influenced_revenue_usd: number;
+  conversion: number;
+};
+
+export type CommercePayload = {
+  brand: BrandRefDTO;
+  /** Always true. No commerce source is connected; nothing here was observed. */
+  modelled: true;
+  model_version: string;
+  /** How the model works, in one sentence. */
+  basis: string;
+  /** The stamp, inside `data` as well as in the envelope. */
+  commerce_disclosure: string;
+  window: { start: string; end: string; weeks: number; run_date: string };
+  totals: CommerceTotalsDTO;
+  conversion: number;
+  aov_usd: number;
+  /** Trailing four-week change. `choice` is in share points; the rest are fractions. */
+  change: { window_days: number; sessions: number; orders: number; revenue: number; choice: number };
+  platforms: CommercePlatformDTO[];
+  /** Summed across platforms, paired week for week with the published choice series. */
+  series: CommerceSeriesPointDTO[];
+  attribution_gap: AttributionGapDTO;
+  calibration: CalibrationDTO;
+  links: { record: string; brand: string; calibration: string };
+};
+
+function commerceTotalsDTO(totals: CommerceTotals): CommerceTotalsDTO {
+  return {
+    sessions: totals.sessions,
+    attributed_orders: totals.attributedOrders,
+    influenced_orders: totals.influencedOrders,
+    revenue_usd: totals.revenue,
+    influenced_revenue_usd: totals.influencedRevenue,
+  };
+}
+
+function commerceWeekDTO(week: CommerceWeek): CommerceWeekDTO {
+  return {
+    week: week.week,
+    week_start: week.weekStart,
+    label: week.label,
+    choice_share: fixed(week.choiceShare),
+    sessions: week.sessions,
+    attributed_orders: week.attributedOrders,
+    influenced_orders: week.influencedOrders,
+    conversion: fixed(week.conversion),
+    aov_usd: week.aov,
+    revenue_usd: week.revenue,
+    influenced_revenue_usd: week.influencedRevenue,
+    attribution_rate: fixed(week.attributionRate),
+    session_share: fixed(week.sessionShare),
+    order_share: fixed(week.orderShare),
+    traffic_mix: fixed(week.trafficMix),
+    purchase_mix: fixed(week.purchaseMix),
+  };
+}
+
+function calibrationDTO(calibration: Calibration): CalibrationDTO {
+  return {
+    method: calibration.method,
+    lag_weeks: calibration.lagWeeks,
+    r: fixed(calibration.r),
+    r_squared: fixed(calibration.rSquared),
+    n: calibration.n,
+    by_lag: calibration.byLag.map((entry) => ({
+      lag_weeks: entry.lagWeeks,
+      r: fixed(entry.r),
+      n: entry.n,
+    })),
+    by_platform: calibration.byPlatform.map((entry) => ({
+      platform: platformRefDTO(entry.platform),
+      r: fixed(entry.r),
+      n: entry.n,
+    })),
+  };
+}
+
+function attributionGapDTO(gap: AttributionGap): AttributionGapDTO {
+  return {
+    attributed_orders: gap.attributedOrders,
+    influenced_orders: gap.influencedOrders,
+    unattributed_orders: gap.unattributedOrders,
+    attributed_revenue_usd: gap.attributedRevenue,
+    influenced_revenue_usd: gap.influencedRevenue,
+    unattributed_revenue_usd: gap.unattributedRevenue,
+    coverage: fixed(gap.coverage),
+    gap: fixed(gap.gap),
+    by_platform: gap.byPlatform.map((entry) => ({
+      platform: platformRefDTO(entry.platform),
+      coverage: fixed(entry.coverage),
+      gap: fixed(entry.gap),
+      unattributed_orders: entry.unattributedOrders,
+      unattributed_revenue_usd: entry.unattributedRevenue,
+    })),
+  };
+}
+
+export function commercePayload(slug: string): CommercePayload | null {
+  const record = getCommerce(slug);
+  if (!record) return null;
+  const brand = getBenchmark().brands.find((entry) => entry.brand.slug === slug);
+  if (!brand) return null;
+
+  return {
+    brand: brandRefDTO(brand.brand),
+    modelled: true,
+    model_version: record.modelVersion,
+    basis: record.basis,
+    commerce_disclosure: record.disclosure,
+    window: {
+      start: record.window.start,
+      end: record.window.end,
+      weeks: record.window.weeks,
+      run_date: record.window.runDate,
+    },
+    totals: commerceTotalsDTO(record.totals),
+    conversion: fixed(record.conversion),
+    aov_usd: fixed(record.aov),
+    change: {
+      window_days: 30,
+      sessions: fixed(record.deltas.sessions),
+      orders: fixed(record.deltas.orders),
+      revenue: fixed(record.deltas.revenue),
+      choice: fixed(record.deltas.choice),
+    },
+    platforms: record.platforms.map((entry) => ({
+      platform: platformRefDTO(entry.platform),
+      modelled: true as const,
+      reach_share: fixed(entry.reachShare),
+      choice_share: fixed(entry.choiceShare),
+      session_share: fixed(entry.sessionShare),
+      order_share: fixed(entry.orderShare),
+      traffic_mix: fixed(entry.trafficMix),
+      purchase_mix: fixed(entry.purchaseMix),
+      conversion: fixed(entry.conversion),
+      attribution_rate: fixed(entry.attributionRate),
+      aov_usd: fixed(entry.aov),
+      correlation: fixed(entry.correlation),
+      totals: commerceTotalsDTO(entry.totals),
+      weeks: entry.weeks.map(commerceWeekDTO),
+    })),
+    series: record.series.map((point) => ({
+      week: point.week,
+      week_start: point.weekStart,
+      label: point.label,
+      choice_share: fixed(point.choiceShare),
+      sessions: point.sessions,
+      attributed_orders: point.attributedOrders,
+      influenced_orders: point.influencedOrders,
+      revenue_usd: point.revenue,
+      influenced_revenue_usd: point.influencedRevenue,
+      conversion: fixed(point.conversion),
+    })),
+    attribution_gap: attributionGapDTO(record.attribution),
+    calibration: calibrationDTO(record.calibration),
+    links: {
+      record: `${SITE_BASE}/brands/${slug}`,
+      brand: `${API_BASE}/brands/${slug}`,
+      calibration: `${SITE_BASE}/dashboard/calibration`,
+    },
+  };
+}
+
+/**
+ * The panel-wide calibration and the category rollup — the figure with enough `n` behind it to be
+ * read as a claim about the instrument rather than about one brand.
+ */
+export type CommerceIndexPayload = {
+  modelled: true;
+  model_version: string;
+  basis: string;
+  commerce_disclosure: string;
+  window: { start: string; end: string; weeks: number; run_date: string };
+  totals: CommerceTotalsDTO;
+  platforms: Array<{
+    platform: PlatformRefDTO;
+    modelled: true;
+    reach_share: number;
+    conversion: number;
+    attribution_rate: number;
+    aov_usd: number;
+    totals: CommerceTotalsDTO;
+  }>;
+  brands: Array<{
+    brand: BrandRefDTO;
+    totals: CommerceTotalsDTO;
+    conversion: number;
+    correlation: number;
+    links: { commerce: string };
+  }>;
+  attribution_gap: AttributionGapDTO;
+  calibration: CalibrationDTO;
+};
+
+export function commerceIndexPayload(): CommerceIndexPayload {
+  const model = getCommerceModel();
+  const brandOf = new Map(getBenchmark().brands.map((entry) => [entry.brand.slug, entry.brand]));
+
+  return {
+    modelled: true,
+    model_version: model.modelVersion,
+    basis: COMMERCE_BASIS,
+    commerce_disclosure: model.disclosure,
+    window: {
+      start: model.window.start,
+      end: model.window.end,
+      weeks: model.window.weeks,
+      run_date: model.window.runDate,
+    },
+    totals: commerceTotalsDTO(model.totals),
+    platforms: model.byPlatform.map((entry) => ({
+      platform: platformRefDTO(entry.platform),
+      modelled: true as const,
+      reach_share: fixed(entry.reachShare),
+      conversion: fixed(entry.conversion),
+      attribution_rate: fixed(entry.attributionRate),
+      aov_usd: fixed(entry.aov),
+      totals: commerceTotalsDTO(entry.totals),
+    })),
+    brands: model.brands.map((record) => ({
+      brand: brandRefDTO(brandOf.get(record.brandSlug)!),
+      totals: commerceTotalsDTO(record.totals),
+      conversion: fixed(record.conversion),
+      correlation: fixed(record.calibration.r),
+      links: { commerce: `${API_BASE}/commerce/${record.brandSlug}` },
+    })),
+    attribution_gap: attributionGapDTO(model.attribution),
+    calibration: calibrationDTO(model.calibration),
+  };
 }

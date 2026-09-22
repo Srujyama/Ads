@@ -96,14 +96,26 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         className={cn(
-          "interactive group inline-flex h-8 items-center gap-2 rounded-md border border-rule",
-          "bg-card/60 px-2.5 text-sm text-fg-faint",
+          /* `shrink-0` and `whitespace-nowrap` are a fix, not a preference. This is the one
+             flexible item in the masthead's right-hand group, so when the bar gained the category
+             switcher it was the control that gave way: measured at 1440 with `Wireless
+             headphones` selected, the bar ran 7px over and this button shrank from 210px to 203,
+             wrapping "Search the index" onto three lines inside a 32px box. A control whose label
+             wraps is a control that was allowed to be the wrong size. The bar's give now lives in
+             the switcher, which truncates a category name — recoverable, and one click from the
+             full name. */
+          "interactive group inline-flex h-8 shrink-0 items-center gap-2 rounded-md border border-rule",
+          "bg-card/60 px-2.5 text-sm whitespace-nowrap text-fg-faint",
           "hover:border-rule-strong hover:text-fg-secondary",
           "sm:pr-1.5",
         )}
       >
         <Search size={13} strokeWidth={1.5} aria-hidden />
-        <span className="hidden pr-8 sm:inline">Search the index</span>
+        {/* "Search", not "Search the index". §14: the word beside a magnifier and a ⌘K in this
+            site's own masthead cannot be searching anything else, and the two words it drops are
+            74px the bar needed for the control that says which category is being measured. The
+            screen-reader label below keeps the longer form for the icon-only phone case. */}
+        <span className="hidden pr-8 sm:inline">Search</span>
         <span className="sr-only sm:hidden">Search the index</span>
         <Kbd aria-hidden className="hidden sm:inline-flex">
           ⌘K

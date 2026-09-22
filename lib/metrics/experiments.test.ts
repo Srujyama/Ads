@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { products } from "../corpus/catalog";
 import { buildCorpus, getCorpus } from "../corpus/generate";
 import { platforms } from "../corpus/platforms";
-import type { BrandId, Evaluation, Platform, Product } from "../corpus/types";
+import type { BrandId, Evaluation, Platform, Product, RunningShoeBrandId } from "../corpus/types";
 import { getExperiment, getExperiments, type Effect } from "./experiments";
 import { choiceShares } from "./shares";
 
-const ALL_BRANDS: BrandId[] = ["hoka", "nike", "brooks", "on", "asics", "adidas"];
+const ALL_BRANDS: RunningShoeBrandId[] = ["hoka", "nike", "brooks", "on", "asics", "adidas"];
 
 /** Same fingerprint idea as the corpus suite: one string per arm, so two arms diff in one line. */
 function digest(evaluations: Evaluation[]): string {
@@ -204,7 +204,7 @@ describe("getExperiments", () => {
 
 describe("experiment direction", () => {
   it("brand-blind takes share from the strongest prior and gives it to the weakest", () => {
-    const priorOf = (brandId: BrandId) =>
+    const priorOf = (brandId: RunningShoeBrandId) =>
       platforms.reduce((sum, platform) => sum + platform.brandPrior[brandId], 0) / platforms.length;
     const ranked = [...ALL_BRANDS].sort((a, b) => priorOf(b) - priorOf(a));
     const strongest = ranked[0]!;

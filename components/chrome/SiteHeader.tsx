@@ -1,10 +1,13 @@
 import NextLink from "next/link";
-import { pct } from "@/lib/format";
-import { getBenchmark, pairSlug } from "@/lib/metrics";
+import { count, pct } from "@/lib/format";
+import { getBenchmark, isPilotCategory, liveCategories, pairSlug } from "@/lib/metrics";
+import { indexHref } from "@/components/index-view/IndexFilters";
+import { PLANNED_CATEGORIES } from "@/components/index-view/categories";
 import { getReports } from "@/lib/reports";
 import { articles } from "@/lib/research";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
+import { CategorySwitch, type CategoryOption } from "./CategorySwitch";
 import { CommandPalette, type PaletteItem } from "./CommandPalette";
 import { MobileNav, type NavGroup } from "./MobileNav";
 import { NAV, navState } from "./NavLinks";
@@ -39,8 +42,16 @@ export function Wordmark({ href = "/", className }: { href?: string; className?:
 /**
  * The 52px masthead. DESIGN-SYSTEM.md §8.1.
  *
- * Left to right: the wordmark, a 1px divider, five one-word sections (§14), and then the actions —
- * the ⌘K trigger, the edition switch, the dashboard and the one filled control on the page.
+ * Left to right: the wordmark, the category switcher, five one-word sections (§14), and then the
+ * actions — the ⌘K trigger, the edition switch, the dashboard and the one filled control.
+ *
+ * THE CATEGORY SWITCHER REPLACED THE 1px DIVIDER, and that is the whole of its node budget. The
+ * bar's budget is counted in destinations and it gains none: `NAV` is still five, both panels keep
+ * their rows, and what arrives is a control — a bordered 28px button whose own left edge separates
+ * the wordmark from the nav better than a hairline did. Its menu is a Radix portal and exists only
+ * while open. `components/chrome/CategorySwitch.tsx` has the argument for why it is in the chrome
+ * at all rather than on `/index`: it is the only claim on this site that the instrument is
+ * category-agnostic which a stranger can falsify in one click.
  *
  * It is 52px because ⌘K is the navigation: the palette below indexes every brand, assistant,
  * cluster, pair, edition and article, so the bar does not have to carry them. Two of the five
@@ -49,9 +60,27 @@ export function Wordmark({ href = "/", className }: { href?: string; className?:
  * The bottom rule is `border-transparent` until `<html data-scrolled>` is set at 40px by
  * `SmoothScrollAfterLoad` — a masthead welded to the page until the page has moved under it.
  */
-export function SiteHeader({ current, inSection }: { current?: string; inSection?: string }) {
+export function SiteHeader({
+  current,
+  inSection,
+  category,
+}: {
+  current?: string;
+  inSection?: string;
+  /** The category slug the route is showing. Undefined means the pilot — see `PageShell`. */
+  category?: string;
+}) {
+  /*
+   * The panels, the palette and the drawer stay on the PILOT's benchmark deliberately. They index
+   * brand pages, pair pages and platform pages, and those are built from the pilot's corpus; a
+   * masthead that re-pointed its whole contents at whatever the current route shows would offer
+   * six destinations that answer 404. The one thing in the bar that follows the route is the
+   * switcher, which is a control rather than an index.
+   */
   const { brands, platforms, clusters, meta } = getBenchmark();
   const state = (id: string) => navState(id, current, inSection);
+  const categories = categoryOptions();
+  const activeCategory = findCategorySlug(categories, category);
 
   return (
     <header
@@ -75,7 +104,23 @@ export function SiteHeader({ current, inSection }: { current?: string; inSection
     >
       <div className="mx-auto flex h-full max-w-(--container-wide) items-center gap-3 px-5">
         <Wordmark />
-        <span aria-hidden className="hidden h-4 w-px shrink-0 bg-rule lg:block" />
+        {/*
+          `min-[1180px]`, and the number is measured rather than chosen. The bar's fixed contents —
+          wordmark 74, nav 317, the four actions 432, four 12px gaps — come to 859px, and the
+          container's content box is `min(viewport − 88, 1128) − 40`. So the switcher has
+          `content − 859` to live in: 229px at 1280 and above, 193 at 1180, 113 at 1100 and 37 at
+          1024, against the 175 that `Wireless headphones` needs. Below 1180 this control could
+          only be drawn as `Running ...`, which is a control that has been allowed to be the wrong
+          size — the thing `CommandPalette` was just fixed for. It is hidden instead, and the two
+          live names stay switchable at every width in `/index`'s own `What we measure` row, which
+          is inside the page container and has the room.
+        */}
+        <CategorySwitch
+          categories={categories}
+          active={activeCategory}
+          planned={PLANNED_CATEGORIES}
+          className="hidden min-[1180px]:inline-flex"
+        />
 
         <NavMenu className="hidden lg:block">
           <NavMenuPanel label="Index" state={state("index")}>
@@ -94,6 +139,16 @@ export function SiteHeader({ current, inSection }: { current?: string; inSection
                 `tools/semantics.mjs --only counts` exists for exactly this drift.
             */}
             <NavMenuRow href="/intents" label="Scenarios" figure={String(clusters.length)} />
+            {/* Moved off the top level to pay for the category switcher, and moved HERE rather
+                than deleted: the ledger is the evidence behind this ranking. `NavLinks` has the
+                measurement that forced the trade and the section alias that keeps `/decisions`
+                underlining Index. The figure is the count of decisions the panel actually holds —
+                valid picks, the number `/decisions` itself is about. */}
+            <NavMenuRow
+              href="/decisions"
+              label="Decisions"
+              figure={count(meta.validDecisionCount)}
+            />
             <NavMenuRow href="/reports" label="Reports" />
             <NavMenuSeparator />
             {brands.map((record) => (
@@ -177,6 +232,31 @@ export function SiteHeader({ current, inSection }: { current?: string; inSection
 
 /** The two sections deep enough to be worth a panel. Everything else is one link. */
 const PANELLED = ["index", "platforms"];
+
+/**
+ * Every category with a run, with the URL that points the instrument at it.
+ *
+ * `indexHref` is imported rather than re-spelled: `/index?category=…` is public URL grammar, and
+ * the switcher agreeing with the filter chips about how to write it is what keeps a category
+ * selection alive when a reader then picks an assistant. The pilot's entry comes out as a bare
+ * `/index`, because `indexHref` omits a default and the pilot is the default.
+ */
+function categoryOptions(): CategoryOption[] {
+  return liveCategories().map((category) => ({
+    slug: category.slug,
+    name: category.name,
+    effectiveN: category.effectiveN,
+    href: indexHref({
+      category: isPilotCategory(category.id) ? undefined : category.slug,
+      sort: "rank",
+    }),
+  }));
+}
+
+/** The slug the switcher should show: what the route passed, or the pilot. */
+function findCategorySlug(options: CategoryOption[], slug: string | undefined): string {
+  return options.some((option) => option.slug === slug) ? slug! : (options[0]?.slug ?? "");
+}
 
 /**
  * Everything the palette can address, resolved on the server so the corpus never reaches the

@@ -3,6 +3,11 @@ import type { Brand, IntentCluster, Product } from "./types";
 /**
  * The pilot category: running shoes, United States.
  *
+ * This file, `scenarios.ts` and the facet unions in `types.ts` are the category's whole substrate;
+ * a second category supplies its own rather than inheriting these. It does not open until the
+ * first one passes the gates (docs/01-strategy.md:47, docs/05-failure-gates.md), and a category
+ * that has not run carries a name and that rule, never a number.
+ *
  * Brand names are real because the benchmark's job is to measure real brands. Product designations
  * are SYNTHETIC SPECIMENS — they deliberately do not correspond to any commercial product, so no
  * real product is ever attributed a fabricated specification. Every surface that renders a product

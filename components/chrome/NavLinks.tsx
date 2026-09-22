@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 
 /**
- * The five destinations in the masthead, and the one class string they all wear.
+ * The destinations in the masthead, and the one class string they all wear.
  *
  * §14 cut the labels to one word each. "AI assistants" was the last two-word entry and the only
  * one that needed a line break at 1024px; "Assistants" says the same thing, and on an instrument
@@ -11,16 +11,46 @@ import { cn } from "@/lib/cn";
  * `NAV` is exported rather than inlined because three components render it — the desktop menu, the
  * phone drawer and the command palette — and a header that disagrees with its own drawer about
  * what the site contains is two claims about the site.
+ *
+ * ## IT IS FOUR NOW, AND DECISIONS IS THE ONE THAT MOVED
+ *
+ * The bar gained a category switcher (`CategorySwitch`), which is the control that makes the
+ * instrument's one real claim — that it is not a footwear site — checkable rather than asserted.
+ * The masthead's budget is paid in destinations, so one came out, and the measurement decided
+ * which: at 1440 the bar's inner box is 1128px and its contents were already 1115 of it, so
+ * `Wireless headphones` in the switcher (175px against `Running shoes`' 133) pushed the ⌘K
+ * trigger below its own content width and wrapped "Search the index" onto three lines. That is
+ * not a thing to tune; it is a bar carrying one item too many.
+ *
+ * `Decisions` is the one that moves, and it moves INTO the Index panel rather than off the
+ * masthead: `/decisions` is the ledger of individual evaluations behind the ranking — the index's
+ * evidence, not a sibling of it — so a row under Index is where it belonged before it was a
+ * top-level word. It stays one hop away on the desktop, and it is unchanged in ⌘K, in the phone
+ * drawer's "Evidence" group and in the `<noscript>` list, all three of which read `NAV` or name it
+ * directly.
  */
 export type NavEntry = { id: string; label: string; href: string };
 
 export const NAV: NavEntry[] = [
   { id: "index", label: "Index", href: "/index" },
   { id: "platforms", label: "Assistants", href: "/platforms" },
-  { id: "decisions", label: "Decisions", href: "/decisions" },
   { id: "methodology", label: "Method", href: "/methodology" },
   { id: "research", label: "Research", href: "/research" },
 ];
+
+/**
+ * Sections that are not their own top-level word.
+ *
+ * `/decisions` and `/decisions/[id]` pass `current="decisions"` / `inSection="decisions"`, and
+ * there is no longer a `decisions` entry for that to light up. Rather than edit three route files
+ * to say `index` — which would also make them lie about `aria-current` — the alias lives here,
+ * where the bar's contents are defined. The underline is a SECTION cue and may be approximate;
+ * `aria-current` is a claim about identity and stays exact, which is the distinction `NavState`
+ * below exists to keep.
+ */
+const SECTION_ALIAS: Record<string, string> = { decisions: "index" };
+
+const sectionOf = (id: string | undefined) => (id ? (SECTION_ALIAS[id] ?? id) : undefined);
 
 /**
  * `current` names the route the reader is actually on; `inSection` names a section a route belongs
@@ -37,9 +67,10 @@ export type NavState = {
 };
 
 export function navState(id: string, current?: string, inSection?: string): NavState {
+  const section = sectionOf(inSection) ?? sectionOf(current);
   return {
     "aria-current": current === id ? "page" : undefined,
-    "data-section": inSection === id || current === id ? "true" : undefined,
+    "data-section": section === id ? "true" : undefined,
   };
 }
 

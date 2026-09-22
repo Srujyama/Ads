@@ -15,9 +15,16 @@ import {
   type IndexRow,
   type Stratum,
 } from "@/components/index-view/IndexTable";
-import type { BrandId } from "@/lib/corpus/types";
+import { WhatWeMeasure } from "@/components/index-view/categories";
+import type { BrandId, CategoryId } from "@/lib/corpus/types";
 import { count, indexAgainst, pct } from "@/lib/format";
-import { getBenchmark, type Benchmark } from "@/lib/metrics";
+import {
+  getBenchmark,
+  isPilotCategory,
+  liveCategories,
+  resolveCategoryId,
+  type Benchmark,
+} from "@/lib/metrics";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -33,8 +40,19 @@ function first(value: string | string[] | undefined): string | undefined {
  * situation are mutually exclusive because the platform × situation cell holds too few
  * independent scenarios to carry a 95% interval, and an interval we cannot compute is a figure we
  * do not publish.
+ *
+ * THE CATEGORY IS RESOLVED BEFORE THIS RUNS, and it has to be: `benchmark` is the corpus this
+ * validates against, and which corpus that is is the thing `?category=` decides. So the caller
+ * reads the category, builds the benchmark, and hands both in — at which point a scenario slug
+ * carried over from another shelf (`daily-trainer` on a headphone index) fails the same
+ * membership test a typo does, and falls back to the unfiltered ranking. A platform slug usually
+ * survives, because the five assistants are the same five whatever is being chosen.
  */
-function readQuery(raw: Record<string, string | string[] | undefined>, benchmark: Benchmark): IndexQuery {
+function readQuery(
+  raw: Record<string, string | string[] | undefined>,
+  benchmark: Benchmark,
+  categoryId: CategoryId,
+): IndexQuery {
   const platformSlug = first(raw.platform);
   const clusterSlug = first(raw.cluster);
   const sortKey = first(raw.sort);
@@ -47,6 +65,8 @@ function readQuery(raw: Record<string, string | string[] | undefined>, benchmark
     : undefined;
 
   return {
+    // Omitted for the pilot so `/index?sort=movement` stays the one address for that table.
+    category: isPilotCategory(categoryId) ? undefined : benchmark.meta.categorySlug,
     platform,
     cluster: platform ? undefined : cluster,
     sort: isSortKey(sortKey) ? sortKey : "rank",
@@ -91,6 +111,16 @@ function buildView(benchmark: Benchmark, query: IndexQuery): View {
       stability: record.stability,
       constraintAccuracy: record.constraintAccuracy,
       history: record.history.map((point) => point.value),
+      /*
+       * `/brands/[slug]` is built from the pilot's corpus and renders a footwear spec table, so
+       * only the pilot's brands have a page to point at. `null` renders the name as text rather
+       * than as a link that answers 404 — the one thing a demo must never do in front of someone.
+       *
+       * `query.category` is the test because it is set only when the view is NOT the pilot's
+       * (`readQuery` omits it there, to keep one URL per table), so it is already the answer to
+       * "is this a category whose brand pages exist".
+       */
+      profileHref: query.category ? null : undefined,
     };
   };
 
@@ -179,8 +209,10 @@ export async function generateMetadata({
 }: {
   searchParams: SearchParams;
 }): Promise<Metadata> {
-  const benchmark = getBenchmark();
-  const query = readQuery(await searchParams, benchmark);
+  const raw = await searchParams;
+  const categoryId = resolveCategoryId(first(raw.category));
+  const benchmark = getBenchmark(categoryId);
+  const query = readQuery(raw, benchmark, categoryId);
   const view = buildView(benchmark, query);
   const leader = view.rows[0]!;
   const ties = separability(view.rows).filter((value) => value === false).length;
@@ -198,7 +230,12 @@ export async function generateMetadata({
     // Sort order changes presentation, not the estimate, so every ordering of one view
     // canonicalises to that view's ranked URL rather than competing with it.
     alternates: {
-      canonical: indexHref({ platform: query.platform, cluster: query.cluster, sort: "rank" }),
+      canonical: indexHref({
+        category: query.category,
+        platform: query.platform,
+        cluster: query.cluster,
+        sort: "rank",
+      }),
     },
   };
 }
@@ -230,6 +267,43 @@ export async function generateMetadata({
  * count of unseparable pairs, the no-answer rate and the bad-pick rate are all still on the page —
  * as numbers, in the figure's caption, which is where a screenshot keeps them.
  *
+ * ## The one row that came back, and why it is not a reversal
+ *
+ * The category roster is above, in the deleted column. It is now at the BOTTOM of this route, and
+ * the difference is the whole argument. What §14 cut was a five-badge row at the TOP, captioning a
+ * filter — the roster standing between a reader and the answer, explaining a control that explains
+ * itself. What this route was left with is worse than verbose: it ranks six shoe brands and
+ * **never names the category on screen at all**. `meta.category` reaches the `<title>`, the
+ * description and the OG card; the reader is told nothing, and concludes the obvious wrong thing.
+ * `docs/26-ai-commerce-measurement.md` is about that conclusion, and `docs/23` §3 asks for exactly
+ * this repair: *"where a page says 'the index', it means the running-shoes index. Say so, so that
+ * a second index is obviously possible."*
+ *
+ * So `<WhatWeMeasure>` sits after the figure, as its scope rather than its preamble, and it costs
+ * the budget one heading and one sentence: every badge is `readout` (mono, uppercased), so the
+ * gate counts none of them, and the two row labels are `readout` as well. Measured at 1440: the
+ * section is 58 tokens of which 34 are prose — `What we measure` and the gate — against a route
+ * budget of 70.
+ *
+ * ## THE CATEGORY IS NOW A DIMENSION OF THIS ROUTE, NOT A FACT ABOUT IT
+ *
+ * `?category=<slug>` selects the corpus the whole page is computed from: the standings, every
+ * interval, the scenario list in the filter, the `n`, the no-answer rate and the bad-pick rate all
+ * come from `getBenchmark(categoryId)`. `docs/26`'s amendment asked for a second category with a
+ * full run and a switcher that moves between them live, and this is the route that switcher moves.
+ * Three consequences worth stating, because each is a decision:
+ *
+ *  - **The pilot's URLs do not change.** `readQuery` omits `category` when the resolved category is
+ *    the pilot, so `/index`, `/index?sort=movement` and every crawled ordering still address the
+ *    running-shoes table at exactly the address they always did. Only a second category's views
+ *    carry the parameter, and `indexHref` writes it first so the filters keep it.
+ *  - **An unknown slug falls back to the pilot** rather than 404ing, the same tolerance a stale
+ *    `?platform=` already gets. A scenario slug from the other shelf fails `readQuery`'s membership
+ *    test and clears itself; a platform slug usually survives, because the assistants are the same.
+ *  - **A non-pilot brand is not a link.** `/brands/[slug]` is built from the pilot's corpus and
+ *    renders a footwear spec table, so `profileHref: null` renders those names as text. A demo that
+ *    offers a link and answers 404 is worse than one that does not offer it.
+ *
  * ## What the remaining words are
  *
  * Measured as `innerText` of `<main>`, whitespace-split, at 1440×900 — the §14.1 method. There is
@@ -239,9 +313,11 @@ export async function generateMetadata({
  * 80 while it is still a ranking. The prose is at zero, which is the part §14 asked for.
  */
 export default async function IndexPage({ searchParams }: { searchParams: SearchParams }) {
-  const benchmark = getBenchmark();
+  const raw = await searchParams;
+  const categoryId = resolveCategoryId(first(raw.category));
+  const benchmark = getBenchmark(categoryId);
 
-  const query = readQuery(await searchParams, benchmark);
+  const query = readQuery(raw, benchmark, categoryId);
   const view = buildView(benchmark, query);
 
   const rows = sortRows(view.rows, query.sort);
@@ -249,7 +325,7 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
   const pairs = view.rows.length - 1;
 
   return (
-    <PageShell current="index">
+    <PageShell current="index" category={benchmark.meta.categorySlug}>
       {/* Density is one attribute and the whole surface reads off it: `--row-h` sizes the row, the
           gutter tick and the tie bracket, so nothing here hand-specifies a height. */}
       <div
@@ -338,6 +414,32 @@ export default async function IndexPage({ searchParams }: { searchParams: Search
             }
           />
         </div>
+
+        {/*
+          THE SCOPE OF EVERYTHING ABOVE IT.
+
+          160px of air (POLISH §P5's major-section step) because this is not the figure's caption —
+          the caption is the readout rail inside the table, and a roster set 48px under it would be
+          read as another parameter of the run. It is the answer to the question the table cannot
+          answer about itself: an index of WHAT, and what decides when there is a second one.
+
+          `live` is read from the corpus, never typed here. When the instrument is pointed at the
+          next category this line is already correct, which is the whole claim the section makes.
+        */}
+        <WhatWeMeasure
+          /* Each live name carries the URL that points the instrument at it, built by the same
+             `indexHref` the masthead switcher and the filter chips use — so this row is a real
+             second switcher at the widths where the masthead's is truncated or hidden. */
+          live={liveCategories().map((category) => ({
+            ...category,
+            href: indexHref({
+              category: isPilotCategory(category.id) ? undefined : category.slug,
+              sort: "rank",
+            }),
+          }))}
+          active={benchmark.meta.categorySlug}
+          className="mt-40"
+        />
       </div>
     </PageShell>
   );

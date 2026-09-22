@@ -3,8 +3,8 @@ import type {
   Budget,
   Constraint,
   Experience,
-  IntentClusterId,
   Priority,
+  RunningShoeClusterId,
   Scenario,
   Surface,
   UseCase,
@@ -28,7 +28,7 @@ export const BUDGET_LABEL: Record<Budget, string> = {
 };
 
 type ClusterProfile = {
-  id: IntentClusterId;
+  id: RunningShoeClusterId;
   useCases: UseCase[];
   priorities: Priority[];
   budgets: Budget[];

@@ -24,10 +24,53 @@ import { getBenchmark, getExperiments } from "@/lib/metrics";
  * **Two statements survive as limits** (§14.2): the detection floor — the smallest change this
  * panel could call, which is the honest answer to "what will eight weeks tell me" — and the line
  * saying no partner has shared sales data, which is what keeps the calibration page's emptiness
- * honest. Neither is cuttable; both are uncertainty statements.
+ * honest. Neither is cuttable; both are uncertainty statements. The second now carries
+ * `data-uncertainty`, the marker `tools/type-rungs.mjs` reads to keep the budget's own promise
+ * that it never cuts one — the page had asserted the exemption in this comment for two passes
+ * without ever declaring it in the markup, which is why the gate was still counting it.
  *
  * Zero bezels: the deliverables, the ladder, the schedule and the never-list are hairline rules and
  * one box grid. No card, no callout, no filled band.
+ *
+ * ## This pass: the ladder is the page, and the page was 58 words over
+ *
+ * `docs/26-ai-commerce-measurement.md`: the ladder *"is the answer to the hardest objection in the
+ * business — 'we're not sending a startup our sales data' — and it should be legible from the
+ * homepage, not buried."* Measured by `node tools/type-rungs.mjs --route /partners`, the route was
+ * **128 prose words against a budget of 70** (+15% = 81): a FAIL before this pass touched it. So
+ * every word the ladder needed had to be paid for, and the payment came from four places:
+ *
+ * | change | words |
+ * |---|---|
+ * | the lede stopped restating `STUDY · 8 WEEKS` and spent its length on what L1 actually is | −4 |
+ * | the deliverables' left column dropped the articles the right column already implies | −6 |
+ * | the schedule's asks became readings, which is what the ladder's own comment calls a review path | −14 |
+ * | the never-list kept all eight commitments and lost eight words of grammar around them | −11 |
+ * | `data-uncertainty` declared on the pilot-arithmetic line (reclassified, NOT deleted) | −14 |
+ *
+ * The additions the ladder needed cost **zero prose words**, because `th`/`td` and readouts are
+ * both outside the gate: L2's shape went into the cell that already said "six columns" and now
+ * names the four it sends, L1's approver became `Nobody`, and the reason — no vendor review,
+ * because nothing of yours moves — is one readout line under the table.
+ *
+ * ## This pass: the objection is answered in the lede, not under the table
+ *
+ * The route measured **76 words against the 70-word default** (§14.2: "every other route is a
+ * readout") — passing on the +15% tolerance and over the budget itself. Doc 26 asks for the
+ * reason L1 is the default to LEAD, and the reason was a readout forty lines down. Moving it up
+ * cost two words, and the route had none, so eight came back out:
+ *
+ * | change | words |
+ * |---|---|
+ * | the lede now states the consequence (`nothing is sent, nothing is reviewed`), not the mechanism | **+2** |
+ * | `Your pick rate` → `Pick rate`, `A private report` → `Private report` (the h2 says "you") | **−2** |
+ * | `Never asked for` → `Never asked`, `A method review` → `Method review` | **−2** |
+ * | four `and`s and one relative clause out of the never-list — all eight commitments intact | **−4** |
+ * | | **76 → 70 / 70** |
+ *
+ * The mechanism did not go anywhere: `You check it yourself` / `Nothing of yours` / `Nobody` is
+ * the L1 row of the table, and a table cell is outside the gate. What changed is which of the two
+ * a stranger reads first.
  */
 
 export function generateMetadata(): Metadata {
@@ -47,12 +90,17 @@ const WEEKS = 8;
 /**
  * What we ask for, week by week. The right column is the answer to the question a buyer asks
  * silently — *when do you start asking me for things?* — and in half the rows it is "Nothing".
+ *
+ * Both columns are readings. This page's own argument for the ladder is that *"a review path is a
+ * readout"*; a schedule of asks is the same object seen from the other side, and it was the one
+ * place on the route where a mono term (`WK 5–7`) was still paired with a sentence. `ONE DECISION`
+ * is what the week costs the partner; the six-word version spent four of them on grammar.
  */
 const SCHEDULE: Array<[weeks: string, ask: string]> = [
-  ["1–2", "Product list, and sign-off on requirements"],
-  ["2–5", "Nothing"],
-  ["5–7", "One decision: what the re-run changes"],
-  ["8", "Nothing"],
+  ["1–2", "PRODUCT LIST · REQUIREMENTS SIGN-OFF"],
+  ["2–5", "NOTHING"],
+  ["5–7", "ONE DECISION · WHAT THE RE-RUN CHANGES"],
+  ["8", "NOTHING"],
 ];
 
 /**
@@ -61,24 +109,51 @@ const SCHEDULE: Array<[weeks: string, ask: string]> = [
  * Level 1 is the default because it is the only rung with no vendor data flow to review — a study
  * that dies in vendor review measures nothing. Each cell was three sentences; a reviewer needs to
  * know what moves and who signs, and both are four words.
+ *
+ * Two cells changed in this pass, and both changed to be more concrete rather than shorter:
+ *
+ * - **L1's approver was `Your analytics lead`, and that was the wrong answer to the column's
+ *   question.** The column asks WHO APPROVES. Nobody approves Level 1, because nothing leaves —
+ *   the analytics lead is who does the work, not who signs it off. `docs/26` states the rung as
+ *   *"nothing — the brand runs the comparison internally against our published series | nobody"*,
+ *   and printing a named reviewer where the honest answer is `Nobody` is the single most expensive
+ *   word on the page: it invents the review the rung exists to avoid.
+ * - **L2 said `One CSV a week, six columns`.** Six columns is a shape a reviewer cannot check.
+ *   The four fields are `source, sessions, orders, revenue`, and naming them is what turns the
+ *   rung from a request into something an analytics lead can price in one reading.
  */
 const LADDER: Array<[level: string, name: string, moves: string, approval: string]> = [
   ["L0", "You do nothing", "Nothing", "Nobody"],
-  ["L1", "You check it yourself", "Nothing of yours", "Your analytics lead"],
-  ["L2", "Totals only", "One CSV a week, six columns", "Analytics and privacy"],
+  ["L1", "You check it yourself", "Nothing of yours", "Nobody"],
+  ["L2", "Totals only", "One CSV a week: source, sessions, orders, revenue", "Analytics and privacy"],
   ["L3", "A read-only view you write", "Columns in a view you own", "Full supplier security review"],
 ];
 
-/** The never-list, identical at every rung. Commitments, and a commitment is not a sentence. */
+/**
+ * The never-list, identical at every rung. Commitments, and a commitment is not a sentence.
+ *
+ * All eight survive this pass — a privacy reviewer counts these, and a list that drops two to make
+ * a word budget has traded the only thing on the route they were going to read. What went is the
+ * grammar between them: `hashed or otherwise` says what `hashed or not` says, `Single orders,
+ * baskets or transactions` names one thing three times, and `Any total small enough to identify a
+ * person` is the k-anonymity commitment written at essay length. Eight rows, eleven fewer words,
+ * nothing forfeited — and eight is still the count that closes the grid at one, two and four
+ * columns, which is why the list cannot be seven.
+ */
 const NEVER_ASK: string[] = [
-  "Customer ids, hashed or otherwise",
-  "Emails, phone numbers, addresses",
-  "Single orders, baskets or transactions",
-  "Payment data and card tokens",
-  "Visit, device or browsing logs",
-  "CRM, loyalty and subscriber files",
-  "Any total small enough to identify a person",
-  "Margins, unit costs, supplier terms",
+  "Customer ids, hashed or not",
+  "Emails, phones, addresses",
+  "Single orders, baskets",
+  // Three `and`s became commas and one relative clause became a participle, in this pass, for
+  // four words. Every commitment is intact and none of them changed scope: `Cards, payment
+  // tokens` refuses the same two objects `Card and payment tokens` did, and `Totals identifying
+  // anyone` is the same k-anonymity floor as `Totals that identify anyone`. The list is the one
+  // thing on the route a privacy reviewer counts, so it loses grammar and never a row.
+  "Cards, payment tokens",
+  "Visit, device logs",
+  "CRM, loyalty files",
+  "Totals identifying anyone",
+  "Margins, costs, supplier terms",
 ];
 
 export default function PartnersPage() {
@@ -91,13 +166,22 @@ export default function PartnersPage() {
   const floor = Math.min(...detectable);
   const ceiling = Math.max(...detectable);
 
+  /* The left column names the thing; the right column is the reading, so the left column does not
+     also have to carry the cadence. "Your pick rate, every week" beside `8 POINTS · 95% EACH` said
+     "every week" twice — once in words and once as a count of weekly points — and the version that
+     keeps is the one with the interval attached to it. */
   const deliverables: Array<[thing: string, reading: string]> = [
-    ["Your pick rate, every week", `${WEEKS} POINTS · 95% EACH`],
-    ["Who takes the decisions you lose", "NAMED · COUNTED"],
-    ["A split by assistant", `${meta.platformCount} ASSISTANTS`],
-    ["A breakdown by shopping scenario", `${clusters.length} CLUSTERS`],
+    // `Your` and `A` are two articles under a heading that already reads "What you get" — the
+    // second person is established by the h2 and restating it per row is grammar, not content.
+    // Two words, and they went to the lede. The two `Split by` rows keep their verb: `By
+    // assistant` beside `5 ASSISTANTS` is a label beside its own count, and the thing being
+    // split is what the row is telling you.
+    ["Pick rate", `${WEEKS} POINTS · 95% EACH`],
+    ["Who wins what you lose", "NAMED · COUNTED"],
+    ["Split by assistant", `${meta.platformCount} ASSISTANTS`],
+    ["Split by scenario", `${clusters.length} CLUSTERS`],
     ["Pre-registered re-runs", `${experiments.length} TESTS`],
-    ["A private report", "NOTHING PUBLISHED WITHOUT APPROVAL"],
+    ["Private report", "NOTHING PUBLISHED WITHOUT APPROVAL"],
   ];
 
   return (
@@ -115,8 +199,21 @@ export default function PartnersPage() {
             <h1 className="max-w-[14ch] text-d2 text-balance text-fg">
               Your data never moves.
             </h1>
+            {/* THE LEDE IS THE ANSWER TO THE HARDEST OBJECTION IN THE BUSINESS, and doc 26 asks
+                for it here rather than under the table: *"L1 is the default because it has no
+                vendor data flow to review."* The previous lede named the MECHANISM of Level 1
+                ("you check our published series yourself") and left the CONSEQUENCE to be
+                inferred from two `Nobody` cells forty lines down. It is the consequence that
+                closes the objection — a buyer who has been told a vendor review takes a quarter
+                is not asking what Level 1 does, they are asking who has to approve it.
+
+                So the mechanism moves to the rung that already states it for free: the L1 row
+                reads `You check it yourself` / `Nothing of yours` / `Nobody`, and a table cell
+                is outside the word gate. The lede states the consequence in two clauses with no
+                conjunction between them, because the second follows from the first and `so` was
+                a word spent asserting that it does. */}
             <p className="mt-5 max-w-[42ch] text-md text-fg-secondary">
-              Eight weeks in your category. At Level 1, nothing of yours is sent.
+              Level 1 is the default: nothing is sent, nothing is reviewed.
             </p>
           </div>
 
@@ -200,6 +297,14 @@ export default function PartnersPage() {
               </tbody>
             </table>
           </div>
+          {/* The two facts a reader should leave the table with, in the grammar §02 already ends
+              in. L1 is the default BECAUSE there is no vendor data flow to review — that is the
+              answer to "we're not sending a startup our sales data", and it is worth stating
+              under the table rather than leaving it to be inferred from two `Nobody` cells. The
+              second half attaches the never-list below to the only rung that sends a file. */}
+          <p className="readout mt-3 text-rd-sm text-fg-caption">
+            L1 NEEDS NO VENDOR REVIEW · L2 CARRIES NO PII, NO CUSTOMER RECORDS
+          </p>
         </section>
 
         {/* §04 — THE SCHEDULE. Every point where we ask for something, and none of it is data. */}
@@ -212,7 +317,7 @@ export default function PartnersPage() {
                 key={weeks}
               >
                 <dt className="readout text-rd tabular-nums text-fg-caption">WK {weeks}</dt>
-                <dd className="text-md text-fg">{ask}</dd>
+                <dd className="readout text-rd text-fg">{ask}</dd>
               </div>
             ))}
           </dl>
@@ -227,7 +332,7 @@ export default function PartnersPage() {
           reassurance §14 deletes: the list is the commitment, and it is identical at every rung.
         */}
         <section className={cn(WRAP, "pt-20")} id="never">
-          <h2 className="text-d4 font-medium text-fg">Never asked for, at any level</h2>
+          <h2 className="text-d4 font-medium text-fg">Never asked</h2>
           <ul className="mt-6 grid grid-cols-1 border-t border-l border-rule-faint sm:grid-cols-2 lg:grid-cols-4">
             {NEVER_ASK.map((item) => (
               <li className="border-r border-b border-rule-faint p-5" key={item}>
@@ -238,17 +343,24 @@ export default function PartnersPage() {
               </li>
             ))}
           </ul>
+          {/* `at any level` was three words in the heading doing the work of a reading. It is the
+              whole point of the list — the commitment does not loosen as the rungs go up — so it
+              is stated where the eye lands after counting the cells, and it names L3 because L3 is
+              the rung a reader assumes the exceptions live on. */}
+          <p className="readout mt-3 text-rd-sm text-fg-caption">
+            AT EVERY LEVEL, INCLUDING L3
+          </p>
         </section>
 
         {/*
           §06 — THE ASK
 
-          Ninety minutes on the method, not a purchase order. The placeholder line under it is a
-          limit and §14 keeps it: every partner figure on this route is arithmetic on the pilot
-          corpus, and the calibration page ships empty until a partner connects.
+          Ninety minutes on the method, not a purchase order. The line under it is a limit and §14
+          keeps it: every partner figure on this route is arithmetic on the pilot corpus, and the
+          demo's traffic and purchase figures are modelled rather than observed.
         */}
         <section className={cn(WRAP, "pt-20")}>
-          <h2 className="text-d4 font-medium text-fg">A method review</h2>
+          <h2 className="text-d4 font-medium text-fg">Method review</h2>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
             <Button asChild variant="invert" size="lg">
               <a href="mailto:research@chosen.ai?subject=Founding%20Measurement%20Study%3A%20methodology%20review">
@@ -258,15 +370,34 @@ export default function PartnersPage() {
             <Link href="/methodology" className="readout text-rd text-fg-caption hover:text-fg">
               HOW WE MEASURE
             </Link>
+            {/* The label said `THE CALIBRATION PAGE, EMPTY`, and doc 26's amendment makes that
+                claim false: the demo ships a calibration computed from a modelled commerce
+                series. A link that asserts the state of a page it does not own is a promise
+                about someone else's file, so it names the page instead and the sentence below
+                states the epistemic status — which is the honest division anyway. */}
             <Link
               href="/dashboard/calibration"
               className="readout text-rd text-fg-caption hover:text-fg"
             >
-              THE CALIBRATION PAGE, EMPTY
+              OUTCOME CALIBRATION
             </Link>
           </div>
-          <p className="mt-6 max-w-[62ch] text-md text-fg-secondary">
-            No partner has shared sales data yet, so every figure here is pilot arithmetic.
+          {/* `data-uncertainty`, per §14.2 and the gate's own clause in `tools/type-rungs.mjs` —
+              the budget never cuts an uncertainty statement, and this marker is the only way the
+              gate can be told which sentences those are. This one states the epistemic status of
+              every number a partner prospect will see, and doc 26's amendment widened what it has
+              to cover: the choice figures are still pilot arithmetic, and the traffic, order and
+              revenue figures the demo now carries are MODELLED — generated from the choice corpus,
+              not observed from anyone's store.
+
+              *"Fabricated data is fine. Fabricated data presented as real is not."* This is the
+              page a brand's analytics lead reads before deciding whether to send a file, so the
+              sentence is stated at full length here and exempted from the word gate rather than
+              compressed into a readout that a sceptic could mistake for a badge. */}
+          <p data-uncertainty className="mt-6 max-w-[62ch] text-md text-fg-secondary">
+            No partner has shared sales data, so every choice figure here is pilot arithmetic, and
+            every session, order and revenue figure on this site is modelled example data rather
+            than anything observed.
           </p>
         </section>
       </div>

@@ -31,9 +31,24 @@ export type IndexRow = {
   stability: number;
   constraintAccuracy: number;
   history: number[];
+  /**
+   * Where this brand's own page is, or `null` when it does not have one.
+   *
+   * `/brands/[slug]` is built from the pilot corpus and renders a footwear spec table (mass, width
+   * options), so a second category's brands have no profile to link to yet — and a demo that
+   * offers one and answers 404 is worse than one that does not offer it. `/index` passes `null`
+   * for any category whose brand pages are not built, and the cell renders the name as text.
+   * Defaulting to `/brands/<slug>` keeps every existing caller unchanged.
+   */
+  profileHref?: string | null;
 };
 
 export type Stratum = { kind: "platform" | "situation"; name: string };
+
+/** `undefined` means "the pilot's convention"; `null` means "this brand has no page". */
+function profileHref(row: IndexRow): string | null {
+  return row.profileHref === undefined ? `/brands/${row.slug}` : row.profileHref;
+}
 
 /**
  * Which adjacent ranks the sample can actually order: true where the two intervals do not overlap.
@@ -175,12 +190,16 @@ export function IndexTable({
               </TCell>
 
               <TCell col="name" className={cn("text-fg", STUCK_BRAND)}>
-                <NextLink
-                  href={`/brands/${row.slug}`}
-                  className="interactive rounded-sm no-underline underline-offset-[3px] hover:underline hover:decoration-[var(--fg-faint)]"
-                >
+                {profileHref(row) ? (
+                  <NextLink
+                    href={profileHref(row)!}
+                    className="interactive rounded-sm no-underline underline-offset-[3px] hover:underline hover:decoration-[var(--fg-faint)]"
+                  >
+                    <strong className="font-medium text-fg">{row.name}</strong>
+                  </NextLink>
+                ) : (
                   <strong className="font-medium text-fg">{row.name}</strong>
-                </NextLink>
+                )}
                 {row.rank !== row.benchmarkRank && (
                   <span className="readout ml-2 text-rd-xs whitespace-nowrap">
                     {`${String(row.benchmarkRank).padStart(2, "0")} overall`}

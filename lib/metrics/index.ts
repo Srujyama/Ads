@@ -1,9 +1,17 @@
 import { brandById, clusterById, productById } from "../corpus/catalog";
-import { METHOD_VERSION, REPEATS, RUN_DATE, RUN_ID, getCorpus } from "../corpus/generate";
+import {
+  DEFAULT_CATEGORY_ID,
+  REPEATS,
+  categorySummaries,
+  findCategoryBySlug,
+  getCorpus,
+} from "../corpus/generate";
 import { platformById } from "../corpus/platforms";
 import type {
   Brand,
   BrandId,
+  CategoryId,
+  Corpus,
   Evaluation,
   IntentCluster,
   IntentClusterId,
@@ -39,8 +47,6 @@ export type { ReasonShare } from "./shares";
 export type { HeadToHead, SubstitutionRow, SubstitutionCell } from "./substitution";
 export { pairSlug, parsePairSlug } from "./substitution";
 export { overlaps, isSeparable, detectableChange } from "./bootstrap";
-
-const SEED = 0x43484f53;
 
 export type PlatformShare = {
   platform: Platform;
@@ -215,10 +221,22 @@ export function buildFunnel(record: BrandRecord): FunnelStage[] {
   ];
 }
 
-function buildBenchmark(): Benchmark {
-  const corpus = getCorpus();
+function buildBenchmark(categoryId: CategoryId): Benchmark {
+  /*
+   * `as Corpus` is the one cast in this file and it is a claim about what the metrics layer reads,
+   * not about what is on the shelf. `getCorpus(<any category>)` is typed `AnyCorpus`, whose
+   * products and scenarios are only guaranteed to carry the universal attributes — and nothing
+   * below touches a footwear facet. Every figure here is computed from `Evaluation`, `Brand`,
+   * `IntentCluster` and `Platform`, which are category-independent by construction
+   * (`lib/corpus/model.ts`). The cast surfaces on `BrandRecord.products` and
+   * `ClusterRecord.scenarios`, which routes that render a facet must narrow themselves.
+   */
+  const corpus = getCorpus(categoryId) as Corpus;
   const evaluations = corpus.evaluations;
   const brandIds = corpus.brands.map((brand) => brand.id);
+  /** This category's own bootstrap stream. The pilot's is `CORPUS_SEED`, unchanged. */
+  const SEED = corpus.meta.seed;
+  const brandOf = new Map(corpus.brands.map((brand) => [brand.id, brand]));
 
   const scenarioCluster = new Map(
     corpus.scenarios.map((scenario) => [scenario.id, scenario.cluster]),
@@ -240,7 +258,7 @@ function buildBenchmark(): Benchmark {
         { share: overallChoice.get(brandId)!.share, interval: overallChoice.get(brandId)!.interval },
       ]),
     ),
-    RUN_DATE,
+    corpus.meta.runDate,
     SEED,
   );
 
@@ -265,7 +283,7 @@ function buildBenchmark(): Benchmark {
   const ranked = [...overallChoice.values()].sort((a, b) => b.share - a.share);
 
   const brands: BrandRecord[] = ranked.map((share, index) => {
-    const brand = brandById.get(share.brandId)!;
+    const brand = brandOf.get(share.brandId)!;
     const series = history.get(share.brandId)!;
     const delta = delta30d(series);
     const previous = series[series.length - 5];
@@ -445,9 +463,9 @@ function buildBenchmark(): Benchmark {
 
   return {
     meta: {
-      version: METHOD_VERSION,
-      runId: RUN_ID,
-      runDate: RUN_DATE,
+      version: corpus.meta.version,
+      runId: corpus.meta.runId,
+      runDate: corpus.meta.runDate,
       market: corpus.meta.market,
       category: corpus.meta.category,
       categorySlug: corpus.meta.categorySlug,
@@ -477,12 +495,73 @@ function buildBenchmark(): Benchmark {
   };
 }
 
-let cached: Benchmark | null = null;
+/**
+ * One benchmark per category, computed once per process.
+ *
+ * A `Map` rather than the single `let cached` this replaced: the instrument now points at more
+ * than one shelf, and a demo that switches between them must pay the generation cost once each
+ * and then show the identical numbers on every reload. Memoisation is what makes the category
+ * switcher instant; the seeded generator is what makes it stable.
+ */
+const cached = new Map<CategoryId, Benchmark>();
 
-/** The benchmark, computed once per process. Server-only. */
-export function getBenchmark(): Benchmark {
-  cached ??= buildBenchmark();
-  return cached;
+/**
+ * The benchmark for a category. Server-only.
+ *
+ * The parameter is optional and defaults to the pilot, so every one of the ~40 existing call
+ * sites — the masthead, the palette, every `/brands/[slug]` — reads exactly what it always did.
+ */
+export function getBenchmark(categoryId: CategoryId = DEFAULT_CATEGORY_ID): Benchmark {
+  let benchmark = cached.get(categoryId);
+  if (!benchmark) {
+    benchmark = buildBenchmark(categoryId);
+    cached.set(categoryId, benchmark);
+  }
+  return benchmark;
+}
+
+/**
+ * Every category with a run behind it, each with the one figure that says so.
+ *
+ * One definition, because three surfaces state this list — the masthead switcher, `/index`'s
+ * "what we measure" section, and `/index`'s own validation of `?category=` — and a roster that
+ * three call sites assemble separately is three rosters that drift. The `n` is `effectiveN`, the
+ * same number the index caption prints, so a reader who opens the switcher and then reads the
+ * caption sees one figure twice rather than two figures that nearly agree.
+ *
+ * Building every category's benchmark is what makes this honest and it is also why it is cheap:
+ * `getBenchmark` memoises per category, and the switcher is rendered on all thirty routes in the
+ * same process.
+ */
+export function liveCategories(): Array<{
+  id: CategoryId;
+  slug: string;
+  name: string;
+  effectiveN: number;
+}> {
+  return categorySummaries().map((category) => ({
+    id: category.id,
+    slug: category.slug,
+    name: category.name,
+    effectiveN: getBenchmark(category.id).meta.effectiveN,
+  }));
+}
+
+/**
+ * The category a `?category=` slug addresses, or the pilot when it addresses nothing.
+ *
+ * An unknown slug resolves to the pilot rather than to a 404, for the same reason `/index`
+ * tolerates a stale `?platform=`: a hand-edited or out-of-date URL should still render the
+ * benchmark, not a dead end.
+ */
+export function resolveCategoryId(slug: string | undefined): CategoryId {
+  const category = slug ? findCategoryBySlug(slug) : undefined;
+  return category ? category.id : DEFAULT_CATEGORY_ID;
+}
+
+/** True for the published pilot — the one category whose URLs never carry a `?category=`. */
+export function isPilotCategory(categoryId: CategoryId): boolean {
+  return categoryId === DEFAULT_CATEGORY_ID;
 }
 
 export function getBrandRecord(slug: string): BrandRecord | undefined {

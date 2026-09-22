@@ -36,6 +36,17 @@ export function isSortKey(value: string | undefined): value is SortKey {
 }
 
 export type IndexQuery = {
+  /**
+   * Category slug, and the outermost scope of the view: it decides which corpus the table is even
+   * computed from, which is why it is written first and why changing it clears nothing else by
+   * hand — a platform survives a category change (the five assistants are the same), a scenario
+   * does not (`daily-trainer` means nothing on a headphone shelf), and `/index` re-validates both
+   * against the new corpus rather than trusting the URL.
+   *
+   * OMITTED FOR THE PILOT, always. `/index?sort=movement` is a published, crawled URL and
+   * `?category=running-shoes&sort=movement` would be a second address for the identical table.
+   */
+  category?: string;
   /** Platform slug. Mutually exclusive with `cluster` — the cell is too thin for an interval. */
   platform?: string;
   /** Intent-cluster slug. */
@@ -55,6 +66,7 @@ export type IndexQuery = {
  */
 export function indexHref(query: IndexQuery): string {
   const params = new URLSearchParams();
+  if (query.category) params.set("category", query.category);
   if (query.platform) params.set("platform", query.platform);
   if (query.cluster) params.set("cluster", query.cluster);
   if (query.sort !== "rank") params.set("sort", query.sort);
@@ -136,8 +148,12 @@ export function IndexFilters({
             key={platform.slug}
             href={
               query.platform === platform.slug
-                ? indexHref({ sort: query.sort })
-                : indexHref({ platform: platform.slug, sort: query.sort })
+                ? indexHref({ category: query.category, sort: query.sort })
+                : indexHref({
+                    category: query.category,
+                    platform: platform.slug,
+                    sort: query.sort,
+                  })
             }
             active={query.platform === platform.slug}
           >
@@ -148,13 +164,24 @@ export function IndexFilters({
       </div>
 
       <Select label="Scenario" value={activeCluster?.name}>
-        <Option href={indexHref({ platform: query.platform, sort: query.sort })} active={!query.cluster}>
+        <Option
+          href={indexHref({
+            category: query.category,
+            platform: query.platform,
+            sort: query.sort,
+          })}
+          active={!query.cluster}
+        >
           All
         </Option>
         {clusters.map((cluster) => (
           <Option
             key={cluster.slug}
-            href={indexHref({ cluster: cluster.slug, sort: query.sort })}
+            href={indexHref({
+              category: query.category,
+              cluster: cluster.slug,
+              sort: query.sort,
+            })}
             active={query.cluster === cluster.slug}
           >
             {cluster.name}
@@ -163,7 +190,10 @@ export function IndexFilters({
       </Select>
 
       {filtered && (
-        <Link href={indexHref({ sort: query.sort })} className="readout text-rd whitespace-nowrap">
+        <Link
+          href={indexHref({ category: query.category, sort: query.sort })}
+          className="readout text-rd whitespace-nowrap"
+        >
           <X aria-hidden className="mr-1 inline-block size-3 align-[-1px]" />
           Clear
         </Link>

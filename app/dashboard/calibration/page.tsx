@@ -1,36 +1,85 @@
+import { CalibrationPlot } from "@/components/charts/CalibrationPlot";
 import { Panel } from "@/components/dashboard/Panel";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { NumCell, Table, TCaption, TCell, TH, THead, TRow } from "@/components/ui/Table";
+import { ExampleDataStamp } from "@/components/instrument/ExampleDataStamp";
 import { Readout } from "@/components/instrument/Readout";
 import { DashboardShell, DEMO_BRAND_SLUG } from "@/components/dashboard/DashboardShell";
 import { MetricStrip } from "@/components/dashboard/MetricStrip";
-import { count } from "@/lib/format";
+import { count, pct, pts } from "@/lib/format";
+import { getAccountCommerce, getCommerceModel, usdCompact } from "@/lib/commerce";
 import { getBenchmark, getBrandRecord } from "@/lib/metrics";
 
 /**
- * Outcome calibration — **the honest empty state** (DESIGN-SYSTEM.md §8.5).
+ * Outcome calibration — the page the whole company is pointed at
+ * (`docs/26-ai-commerce-measurement.md`).
  *
- * The page renders as an instrument with nothing connected, and that is the design rather than a
- * gap in it. Inventing partner-side commerce figures to make a demo look complete is the exact
- * fabrication `docs/05-failure-gates.md` treats as a kill rule, and an empty schema is a stronger
- * product statement than a filled one: this is the shape, it populates when a brand connects.
+ * The product is `CHOICE → TRAFFIC → PURCHASE` and **it is the arrow, not the first box**. Every
+ * other route on this site measures the first box. This one is where the arrow is drawn, and the
+ * question doc 26 says the business exists to answer is the page's own `h1`:
  *
- * Three hairline panels at 55% opacity under the hatch, one `NO SIGNAL · 0 CONNECTED SOURCES`
- * readout, and the three connection routes as the only live elements on the page. The hatch is the
- * CSS twin (`@utility unmeasured`, §4.7) because these are HTML panels, not SVG — same 1px-on-5px
- * pitch as `url(#hatch-unmeasured)`, same meaning everywhere it appears on the site: *the
- * instrument cannot see this*.
+ * > When CHOSEN sees a brand gain Share of Choice on a platform, does that brand subsequently
+ * > gain actual sales originated on that platform?
  *
- * §14 cut the three option paragraphs (312 words) and the "what we would and would not report"
- * two-column list (186 words) down to the only part that is a limit rather than a pitch: what data
- * leaves the brand's systems on each route. That line stays because no figure carries it.
+ * ## This page used to answer "we cannot tell yet". Now it answers.
+ *
+ * The previous build was the honest empty state: `NO SIGNAL · 0 CONNECTED SOURCES`, a hatched
+ * commerce lane, three hatched columns, an empty correlation slot. Doc 26's amendment supersedes
+ * it — the owner needs something to show co-founders, `lib/commerce` models traffic and purchase
+ * deterministically from the measured choice corpus, and those figures ship. The condition they
+ * ship under is the one the rest of the site already runs on:
+ *
+ * > **Fabricated data is fine. Fabricated data presented as real is not.**
+ *
+ * So nothing here is dressed up as observation. `EXAMPLE DATA` is stamped beside the `h1`; the
+ * shell's method line says traffic and purchase are modelled from choice; the figure draws the
+ * modelled lane on the `url(#hatch-unmeasured)` ground with `EXAMPLE DATA · MODELLED` over it; the
+ * table's four modelled columns sit under one group head carrying the same two words; and the
+ * three connection routes are still here, because a modelled number is an argument for connecting
+ * a source, not a substitute for one.
+ *
+ * ## The correlation is arithmetic, not a decoration
+ *
+ * `lib/commerce` computes Pearson's r on the week-over-week LOG CHANGE in Share of Choice against
+ * the log change in AI-attributed orders one week later, pooled over platform-weeks. Nothing on
+ * this page hardcodes a coefficient: `r`, `R²`, `n`, the lag and the per-platform column are all
+ * read off `Calibration`, and the lag profile prints all four lags the model tested so a reader
+ * can see that the relationship PEAKS one week after the choice move rather than before it. That
+ * ordering is the only thing in the figure that points in a causal direction, and it is still not
+ * a causal claim — which is what the confounder panel is for.
+ *
+ * Two r's appear, and they are different numbers on purpose: this account's own series (n = 50
+ * platform-weeks) and the whole panel's (n = 300). Ten paired weeks put a standard error near 0.3
+ * on an r, so the brand figure is a reading and the panel figure is the estimate. Both are
+ * labelled with their n.
+ *
+ * ## The precision rule (doc 26, "A precision rule the site must state, not blur")
+ *
+ * Commerce is observed at PLATFORM resolution: a merchant's order record says `ChatGPT`, never
+ * which version answered. Our own evaluations are recorded at the surface we control — the app and
+ * the mode we called. So the two series join at the platform and nowhere below it, and the table
+ * says so where — and only where — both resolutions appear.
+ *
+ * It is deliberately NOT phrased as a model-version claim. Doc 26 writes it as "choice is reported
+ * per model version"; `/methodology` publishes the opposite as a published limit ("One app, one
+ * mode — never a model version") and `lib/corpus/platforms.ts:12` says `modelSnapshot` is an
+ * observed surface label rather than a claim about which weights answered. Wording that outran the
+ * corpus here would cost the benchmark exactly the standing doc 26 is worried about, so what this
+ * page states is the half that is true at both ends: the join happens at the platform.
+ *
+ * ## The copy budget
+ *
+ * §14: a sentence must earn its place against a number, and anything added is paid for by
+ * something deleted. What arrived: the modelled figures, the lag profile and the two-resolution
+ * sentence. What paid for it: the `NO SIGNAL` badge, `0 SOURCES CONNECTED`, the `From a partner ·
+ * 0 connected` group head, three hatched columns of em dashes, and the `WOULD REPORT / WOULD NOT`
+ * pair at the foot — of which only the second half was a limit, and it survives as the last row of
+ * the confounder panel. The confounders themselves carry `data-uncertainty`, the marker
+ * `tools/type-rungs.mjs` reads to honour §14.2's promise that the budget never cuts an uncertainty
+ * statement.
  */
-const GHOSTS = [
-  { id: "visits", label: "Visits from AI", unit: "SESSIONS · WEEKLY" },
-  { id: "orders", label: "Orders credited to AI", unit: "ORDERS · WEEKLY" },
-  { id: "revenue", label: "Revenue credited to AI", unit: "CURRENCY · WEEKLY" },
-];
 
+/** The three routes in, cheapest first. The ladder itself lives on `/partners`. */
 const ROUTES = [
   {
     level: "01",
@@ -49,23 +98,78 @@ const ROUTES = [
   },
 ];
 
+/**
+ * Why the correlation above is still not a causal claim.
+ *
+ * Every one of these moves both series at once, which is what a confounder IS — and naming them is
+ * the difference between a calibration model and a chart with two lines on it. The right-hand
+ * readout says what each one does to the reading, so no two rows say the same thing.
+ */
+const CONFOUNDERS = [
+  { title: "A new product launch", effect: "LIFTS CHOICE AND SALES TOGETHER" },
+  { title: "Advertising", effect: "LIFTS SALES WITHOUT A PICK" },
+  { title: "Seasonality", effect: "LIFTS BOTH, EVERY YEAR" },
+  { title: "A price change", effect: "MOVES PICKS AND ORDERS AT ONCE" },
+  { title: "Assistant traffic growth", effect: "LIFTS SALES AT EVERY BRAND" },
+];
+
+/** `+0.64` / `−0.11`. Two digits: an r estimated on fifty points has no third one. */
+const rFormat = (value: number) =>
+  `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(2)}`;
+
+/**
+ * `SAME WEEK`, `+1 WEEK`. The lag profile's row label, and it is a readout rather than a sentence:
+ * this is an axis, the same machine voice the tick labels beside it are set in, and §14 does not
+ * spend four of a fifty-word budget saying "week" four times.
+ */
+const lagLabel = (lag: number) => (lag === 0 ? "SAME WEEK" : `+${lag} WEEK${lag === 1 ? "" : "S"}`);
+
 export default function DashboardCalibration() {
-  const { meta, brands, platforms } = getBenchmark();
+  const { brands } = getBenchmark();
   const record = getBrandRecord(DEMO_BRAND_SLUG)!;
+  const commerce = getAccountCommerce();
+  const panel = getCommerceModel();
 
   /* The strip's ruler: the category leader's share. A track scaled to 1.0 puts a 6.5% reading in
      the first 6% of its own gauge and squeezes the 95% interval under it to a few pixels — the
      one thing on this screen that must stay legible (§4.8). */
   const leaderShare = brands[0]!.choice.share;
 
+  /* The two lanes, zipped ONCE, from one object. `commerce.series[i].choiceShare` IS
+     `record.history[i].value` — the model reads the published series rather than reproducing it —
+     so the interval comes from the measured record and everything else from the model. */
+  const joined = commerce.series.map((point, index) => ({
+    label: point.label,
+    choice: point.choiceShare,
+    interval: record.history[index]?.interval ?? { lo: point.choiceShare, hi: point.choiceShare },
+    attributed: point.attributedOrders,
+    influenced: point.influencedOrders,
+  }));
+
+  const calibration = commerce.calibration;
+  const lagPeak = Math.max(...calibration.byLag.map((entry) => Math.abs(entry.r))) || 1;
+
+  /* Ordered by the column the reader is asking about: who picks us most. */
+  const platforms = [...commerce.platforms].sort((a, b) => b.choiceShare - a.choiceShare);
+  const max = (pick: (platform: (typeof platforms)[number]) => number) =>
+    Math.max(...platforms.map(pick));
+  const choiceMax = max((platform) => platform.choiceShare);
+  const trafficMax = max((platform) => platform.sessionShare);
+  const purchaseMax = max((platform) => platform.orderShare);
+  const conversionMax = max((platform) => platform.conversion);
+  const rMax = max((platform) => Math.abs(platform.correlation));
+  const strongest = platforms[0]!.platformId;
+
   return (
     <DashboardShell
       current="calibration"
       title="Do picks turn into sales"
-      action={<Badge tone="flag">NO SIGNAL · 0 CONNECTED SOURCES</Badge>}
+      action={<ExampleDataStamp size="xs" />}
+      note={`CHOICE MEASURED · TRAFFIC AND PURCHASE MODELLED · ${commerce.window.weeks} WEEKS TO SEP 18 · JOINED PER ASSISTANT, NEVER PER VERSION`}
     >
-      {/* The measured half, stated first, so the hatched half below reads as a boundary rather
-          than as a broken page. Everything in this strip comes from this run's own decisions. */}
+      {/* The spine in five readings: what we win, what it sends, what it earns, how tightly the
+          first predicts the third, and how much of it a merchant's own analytics can see. The
+          accent is on the one cell that is a measurement (§2.6 rule 2). */}
       <MetricStrip
         cells={[
           {
@@ -75,55 +179,232 @@ export default function DashboardCalibration() {
             scale: leaderShare,
             lead: true,
           },
-          { label: "Decisions counted", figure: count(meta.validDecisionCount) },
-          { label: "Assistants", figure: count(meta.platformCount) },
-          { label: "Connected sources", figure: "0" },
+          { label: "Sessions · modelled", figure: count(commerce.totals.sessions) },
+          { label: "Revenue · modelled", figure: usdCompact(commerce.totals.revenue) },
+          { label: "Choice → purchase", figure: rFormat(calibration.r) },
+          { label: "Seen by referral", figure: pct(commerce.attribution.coverage, 0) },
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-6 min-[60rem]:grid-cols-3">
-        {GHOSTS.map((ghost) => (
-          <section
-            key={ghost.id}
-            /* Recessed, and the hatch over it rather than under: the panel is a schema the
-               instrument cannot fill, so the pattern has to read on top of the rows.
+      {/* --- The join, drawn ------------------------------------------------- */}
+      <Panel
+        title="The join"
+        meta={`N_EFF ${count(record.effectiveN)} · ±${pts(record.choice.interval.halfWidth)} PTS 95% ON CHOICE · ORDERS MODELLED FROM IT`}
+      >
+        <CalibrationPlot
+          series={joined}
+          subject={commerce.brandName}
+          choice={{
+            label: `SHARE OF CHOICE · ${commerce.brandName.toUpperCase()} · WEEKLY`,
+            compact: "SHARE OF CHOICE",
+            mark: "MEASURED",
+          }}
+          purchase={{
+            label: "AI-ATTRIBUTED ORDERS · DASHED: CAUSED, INCLUDING UNATTRIBUTED",
+            compact: "ORDERS · MODELLED",
+            mark: "EXAMPLE DATA · MODELLED",
+            markCompact: "EXAMPLE DATA",
+          }}
+        />
 
-               §8.5 says 55%. Measured on the running page it is not a legal value: a blanket
-               opacity dims the TEXT as well as the chrome, and `tools/contrast.mjs` read the
-               row labels at 4.44:1 in dark and **3.35:1 in light** against the 4.5 floor this
-               project treats as a hard invariant. 70% is the lowest tenth that clears it in
-               both editions (5.99:1 dark, 5.18:1 light, measured, not computed from tokens).
-               The "not connected" reading never depended on the dimming anyway — it is carried
-               by the hatch above, the em-dash in every cell and the NO SIGNAL badge. */
-            className="relative overflow-hidden rounded-lg border border-rule opacity-70"
-            aria-label={`${ghost.label} — not connected`}
-          >
-            <span
-              aria-hidden
-              className="unmeasured pointer-events-none absolute inset-0 z-[4] opacity-45"
+        {/* THE NUMBER THIS PAGE EXISTS TO PRINT, and every figure in it is read off
+            `Calibration` rather than written here. */}
+        <dl className="mt-5 grid grid-cols-2 overflow-hidden rounded-md border border-rule-faint sm:grid-cols-4">
+          {[
+            /* Each r carries its own n in its own cell — this account's reading beside the panel
+               estimate, which is the figure with enough behind it to print as a claim. Four cells,
+               not five: `Assistant-weeks 50` as its own column wrapped its label onto two lines and
+               took the row out of alignment with the three beside it. */
+            /* No `· N 50` here: at a quarter of the row the label plus the n wrapped onto a
+               second line, and this account's n is printed 30px below on the lag row that IS this
+               reading (`+1 WEEK · +0.67 · N 50`). The panel cell keeps its n because it has no
+               such row under it. */
+            { k: "Correlation", v: rFormat(calibration.r) },
+            { k: "R²", v: calibration.rSquared.toFixed(2) },
+            { k: "Lag", v: `${calibration.lagWeeks} WEEK` },
+            { k: "Panel", v: `${rFormat(panel.calibration.r)} · N ${count(panel.calibration.n)}` },
+          ].map((cell) => (
+            <Readout
+              key={cell.k}
+              k={cell.k}
+              v={cell.v}
+              className="border-r border-b border-rule-faint px-3 py-2 last:border-r-0 sm:border-b-0"
             />
-            <header className="relative z-[3] border-b border-rule-faint px-[var(--pad,1rem)] py-2.5">
-              <h2 className="text-d7 font-medium text-fg">{ghost.label}</h2>
-              <p className="readout text-rd">{ghost.unit}</p>
-            </header>
-            <dl className="relative z-[3] px-[var(--pad,1rem)] py-2">
-              {platforms.map((entry) => (
-                <div
-                  key={entry.platform.id}
-                  className="flex h-(--row-h) items-center justify-between gap-3 border-b border-rule-faint last:border-b-0"
+          ))}
+        </dl>
+
+        {/* THE DIRECTION, and the only evidence on this page that has one: the relationship is
+            strongest one week AFTER the choice moves, not in the same week and not before it. The
+            lag is found by the model, not asserted — so if the shape ever changes, this panel
+            moves rather than quietly lying. */}
+        <p className="readout mt-5 text-rd">
+          WHERE IT PEAKS · CHOICE MOVES FIRST · N IS PAIRED ASSISTANT-WEEKS
+        </p>
+        <ul className="mt-2">
+          {calibration.byLag.map((entry) => {
+            const lead = entry.lagWeeks === calibration.lagWeeks;
+            return (
+              <li
+                key={entry.lagWeeks}
+                className="flex items-center gap-3 border-b border-rule-faint py-1.5 last:border-b-0"
+              >
+                <span className="readout w-24 shrink-0 text-rd">{lagLabel(entry.lagWeeks)}</span>
+                <span aria-hidden className="relative h-[2px] w-40 shrink-0 bg-rule">
+                  <span
+                    data-lead={lead}
+                    className="absolute inset-y-0 left-0 bg-graphic-faint data-[lead=true]:bg-accent"
+                    style={{ width: `${(Math.abs(entry.r) / lagPeak) * 100}%` }}
+                  />
+                </span>
+                <span
+                  className={`num text-n4 ${lead ? "text-accent" : "text-fg-caption"}`}
                 >
-                  <dt className="readout text-rd-xs">{entry.platform.name}</dt>
-                  <dd className="num text-n4 text-fg-caption">—</dd>
-                </div>
+                  {rFormat(entry.r)}
+                </span>
+                <span className="readout ml-auto text-rd-xs">N {count(entry.n)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
+
+      {/* --- Where the two resolutions meet ----------------------------------
+
+          THE BRAND COUNT IS READ, NOT WRITTEN. It said `SIX BRANDS` in words, which was wrong
+          twice. `tools/semantics.mjs --only mono` failed it: the run carried no figure anywhere,
+          so its nine-word first clause read as prose wearing the readout's clothes — and the rule
+          it broke is the one that says a readout label states a number and then states that
+          number's limit. And `six` is a fact about the shelf this page happens to be pointed at,
+          hard-coded into a caption on a site whose whole argument this pass is that the shelf is a
+          variable. `{brands.length}` is both fixes: the clause carries a figure, and the figure is
+          the panel's own. */}
+      <Panel
+        title="Assistant by assistant"
+        meta={`ALL THREE ARE WITHIN THAT ASSISTANT, ACROSS ${brands.length} BRANDS · CORRELATION POOLED OVER ALL OF THEM`}
+        flush
+      >
+        <div className="max-lg:scroll-aware-x max-lg:overflow-x-auto">
+          <Table cellWidth="3.5rem" nameWidth="min(10rem, 28vw)">
+            <TCaption className="sr-only">
+              This account&apos;s measured pick rate on each assistant, beside the modelled traffic,
+              purchase, conversion and correlation figures for the same assistant. All three shares
+              are within that assistant, across the {brands.length} brands measured. The correlation is
+              estimated across every brand on that assistant. Every column but the first is modelled
+              from the measured choice data: it is example data, and no commerce source is
+              connected.
+            </TCaption>
+
+            <THead>
+              <tr>
+                <TH scope="col" aria-label="Assistant" />
+                <TH scope="colgroup" numeric>
+                  Measured here
+                </TH>
+                <TH scope="colgroup" colSpan={4} numeric className="unmeasured">
+                  Modelled · example data
+                </TH>
+              </tr>
+              <tr>
+                <TH col="name">Assistant</TH>
+                <TH numeric>Pick rate</TH>
+                {/* The four modelled heads stay hatched, so the generated region is ONE unbroken
+                    block from the group head to the last row (§4.7). */}
+                <TH numeric className="unmeasured">
+                  Traffic share
+                </TH>
+                <TH numeric className="unmeasured">
+                  Purchase share
+                </TH>
+                <TH numeric className="unmeasured">
+                  Conversion
+                </TH>
+                <TH numeric className="unmeasured">
+                  Correlation
+                </TH>
+              </tr>
+            </THead>
+
+            <tbody>
+              {platforms.map((platform) => (
+                <TRow key={platform.platformId}>
+                  <TCell col="name" className="whitespace-nowrap text-fg">
+                    {platform.platform.name}
+                  </TCell>
+                  <NumCell
+                    value={platform.choiceShare}
+                    max={choiceMax}
+                    format={(value) => pct(value)}
+                    lead={platform.platformId === strongest}
+                  />
+                  <NumCell
+                    value={platform.sessionShare}
+                    max={trafficMax}
+                    format={(value) => pct(value)}
+                    className="unmeasured"
+                  />
+                  <NumCell
+                    value={platform.orderShare}
+                    max={purchaseMax}
+                    format={(value) => pct(value)}
+                    className="unmeasured"
+                  />
+                  <NumCell
+                    value={platform.conversion}
+                    max={conversionMax}
+                    format={(value) => pct(value)}
+                    className="unmeasured"
+                  />
+                  <NumCell
+                    value={Math.abs(platform.correlation)}
+                    max={rMax}
+                    format={() => rFormat(platform.correlation)}
+                    className="unmeasured"
+                  />
+                </TRow>
               ))}
-            </dl>
-          </section>
-        ))}
-      </div>
+            </tbody>
+          </Table>
+        </div>
+
+        {/* THE PRECISION RULE, stated where — and only where — both resolutions appear. */}
+        <p className="max-w-[62ch] border-t border-rule-faint px-[var(--pad,1rem)] py-3 text-sm text-fg-secondary">
+          We record which app and mode answered. An order record names only the assistant —
+          ChatGPT, never which version — so the series join there and nowhere below it.
+        </p>
+      </Panel>
+
+      {/* --- Why a correlation is still not a claim ---------------------------
+          `data-uncertainty`: these are the limits on the number the panel above prints, and no
+          figure can state them about itself. §14.2 exempts an uncertainty statement from the copy
+          budget and `tools/type-rungs.mjs` reads this attribute to honour that. */}
+      <Panel
+        data-uncertainty
+        title="Why this is not a causal claim"
+        meta="EACH ONE MOVES BOTH SERIES · NONE OF THEM IS THE PICK"
+        flush
+      >
+        <ul>
+          {CONFOUNDERS.map((confounder) => (
+            <li
+              key={confounder.title}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-rule-faint px-[var(--pad,1rem)] py-3 last:border-b-0"
+            >
+              <span className="min-w-0 truncate text-sm text-fg">{confounder.title}</span>
+              <span className="readout text-rd-xs">{confounder.effect}</span>
+            </li>
+          ))}
+        </ul>
+        <dl className="border-t border-rule-faint px-[var(--pad,1rem)] py-2.5">
+          <Readout
+            k="NEVER REPORTED"
+            v="ONE ROI NUMBER · CAUSATION FROM AN UNCONTROLLED CORRELATION"
+          />
+        </dl>
+      </Panel>
 
       <Panel
         title="Three ways to connect"
-        meta="START AT 01 · EACH ONE STATES WHAT LEAVES YOUR SYSTEMS"
+        meta="MODELLED UNTIL A SOURCE CONNECTS · EACH ONE STATES WHAT LEAVES YOUR SYSTEMS"
         flush
       >
         <ul>
@@ -148,23 +429,6 @@ export default function DashboardCalibration() {
           </Button>
         </div>
       </Panel>
-
-      {/* The claim this page would make, and the one it never will. Neither is inferable from an
-          empty table, so both survive the budget — as readouts, which is the form a limit takes
-          on this site (§14.2b). */}
-      <dl className="grid grid-cols-1 gap-x-8 border-t border-rule-faint sm:grid-cols-2">
-        <Readout
-          k="WOULD REPORT"
-          v="PICK RATE, VISITS, ORDERS, REVENUE — FOUR LINES"
-          className="border-b border-rule-faint py-2"
-        />
-        <Readout
-          k="WOULD NOT"
-          v="ONE ROI NUMBER · CAUSATION FROM AN UNCONTROLLED CORRELATION"
-          className="border-b border-rule-faint py-2"
-        />
-      </dl>
-
     </DashboardShell>
   );
 }

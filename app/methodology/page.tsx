@@ -5,6 +5,12 @@ import { PageShell } from "@/components/chrome/PageShell";
 import { GateList, type Gate } from "@/components/instrument/GateList";
 import { Link } from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
+import {
+  COMMERCE_BASIS,
+  COMMERCE_MODEL_VERSION,
+  COMMERCE_SEED,
+  getCommerceModel,
+} from "@/lib/commerce";
 import { count, pct } from "@/lib/format";
 import { getBenchmark, getCorpus, separabilityFlags } from "@/lib/metrics";
 import { isValidDecision } from "@/lib/metrics/shares";
@@ -37,6 +43,27 @@ import { isValidDecision } from "@/lib/metrics/shares";
  * editorial archetype: `d2` heading, a lede at 38ch, and one figure the section is built around,
  * with the metadata (scenario count, assistants, wordings, repeats) in readouts rather than in the
  * lede. No bezels anywhere on the route — hairline rules and whitespace, per §8.6.
+ *
+ * ## This pass: the commerce methods note, and what the 180 words are FOR
+ *
+ * `docs/26-ai-commerce-measurement.md` (amendment) ships modelled traffic and purchase figures for
+ * the demo, and asks this page to say how they are generated — *"this page is where a sceptic
+ * goes"*. Measured by `node tools/type-rungs.mjs --route /methodology`, the route read **133 words
+ * against a budget of 180**: 47 under, which is not slack to be defended but the allowance §14.2
+ * granted this route on purpose (*"`/methodology` and `/research/[slug]` keep real prose — they
+ * exist to be read"*). §09 spends 44 of it.
+ *
+ * | change | words |
+ * |---|---|
+ * | `Modelled commerce` heading | **+2** |
+ * | `COMMERCE_BASIS`, rendered from `lib/commerce` — the model in one sentence | **+42** |
+ * | the stamp, the seed, the series shape and the resolution rule (all readouts) | **0** |
+ * | | **133 → ~177 / 180** |
+ *
+ * Nothing was deleted to pay for it, and that is the honest report: unlike `/about` (86/90) and
+ * `/partners` (76/70), this route had the budget for the sentence. What it did not have was the
+ * sentence, and a demo that ships modelled money without a methods page is the exact failure doc
+ * 26's amendment is written to prevent.
  */
 
 export const metadata: Metadata = {
@@ -115,6 +142,7 @@ const LIMITS: string[] = [
 export default function Methodology() {
   const { meta, overall } = getBenchmark();
   const corpus = getCorpus();
+  const commerce = getCommerceModel();
 
   /* The stability distribution, computed rather than described: how often a repeated question
      comes back with the same winner, bucketed by cell rather than averaged into one rate. */
@@ -337,6 +365,88 @@ export default function Methodology() {
               </li>
             ))}
           </ul>
+        </section>
+
+        {/*
+          §08 — WHERE THE NUMBERS JOIN
+
+          The precision rule `docs/26-ai-commerce-measurement.md` asks the site to state rather
+          than blur, in the form the corpus actually supports.
+
+          Doc 26 writes it as *"choice is reported per model version, traffic and purchase per
+          platform"*. The first half of that is a claim this pilot cannot make and the site has
+          already published the opposite as a limit, four rows above: **"One app, one mode — never
+          a model version."** `lib/corpus/platforms.ts:12` says the same thing about the data —
+          `modelSnapshot` is an OBSERVED SURFACE LABEL, not a claim about which weights answered.
+          We test consumer apps, not pinned API versions, so we do not know the version either.
+
+          What survives is the part that matters and is true at both ends: a merchant's order
+          record names an app, never a version, so the join happens at the platform. Stating it
+          here is what stops a later chart from silently joining a weekly sales figure to a
+          model-version series that was never measured.
+        */}
+        <section className={cn(WRAP, "pt-20")} id="resolution">
+          <h2 className="text-d4 font-medium text-fg">Where the numbers join</h2>
+          <p className="mt-6 max-w-[62ch] text-md text-fg-secondary">
+            An order record says ChatGPT, never which version answered. So picks, clicks and sales
+            are joined at the platform, never below it.
+          </p>
+        </section>
+
+        {/*
+          §09 — HOW THE MODELLED COMMERCE FIGURES ARE MADE
+
+          `docs/26-ai-commerce-measurement.md` (amendment) ships modelled traffic and purchase
+          data for the demo on one condition — *"fabricated data is fine; fabricated data presented
+          as real is not"* — and this is the page a sceptic opens to find out which it is. So the
+          note states three things and stops: that the figures are modelled, exactly how, and the
+          two constants that make the claim checkable.
+
+          THE SENTENCE IS `COMMERCE_BASIS`, RENDERED, NOT RETYPED. A methods note copied out of
+          the module it describes is a second source of truth that drifts on the first change to
+          the model, and a drifted methods note is worse than none: a reader who checks
+          `lib/commerce/generate.ts` and finds a different elasticity has caught the site being
+          wrong about itself. The same argument holds for the seed and the model version, which
+          are printed from the exported constants rather than transcribed — `COMMERCE_SEED` is
+          derived (`CORPUS_SEED ^ hash("commerce|<version>")`), so it moves whenever the model is
+          re-identified and nobody has to remember to update this page.
+
+          The seed is the DETERMINISM claim, and it is the one a co-founder demo actually rests
+          on (doc 26's amendment, rule 1: a figure that flickers between refreshes is worse than
+          no figure). It is also what makes the whole series reproducible by someone who has the
+          code and does not trust us.
+
+          THE RESOLUTION READOUT IS NOT A REPEAT OF §08. §08 says where the two series join;
+          this says what resolution the modelled series was generated AT, which is the thing that
+          would let it be joined wrongly later. Doc 26 rule 4 states it as a property of the data,
+          and `lib/commerce/types.ts` enforces it structurally — the only platform handle in that
+          module is `PlatformId` and nothing in it reaches `modelSnapshot`.
+        */}
+        <section className={cn(WRAP, "pt-20")} id="commerce">
+          <h2 className="text-d4 font-medium text-fg">Modelled commerce</h2>
+          {/* The stamp, in the grammar every other modelled figure on the site carries. A readout,
+              so it is the same object as the badge over the figures rather than a paragraph
+              apologising for them. */}
+          <p className="readout mt-6 text-rd text-accent">
+            EXAMPLE DATA · MODELLED, NOT OBSERVED · NO COMMERCE SOURCE CONNECTED
+          </p>
+          <p className="mt-4 max-w-[62ch] text-md text-fg-secondary">{COMMERCE_BASIS}</p>
+          <dl className="readout mt-6 divide-y divide-rule-faint border-t border-rule text-rd-sm">
+            {[
+              ["MODEL", COMMERCE_MODEL_VERSION],
+              ["SEED", `0x${COMMERCE_SEED.toString(16).toUpperCase().padStart(8, "0")}`],
+              [
+                "SERIES",
+                `${count(commerce.window.weeks)} WEEKS × ${count(commerce.byPlatform.length)} PLATFORMS`,
+              ],
+              ["RESOLUTION", "PER PLATFORM, NEVER PER MODEL VERSION"],
+            ].map(([term, value]) => (
+              <div className="flex items-baseline justify-between gap-4 py-2.5" key={term}>
+                <dt className="text-fg-caption">{term}</dt>
+                <dd className="text-right tabular-nums text-fg">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         {/* One onward row, in the site's own readout grammar. */}

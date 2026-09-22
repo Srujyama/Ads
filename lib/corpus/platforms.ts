@@ -1,4 +1,4 @@
-import type { Platform } from "./types";
+import type { PlatformProfile, RunningShoeBrandId } from "./types";
 
 /**
  * Platform temperaments.
@@ -12,7 +12,7 @@ import type { Platform } from "./types";
  * `modelSnapshot` is an observed surface label, NOT a claim about the underlying model version.
  * docs/01-strategy.md forbids presenting platform-level attribution as model-version attribution.
  */
-export const platforms: Platform[] = [
+export const platforms: PlatformProfile<RunningShoeBrandId>[] = [
   {
     id: "chatgpt",
     name: "ChatGPT",

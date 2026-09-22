@@ -5,43 +5,71 @@ import { FunnelRail } from "@/components/charts/FunnelRail";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { PageShell } from "@/components/chrome/PageShell";
 import { GateList, type Gate } from "@/components/instrument/GateList";
-import { Numeral } from "@/components/instrument/Numeral";
-import { PlatformDot } from "@/components/instrument/PlatformDot";
 import { RankGutter } from "@/components/instrument/RankGutter";
 import { Readout } from "@/components/instrument/Readout";
+import { Spine, type SpineStage } from "@/components/instrument/Spine";
 import { TieBracket } from "@/components/instrument/TieBracket";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/components/ui/Link";
 import { NumCell, TCell, TH, THead, TRow, Table } from "@/components/ui/Table";
 import { cn } from "@/lib/cn";
+import { getCommerceModel, usdCompact } from "@/lib/commerce";
 import { getCorpus } from "@/lib/corpus/generate";
+import { categories } from "@/lib/corpus/registry";
 import { count, pct, pts, signedPts } from "@/lib/format";
-import {
-  getBenchmark,
-  getBrandRecord,
-  separabilityFlags,
-  type Interval,
-  type PlatformRecord,
-} from "@/lib/metrics";
+import { getBenchmark, getBrandRecord, separabilityFlags, type Interval } from "@/lib/metrics";
 import { getCurrentReport } from "@/lib/reports";
 import { articles } from "@/lib/research";
 
 /**
- * `/` — the homepage, rebuilt to §8.2 as amended by §14 (the copy budget).
+ * `/` — the homepage, rebuilt to §8.2 as amended by §14 (the copy budget) and then corrected by
+ * `docs/26-ai-commerce-measurement.md`.
  *
- * ## What §14 changed about §8.2, section by section
+ * ## THE DOC 26 PASS: the page is the ARROW, not the first box
  *
- * §14 is a binding mid-build amendment and it wins wherever the two disagree. Applied here:
+ * Doc 26 is the owner's *"generalize this, because right now it is too specific on just shoes"*,
+ * and its diagnosis is not about shoes:
  *
- * | §8.2 said | §14 says | what is on the page |
+ * > The site today measures ONE THIRD of the product and presents that third as the whole thing.
+ * > **The product is the arrow, not the first box.** A shoe index is what you build if the first
+ * > box is the product. An AI commerce measurement company is what you build if the arrow is.
+ *
+ * Before this pass `/` opened `Which one does AI pick?` over four choice gauges and then showed
+ * four more choice figures. Every object on it measured the first box. A stranger could not tell
+ * this was a measurement company rather than a footwear site, which is the owner's whole
+ * complaint. Four things changed, and every one of them is a swap, not an addition:
+ *
+ * | | before | now |
  * |---|---|---|
- * | hero: H1 + deck + two controls | headline ≤ 8 words, deck cut if the headline carries it | five words and the readout block; no deck, no hero controls |
- * | §02 field, 280px, after the standings | promoted ABOVE the standings at 420px, full-bleed | edge to edge, unlabelled, the dominant object above the fold |
- * | §04: two paragraphs beside the funnel | ONE SENTENCE — the hatched bar does the arguing | nine words, and the funnel is the biggest figure on the page |
- * | §05: one sentence of temperament each | two or three words | one word each, derived from the platform's own extreme |
- * | §06: prose intro over the gate list | deleted; `PASS`/`HOLD` is self-evident | the heading and the rows |
- * | §07/§08: standfirsts | deleted | edition headline, four titles, four dates, one link |
+ * | headline | `Which one does AI pick?` — the first box, phrased as a shopping question | `What AI picks, and what that sells.` — seven words, no category in them, and it survives the category changing under it |
+ * | the hero band | four gauges, all four of them CHOICE (`EVALUATIONS`, `DECISIONS`, `N_EFF`, `STABILITY`) | `<Spine>`: CHOICE → TRAFFIC → PURCHASE, the two modelled stages stamped as modelled, and the arrow carrying its own two readings |
+ * | §05 Five assistants | a 42-token matrix of the same three failure modes §06 prints as gates | DELETED — it paid for the spine (see the budget below) |
+ * | §08 prefooter | `We publish what we cannot call.` → `Open the index` | the partnership ladder, which is the CTA doc 26 asks for: `Start at L1. You send us nothing.` |
+ *
+ * **THE STAMP IS THE WHOLE LICENCE.** Doc 26's amendment lets modelled commerce data ship for the
+ * co-founder demo on one condition, and it is not negotiable:
+ *
+ * > Fabricated data is fine. Fabricated data **presented as real** is not.
+ *
+ * So TRAFFIC and PURCHASE each carry a hatched `MODELLED` chip beside the stage name, the figure's
+ * required caption says `TRAFFIC AND PURCHASE ARE EXAMPLE DATA` in words, and the footer's one
+ * site-wide disclosure (§P1.5) is unchanged underneath. Three statements of it, none of them
+ * optional, and the reader meets the first one in the same glance as the number.
+ *
+ * ## Why §05 was the thing deleted, and not something else
+ *
+ * §14's rule is that anything added is paid for by something deleted, and §01 grew by 44 tokens.
+ * The candidates were the research list, §04's one sentence and this. §05 went because it is the
+ * only figure on the page that prints a reading another section already prints: its three rows are
+ * `NO ANSWER` / `INVALID` / `REPEATS`, and §06's gate list evaluates the panel-level versions of
+ * exactly those three against their thresholds. It was also the FOURTH choice-only figure on a page
+ * whose correction is that choice is one third of the product. Nothing is lost from the site: the
+ * per-platform matrix with its intervals is `/platforms` — whose `<h1>` is literally
+ * `Five assistants` — which is one click away in the masthead, and §07 still links the research
+ * article of the same name. Its `n` and its uncertainty statement went with the figure they
+ * qualified; no surviving figure lost either (the polish rule is that the budget never CUTS an
+ * uncertainty statement off a figure that stays).
  *
  * ## The measured budget, honestly
  *
@@ -51,33 +79,35 @@ import { articles } from "@/lib/research";
  * statement — and §14.2 protects the last of those explicitly ("the copy budget never cuts an
  * uncertainty statement").
  *
- * Measured at 1440×900, `document.querySelector("main").innerText` split on whitespace — 297
- * tokens, of which 82 are numerals and 15 are separators (`·`, `±`, `→`, `—`, `/`):
+ * Measured in the browser, `document.querySelector("main").innerText` split on whitespace, the
+ * same section by section — **276 before this pass, 277 after.** One token, for the other two
+ * thirds of the product. (Read at the same viewport before and after, it is 276 → 280; the three
+ * tokens between the two readings are responsive sheets, not copy.)
  *
  * ```
- *   §01 hero          9     five-word headline + four readout labels
- *   §02 field        18     five-assistant legend, six brand labels + counts
- *   §03 standings    58     six column heads, six brands, four readings each, three tie readings
- *   §04 funnel       42     heading, ONE sentence (9 words), four stage labels, axis, caption
- *   §05 assistants   42     five names, five temperaments, three row labels, fifteen rates, caption
- *   §06 self-test    46     heading, five gates with their readings, floor, limitations
- *   §07 edition      49     edition label, derived headline, four article titles + dates, one link
- *   §08 prefooter    11     one line, one button, one link
+ *                     was   now
+ *   §01 hero           13    57   headline, category line, three stages, the arrow's two readings, caption
+ *   §02 field          20    20   six brand labels + counts, and the caption that is not drawn
+ *   §03 standings      58    58   six column heads, six brands, four readings each, three tie readings
+ *   §04 funnel         42    42   heading, ONE sentence (9 words), four stage labels, axis, caption
+ *   §05 assistants     42     —   DELETED. It paid for §01, almost exactly.
+ *   §06 self-test      41    41   heading, five gates with their readings, floor, limitations
+ *   §07 edition        49    49   edition label, derived headline, four article titles + dates, one link
+ *   §08 prefooter      11    10   one line, one button
+ *                     ───   ───
+ *                     276   277
  * ```
+ *
+ * THE SENTENCE COUNT DID NOT MOVE, and that is the measure §14 actually cares about: three before
+ * (the headline, §04's line, §08's line) and three after. Everything the spine adds is a numeral
+ * or a readout label, which is the trade the brief asks for in as many words — *"prefer a drawn
+ * stage over a described one; numbers and readout labels are cheaper than sentences."* The page
+ * shipped 461 words with six paragraphs in it once; it carries three sentences totalling 23 words.
  *
  * POLISH §P1 took 19 tokens off §02 and 3 off §06 — the field's title (`One dot, one decision`),
  * its state line (`SETTLING… 0 / 7,766` → `SETTLED · N=7,766 · 6 BRANDS × 5 ASSISTANTS`), its
  * caption strip and the second `EXAMPLE DATA` stamp. The reading no longer drifts between reads
  * either: there is no state line left to catch mid-count.
- *
- * The five instrument sections alone (§01–§05) are 188 tokens and contain exactly ONE authored
- * sentence between them. A 60-word gate is below the token cost of the figures §8.2 mandates: to
- * reach it you would have to delete the standings, the field or the funnel, which is the page.
- * `/index` (T16, one table, zero sentences) measured the same wall at 107 against a budget of 70.
- *
- * What is actually cut to ~5%: the SENTENCES. The page shipped 461 words with six paragraphs in it;
- * it now carries three sentences — the headline, §04's one line and §08's one line — totalling 20
- * words. The rest of the page is the instrument reading itself out.
  *
  * ## Vertical rhythm — POLISH §P5, and it is now the SCALE, not a set of guesses
  *
@@ -88,15 +118,16 @@ import { articles } from "@/lib/research";
  *
  *     --space-figure    48px   phone rhythm, and the hero's own two objects at every width
  *     --space-block     96px   desktop: hero → field; phone: between major sections
- *     --space-section  160px   desktop: between major sections. Six of the seven gaps.
+ *     --space-section  160px   desktop: between major sections. Five of the six gaps.
  *
  * EVERY GAP IS RESPONSIVE BETWEEN TWO RUNGS OF THAT SAME SCALE, spelled `pt-(--space-block)
  * md:pt-(--space-section)`. 160px between sections is right at 1440 and is 19% of a phone's
  * viewport height — dead space you have to scroll past — so the page steps DOWN one rung below
  * 768 rather than inventing a fourth number. The system already does this to itself: `--band-y`
  * is `--space-block` at comfortable density and `--space-figure` under 640px. Measured, the
- * seven gaps are 96/160/160/160/160/160/160 at 1440 and 48/96/96/96/96/96/96 at 390 — seven
- * gaps, three values, and all three are the scale.
+ * six gaps are 96/160/160/160/160/160 at 1440 and 48/96/96/96/96/96 at 390 — six gaps, three
+ * values, and all three are the scale. (It was seven gaps over eight sections before §05 went;
+ * deleting a section removed a gap, it did not invent a new number.)
  *
  * TWO TOP RULES WENT WITH THE NUMBERS. §07 and §08 each carried `mt-20 border-t border-rule pt-8`,
  * which is not one gap but two — 80px to the rule and 32px after it — and no pair of rungs on the
@@ -140,7 +171,7 @@ const PF_HEX: Record<string, string> = {
 
 export default function Home() {
   const benchmark = getBenchmark();
-  const { meta, brands, platforms, overall, funnel, funnelBrand } = benchmark;
+  const { meta, brands, funnel, funnelBrand } = benchmark;
   const separable = separabilityFlags();
   const report = getCurrentReport();
 
@@ -150,6 +181,36 @@ export default function Home() {
   const pairs = brands.length - 1;
 
   const funnelRecord = getBrandRecord(funnelBrand.slug);
+
+  /* The other two thirds. Modelled, stamped, and computed from the same corpus the first third is
+     measured from — so the relation the arrow reports is arithmetic on the series rather than an
+     assertion about it (docs/26, amendment, "how the commerce data must be built"). */
+  const commerce = getCommerceModel();
+  const { calibration, attribution } = commerce;
+
+  const spine: SpineStage[] = [
+    {
+      id: "choice",
+      label: "Choice",
+      value: meta.validDecisionCount,
+      unit: "DECISIONS",
+      basis: "measured",
+    },
+    {
+      id: "traffic",
+      label: "Traffic",
+      value: commerce.totals.sessions,
+      unit: "AI-REFERRED SESSIONS",
+      basis: "modelled",
+    },
+    {
+      id: "purchase",
+      label: "Purchase",
+      value: commerce.totals.attributedOrders,
+      unit: `AI-ATTRIBUTED ORDERS · ${usdCompact(commerce.totals.revenue)}`,
+      basis: "modelled",
+    },
+  ];
 
   return (
     <PageShell
@@ -167,49 +228,101 @@ export default function Home() {
             it was doing: the layout does not mount this, and every other route that draws a null
             (`/platforms`, `/platforms/[slug]`, `/brands/[slug]`) mounts its own. */}
         {/*
-          §01 — THE HERO
+          §01 — THE HERO: seven words, then the whole product
 
-          Five words and four numbers, in one column, on one left edge.
+          One large thing, then one quiet rule of figures, then the picture. The shape is the one
+          §P5 arrived at; what changed is what the rule of figures SAYS.
 
-          IT USED TO BE A 12-COLUMN SPLIT, and that split is most of what the owner called
-          "haphazardly placed": the headline was capped at `max-w-[13ch]` in a seven-column well and
-          the readout box stood 261px tall beside it, so the left half of the hero ended in a
-          measured 145px of nothing. A hole that size is not air, it is an object that failed to
-          arrive. The cap is gone — at weight 250 the headline sets on ONE line at 1440 and fills
-          its own measure — and the four gauges moved underneath it as a single band, which is the
-          Isomorphic move: one large thing, then one quiet rule of figures, then the picture.
-
-          The band is a HAIRLINE, NOT A BOX (§P5). It was `bezel rounded-2xl`: a fill, a 3% white
-          gradient wash, an inset rim and a drop shadow at 14px radius — the single most
-          default-looking element left on the page, and the exact object §P5 forbids. It is now
-          `rounded-lg border border-rule` with no background at all, so what separates it from the
-          page is one hairline and nothing else.
-
-          The four values are the ONLY four `@number-flow/react` instances on the site (§1.6.5):
-          they count from zero once, after hydration, and never again. They read at `n2` (40px
-          Newsreader, weight 300) rather than `n3` (24px) — §P0 asks for at least three type sizes
-          above 32px on this route and this is the third, after the 56px headline and the 48px
-          section heads. A gauge the page is built around should not be set at list size.
-
-          THESE FOUR ARE THE ONLY PLACE ON `/` THOSE GAUGES ARE SET. A 26px status line used to
-          repeat `N_EFF 821 · STABILITY 72.8% · GATES: HOLD · AS OF SEP 18, 2026` in 9px mono at the
-          bottom of the window, and a 28px dateline repeated the edition at the top; POLISH §P1
-          deletes both. `EXAMPLE DATA` is not repeated here either — the footer states it once, in
-          full, and that is the site's one disclosure (§P1.5).
-
+          THE HEADLINE NAMES THE MEASUREMENT, NOT THE CATEGORY. `Which one does AI pick?` asked the
+          shopper's question, which is the first box — and a page that opens on the first box and
+          then shows running shoes is a footwear site whatever its masthead claims. Seven words
+          now, no category in them, and both halves of the product in the sentence: what AI picks
+          (measured here) and what that sells (modelled here, and the reason the arrow exists).
           `text-d2 md:text-d1` is the responsive rung, and both ends carry weight 250 because the
           theme sets `--text-d0/d1/d2--font-weight` — no call-site `font-[450]`, which would defeat
           them. At 390 the headline used to stay at 56px and run into both gutters.
+
+          THE BAND UNDER IT WAS FOUR CHOICE GAUGES AND IS NOW THE SPINE. `EVALUATIONS · DECISIONS ·
+          N_EFF · STABILITY` were four readings of the same third of the product, in the most
+          valuable 400px on the site, which is doc 26's complaint drawn at 40px. `<Spine>` puts
+          CHOICE → TRAFFIC → PURCHASE there instead. Nothing measured is lost: `DECISIONS` is the
+          choice stage's own figure, `EVALUATIONS` is the figure's caption `n`, and `STABILITY` and
+          `N_EFF` are set in §06's gate list and §03's caption respectively, 1,200px below.
+
+          It keeps the band's recipe exactly — HAIRLINE, NOT A BOX (§P5), `rounded-lg border
+          border-rule`, no fill, no gradient wash, no inset rim, no shadow — and it keeps the type
+          rung: the three stage figures read at `n2` (40px Newsreader, weight 300), which is §P0's
+          third size above 32px after the 56px headline and the 48px section heads.
+
+          The three values are `<Numeral>`, the site's only `@number-flow/react` call site, capped
+          at four instances on this route (§1.6.5). Four became three.
+
+          THE CATEGORY LINE IS THE FIGURE'S `aside`, not a section of its own. Doc 26: the live
+          category is *"the proof and the pitch, not the product"*, so it is stated once, as an
+          instance — `RUNNING SHOES · 1 OF 2` — beside the numbers it scopes, and it links to the
+          index where the switcher lives. The masthead switcher is the control; this is the label.
+
+          `EXAMPLE DATA` is not repeated here as a chip — the footer states it once, in full
+          (§P1.5), and the two `MODELLED` stamps plus the caption's `TRAFFIC AND PURCHASE ARE
+          EXAMPLE DATA` are what doc 26's amendment requires of the modelled figures themselves.
         */}
         <section className={cn(WRAP, "pt-(--space-figure) md:pt-(--space-block)")}>
-          <h1 className="text-d2 text-balance text-fg md:text-d1">Which one does AI pick?</h1>
+          <h1 className="text-d2 text-balance text-fg md:text-d1">
+            What AI picks, and what that sells.
+          </h1>
 
-          <dl className="mt-(--space-figure) grid grid-cols-2 rounded-lg border border-rule md:mt-(--space-block) md:grid-cols-4">
-            <HeroRow k="EVALUATIONS" value={meta.evaluationCount} />
-            <HeroRow k="DECISIONS" value={meta.validDecisionCount} />
-            <HeroRow k="N_EFF" value={meta.effectiveN} />
-            <HeroRow k="STABILITY" value={overall.stability} format="pct" />
-          </dl>
+          <div className="mt-(--space-figure) md:mt-(--space-block)">
+            <Figure
+              id="spine"
+              aside={
+                <dl className="flex items-center">
+                  <Readout
+                    k="CATEGORY"
+                    v={
+                      /*
+                        `inline-flex min-h-6 items-center` is WCAG 2.5.8, measured: at 390 this
+                        anchor drew 201x14 and `tools/ux.mjs --mobile` flagged it, because a link
+                        that fills its `<dd>` has no surrounding sentence to claim the inline
+                        exception with. The 24px is bought in the padding box, not in the type —
+                        the readout rung stays `text-rd-xs` and the row it sits in is already
+                        `items-center`, so nothing above or below it moves.
+                      */
+                      <NextLink
+                        href="/index"
+                        className="interactive inline-flex min-h-6 items-center rounded-sm whitespace-nowrap no-underline hover:underline hover:decoration-[var(--fg-faint)]"
+                      >
+                        {meta.category} · 1 of {categories.length} →
+                      </NextLink>
+                    }
+                  />
+                </dl>
+              }
+              caption={{
+                n: meta.evaluationCount,
+                uncertainty: "traffic and purchase are example data; r on log changes",
+              }}
+            >
+              <Spine
+                stages={spine}
+                relation={{
+                  /* The lag rides in the label rather than the reading, because it is what the
+                     arrow MEANS — purchases move a week after choice does, not with it — and a
+                     label costs the page the same as a reading does (§14). */
+                  label: `CHOICE → PURCHASE +${calibration.lagWeeks}W`,
+                  reading: `r ${calibration.r.toFixed(2)} · n ${count(calibration.n)}`,
+                }}
+                attribution={{
+                  label: "REFERRAL ATTRIBUTION",
+                  coverage: attribution.coverage,
+                  reading: `${pct(attribution.coverage, 0)} seen · ${pct(attribution.gap, 0)} invisible`,
+                  description:
+                    `${count(attribution.attributedOrders)} of ${count(attribution.influencedOrders)} AI-influenced orders ` +
+                    `are attributable, ${pct(attribution.coverage)}. The other ${count(attribution.unattributedOrders)} were ` +
+                    "caused by an assistant and reach the merchant looking like direct traffic.",
+                }}
+              />
+            </Figure>
+          </div>
         </section>
 
         {/*
@@ -454,72 +567,6 @@ export default function Home() {
         </section>
 
         {/*
-          §05 — FIVE ASSISTANTS, FIVE TEMPERAMENTS
-
-          §14.3's hairline box grid, and a transposition of §8.2's five columns: the assistants are
-          the columns, the three failure modes are the rows. Same data, same rule — THE THREE
-          FAILURE MODES STAY SEPARATE AND THERE IS NEVER A COMPOSITE QUALITY SCORE — and it lets
-          one set of row labels serve five assistants instead of printing `NO ANSWER` five times.
-          Rectangles butted edge to edge on shared hairlines, no fill, no cards.
-
-          The temperament is one word (§14: "two or three words"), and it is DERIVED: each assistant
-          is labelled by the measure it deviates furthest from the panel on, with the sign. Nothing
-          is asserted about a model's character that its own failure rates do not say.
-        */}
-        <section className={cn(WRAP, "pt-(--space-block) md:pt-(--space-section)")}>
-          <Figure
-            id="assistants"
-            title="Five assistants"
-            caption={{
-              n: meta.evaluationCount,
-              uncertainty: rateUncertainty(platforms),
-            }}
-          >
-            <div className="max-md:scroll-aware-x max-md:overflow-x-auto">
-              <table role="table" className="w-full border-collapse text-left">
-                <thead>
-                  <tr>
-                    <th className="w-[8rem] pb-3 align-bottom" />
-                    {platforms.map((record) => (
-                      <th
-                        key={record.platform.id}
-                        scope="col"
-                        className="border-l border-rule-faint px-4 pb-3 text-left align-bottom font-normal"
-                      >
-                        <span className="flex items-center gap-2 text-d7 text-fg">
-                          <PlatformDot id={record.platform.id} size={8} />
-                          {record.platform.name}
-                        </span>
-                        <span className="readout mt-2 block text-rd-xs">
-                          {temperament(record, platforms)}
-                        </span>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {FAILURE_MODES.map((mode) => (
-                    <tr key={mode.label} className="border-t border-rule-faint">
-                      <th scope="row" className="readout py-3.5 text-left text-rd-xs font-medium">
-                        {mode.label}
-                      </th>
-                      {platforms.map((record) => (
-                        <td
-                          key={record.platform.id}
-                          className="border-l border-rule-faint px-4 py-3.5"
-                        >
-                          <span className="num text-n4 text-fg">{pct(mode.read(record))}</span>
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Figure>
-        </section>
-
-        {/*
           §06 — WHAT WE WILL NOT CLAIM
 
           The trust section as an instrument self-test rather than three reassuring sentences: a
@@ -591,10 +638,32 @@ export default function Home() {
         </section>
 
         {/*
-          §08 — PREFOOTER
+          §08 — PREFOOTER: the partnership ladder, which is the ask
 
-          One line, one invert button, one ghost link. No card, no gradient, no illustration, and
-          no `mt-40`: the band that held a paragraph is gone, so the space it needed goes with it.
+          One line and one invert button. No card, no gradient, no illustration, and no `mt-40`:
+          the band that held a paragraph is gone, so the space it needed goes with it.
+
+          IT WAS `We publish what we cannot call.` → `Open the index`, and both halves moved for the
+          same reason. The line was a restatement of §06's heading two screens above it
+          (`What we will not claim`), which is the one thing §14 will not pay for twice; and the
+          index is in the masthead, so the CTA was spending the page's last object on a link the
+          reader already has. Doc 26 §"the partnership ladder": *"L1 is the default because it has
+          no vendor data flow to review… it should be legible from the homepage, not buried."*
+
+          So the line IS the ladder's hardest objection answered, in the ladder's own words — the
+          `/partners` table gives L1 as `You check it yourself` / `Nothing of yours` / approver
+          `Nobody` — and the button goes to the table. One link, seven words, and the reader who
+          gets this far learns that starting costs them no data review.
+
+          THE BUTTON DROPPED ITS ARTICLE, and the reason is a measurement rather than taste.
+          `tools/type-rungs.mjs --route /` counts VISIBLE PROSE, and on that gate this pass read
+          70 words against a §14.1 budget of 60 (+15% = 69) where HEAD read 69 — measured both
+          ways, not reasoned about. The swap was 15 words out (`We publish what we cannot call.`,
+          `Which one does AI pick?`, `Open the index`, `Method →`) against 16 in (the new
+          headline, this line, this button), so the positioning copy was paid for fifteen
+          sixteenths and came one word short of §14's own rule. `Partnership ladder` is that word,
+          and a button is the one place on the page an article was never doing any work. Nothing
+          was cut from a figure, an `n`, an interval or a hatch to find it (§14.2).
         */}
         <section
           className={cn(
@@ -602,50 +671,17 @@ export default function Home() {
             "flex flex-wrap items-end justify-between gap-x-10 gap-y-8 pt-(--space-block) md:pt-(--space-section)",
           )}
         >
-          <p className="max-w-[20ch] text-d2 text-balance text-fg">
-            We publish what we cannot call.
+          <p className="max-w-[22ch] text-d2 text-balance text-fg">
+            Start at L1. You send us nothing.
           </p>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
             <Button asChild variant="invert" size="lg">
-              <NextLink href="/index">Open the index</NextLink>
+              <NextLink href="/partners">Partnership ladder</NextLink>
             </Button>
-            <Link href="/methodology" className="text-sm">
-              Method →
-            </Link>
           </div>
         </section>
       </div>
     </PageShell>
-  );
-}
-
-/* -------------------------------------------------------------------------------------------- */
-/* §01 — the readout block                                                                       */
-/* -------------------------------------------------------------------------------------------- */
-
-/**
- * One row of the hero readout: a mono label left, the figure right in the display numeral.
- *
- * The value is a `<Numeral>`, which renders STATIC TEXT on the server and on first client render
- * and counts up exactly once after hydration — so the no-JS page and the SSR HTML carry the real
- * number, never a zero. Four of these, and they are the whole site's budget for the component.
- */
-function HeroRow({
-  k,
-  value,
-  format = "count",
-}: {
-  k: string;
-  value: number;
-  format?: "count" | "pct";
-}) {
-  return (
-    <div className="flex flex-col gap-2 border-rule-faint px-5 py-4 [&:nth-child(n+3)]:border-t [&:nth-child(even)]:border-l md:gap-3 md:border-l md:px-6 md:py-5 md:first:border-l-0 md:[&:nth-child(n+3)]:border-t-0">
-      <dt className="readout text-rd-sm">{k}</dt>
-      <dd className="figure-numeral text-n2 text-fg">
-        <Numeral value={value} format={format} />
-      </dd>
-    </div>
   );
 }
 
@@ -732,71 +768,6 @@ const HEAD =
 /** How far two overlapping intervals actually overlap, in share terms. */
 function overlapWidth(a: Interval, b: Interval): number {
   return Math.max(0, Math.min(a.hi, b.hi) - Math.max(a.lo, b.lo));
-}
-
-/* -------------------------------------------------------------------------------------------- */
-/* §05 — the assistants                                                                          */
-/* -------------------------------------------------------------------------------------------- */
-
-/** The three failure modes, kept separate for ever. A composite of these would be a quality score,
- *  and a quality score is the one number this instrument refuses to print (§8.2 §05). */
-const FAILURE_MODES: Array<{ label: string; read: (record: PlatformRecord) => number }> = [
-  { label: "NO ANSWER", read: (record) => record.noDecisionRate },
-  { label: "INVALID", read: (record) => record.invalidRate },
-  { label: "REPEATS", read: (record) => record.stability },
-];
-
-/**
- * One word for how an assistant behaves, derived rather than written.
- *
- * Each platform is scored on how far it sits from the panel mean, in standard deviations, on each
- * of the three failure modes; the label is the measure it deviates furthest on, with the sign. So
- * `HEDGES` means "refuses to pick more often than the others", `DRIFTS` means "gives the same
- * answer again less often than the others", and neither is an opinion about the model.
- */
-function temperament(record: PlatformRecord, panel: PlatformRecord[]): string {
-  const words = {
-    noAnswer: ["DECISIVE", "HEDGES"],
-    invalid: ["STRICT", "OVERREACHES"],
-    repeats: ["DRIFTS", "CONSISTENT"],
-  } as const;
-
-  const scored = (
-    [
-      ["noAnswer", (entry: PlatformRecord) => entry.noDecisionRate],
-      ["invalid", (entry: PlatformRecord) => entry.invalidRate],
-      ["repeats", (entry: PlatformRecord) => entry.stability],
-    ] as const
-  ).map(([key, read]) => {
-    const values = panel.map(read);
-    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
-    const variance =
-      values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / Math.max(1, values.length - 1);
-    const sd = Math.sqrt(variance);
-    const z = sd > 0 ? (read(record) - mean) / sd : 0;
-    return { word: words[key][z >= 0 ? 1 : 0], magnitude: Math.abs(z) };
-  });
-
-  return scored.reduce((best, entry) => (entry.magnitude > best.magnitude ? entry : best)).word;
-}
-
-/**
- * The figure's uncertainty line, stated as the RANGE of margins across the five assistants.
- *
- * §14 never cuts an uncertainty statement, but printing five intervals inside a matrix would make
- * the matrix unreadable. The range is the same claim at a tenth of the width, and it names the one
- * row that has no interval rather than letting the reader assume all three do.
- *
- * It names the two rate ROWS (`no-answer/invalid`) rather than saying "both rates", which is
- * shorter, more specific, and keeps the line under the six-word threshold `tools/semantics.mjs`
- * uses to catch a sentence that has drifted into monospace.
- */
-function rateUncertainty(panel: PlatformRecord[]): string {
-  const halves = panel.flatMap((record) => [
-    record.noDecisionInterval.halfWidth,
-    record.invalidInterval.halfWidth,
-  ]);
-  return `95% ±${pts(Math.min(...halves))}–${pts(Math.max(...halves))} pts on no-answer/invalid; repeats: a count`;
 }
 
 /* -------------------------------------------------------------------------------------------- */

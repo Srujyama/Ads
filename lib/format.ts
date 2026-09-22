@@ -6,6 +6,11 @@
 import type {
   ConstraintCode,
   Experience,
+  HeadphoneConnectivity,
+  HeadphoneExperience,
+  HeadphoneForm,
+  HeadphonePriority,
+  HeadphoneUseCase,
   PlatformId,
   Priority,
   ReasonCode,
@@ -82,12 +87,17 @@ export function timeOfDay(iso: string): string {
   });
 }
 
+/**
+ * Reason labels.
+ *
+ * Seven of these are shared across every category — price, evidence, availability, appearance,
+ * brand familiarity and durability mean the same thing on any shelf. The `fit-*` codes are
+ * category-scoped by construction: what "fit" means is the one thing two categories cannot share,
+ * so running shoes and wireless headphones each contribute their own block and neither inherits
+ * the other's. A third category adds a third block here and changes nothing above it.
+ */
 export const REASON_LABEL: Record<ReasonCode, string> = {
-  "fit-cushion": "Cushioning fit",
-  "fit-stability": "Stability fit",
-  "fit-weight": "Weight and pace",
-  "fit-surface": "Surface suitability",
-  "fit-width": "Width availability",
+  // Shared
   "value-price": "Price and value",
   "evidence-reviews": "Review evidence",
   "evidence-specs": "Specification evidence",
@@ -95,6 +105,22 @@ export const REASON_LABEL: Record<ReasonCode, string> = {
   style: "Appearance",
   "brand-trust": "Brand familiarity",
   durability: "Durability",
+
+  // Running shoes
+  "fit-cushion": "Cushioning fit",
+  "fit-stability": "Stability fit",
+  "fit-weight": "Weight and pace",
+  "fit-surface": "Surface suitability",
+  "fit-width": "Width availability",
+
+  // Wireless headphones
+  "fit-noise": "Noise cancellation",
+  "fit-sound": "Sound quality",
+  "fit-battery": "Battery life",
+  "fit-comfort": "Long-wear comfort",
+  "fit-calls": "Call clarity",
+  "fit-form": "Form factor",
+  "fit-connectivity": "Connectivity",
 };
 
 /**
@@ -102,11 +128,6 @@ export const REASON_LABEL: Record<ReasonCode, string> = {
  * ends in "publish more content", the category has been lost.
  */
 export const REASON_OWNER: Record<ReasonCode, string> = {
-  "fit-cushion": "Product",
-  "fit-stability": "Product",
-  "fit-weight": "Product",
-  "fit-surface": "Product",
-  "fit-width": "Assortment",
   "value-price": "Price",
   "evidence-reviews": "Evidence",
   "evidence-specs": "Evidence",
@@ -114,6 +135,20 @@ export const REASON_OWNER: Record<ReasonCode, string> = {
   style: "Product",
   "brand-trust": "Representation",
   durability: "Product",
+
+  "fit-cushion": "Product",
+  "fit-stability": "Product",
+  "fit-weight": "Product",
+  "fit-surface": "Product",
+  "fit-width": "Assortment",
+
+  "fit-noise": "Product",
+  "fit-sound": "Product",
+  "fit-battery": "Product",
+  "fit-comfort": "Product",
+  "fit-calls": "Product",
+  "fit-form": "Assortment",
+  "fit-connectivity": "Product",
 };
 
 /**
@@ -139,10 +174,17 @@ export const WEIGHT_LABEL: Record<WeightKey, string> = Object.fromEntries(
 ) as Record<WeightKey, string>;
 
 export const CONSTRAINT_LABEL: Record<ConstraintCode, string> = {
+  // Shared
   "budget-exceeded": "Budget exceeded",
+  "out-of-stock": "Not purchasable now",
+
+  // Running shoes
   "width-unavailable": "Width unavailable",
   "surface-mismatch": "Wrong surface",
-  "out-of-stock": "Not purchasable now",
+
+  // Wireless headphones
+  "form-unavailable": "Wrong form factor",
+  "connectivity-missing": "Missing connectivity",
 };
 
 /**
@@ -195,6 +237,53 @@ export const SURFACE_LABEL: Record<Surface, string> = {
   trail: "Trail",
   track: "Track",
   treadmill: "Treadmill",
+};
+
+/* ---- Wireless headphones -------------------------------------------------------------------- */
+
+/**
+ * The second category's facet labels, declared beside the pilot's rather than replacing them.
+ *
+ * `HEADPHONE_USE_CASE_LABEL` and `USE_CASE_LABEL` are different maps over different unions, which
+ * is the whole point: a page renders the facets of the category it is showing, and a category with
+ * no use for "Trail" never has to pretend it has one.
+ */
+export const HEADPHONE_USE_CASE_LABEL: Record<HeadphoneUseCase, string> = {
+  commute: "Noisy commute",
+  "office-calls": "Calls in an open-plan office",
+  "long-haul-travel": "Long-haul travel",
+  workout: "Gym and running",
+  "home-listening": "Listening at home",
+  "study-focus": "Study and focus",
+};
+
+export const HEADPHONE_PRIORITY_LABEL: Record<HeadphonePriority, string> = {
+  "noise-cancelling": "Noise cancellation",
+  "sound-quality": "Sound quality",
+  "battery-life": "Battery life",
+  comfort: "Comfort",
+  "call-clarity": "Call clarity",
+  value: "Value",
+};
+
+export const HEADPHONE_EXPERIENCE_LABEL: Record<HeadphoneExperience, string> = {
+  casual: "Casual listener",
+  enthusiast: "Enthusiast",
+  audiophile: "Audiophile",
+};
+
+export const HEADPHONE_FORM_LABEL: Record<HeadphoneForm, string> = {
+  "over-ear": "Over-ear",
+  "on-ear": "On-ear",
+  "in-ear": "In-ear",
+  "open-ear": "Open-ear",
+};
+
+export const HEADPHONE_CONNECTIVITY_LABEL: Record<HeadphoneConnectivity, string> = {
+  multipoint: "Multipoint pairing",
+  "wired-option": "Wired option",
+  "low-latency": "Low latency",
+  "spatial-audio": "Spatial audio",
 };
 
 export const PLATFORM_VAR: Record<PlatformId, string> = {
