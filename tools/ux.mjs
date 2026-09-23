@@ -441,8 +441,22 @@ if (run("menu") && !MOBILE) {
       let lost = null;
       const STEPS = 24;
       for (let s = 0; s <= STEPS; s++) {
-        const px = geo.trigger.x + (x - geo.trigger.x) * (s / STEPS);
-        const py = geo.trigger.y + (geo.panel.t + 12 - geo.trigger.y) * (s / STEPS);
+        /*
+         * AN L, NOT A DIAGONAL. Interpolating straight from the trigger to the panel's far corner
+         * cuts across the bar row, and at 1440 that path crosses whatever sits next to the trigger
+         * at y=66 — which used to be another panelled item (hand-over, allowed) and is now
+         * `Research`, a plain link. Reported as "the menu closes before it gets there"; measured by
+         * hand, closing there is CORRECT, because the pointer is on Research.
+         * A reader reaching into a panel drops into it first and then moves along it, so the walk
+         * now does the same: the first third goes straight down through the 8px gap into the
+         * panel, the rest travels horizontally inside it. That still catches the failure this
+         * exists to catch — dead space between bar and panel, or a panel that closes while the
+         * pointer is inside it — and stops asserting a path nobody takes.
+         */
+        const DROP = 0.34;
+        const t = s / STEPS;
+        const py = geo.trigger.y + (geo.panel.t + 12 - geo.trigger.y) * Math.min(1, t / DROP);
+        const px = t <= DROP ? geo.trigger.x : geo.trigger.x + (x - geo.trigger.x) * ((t - DROP) / (1 - DROP));
         await page.mouse.move(px, py);
         if (!lost) {
           const orphan = await page.evaluate(([i, x, y]) => {

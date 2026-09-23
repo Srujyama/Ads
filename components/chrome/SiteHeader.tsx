@@ -77,7 +77,7 @@ export function SiteHeader({
    * six destinations that answer 404. The one thing in the bar that follows the route is the
    * switcher, which is a control rather than an index.
    */
-  const { brands, platforms, clusters, meta } = getBenchmark();
+  const { brands, clusters, meta } = getBenchmark();
   const state = (id: string) => navState(id, current, inSection);
   const categories = categoryOptions();
   const activeCategory = findCategorySlug(categories, category);
@@ -128,6 +128,7 @@ export function SiteHeader({
                 "80.6%" beside the word Index reads as a share of something else. §14 promotes a
                 number over a sentence, not a number over its meaning. */}
             <NavMenuRow href="/index" label="Index" />
+            <NavMenuRow href="/platforms" label="Assistants" />
             <NavMenuRow href="/movers" label="Movers" />
             <NavMenuRow href="/compare" label="Compare" />
             {/*
@@ -161,17 +162,11 @@ export function SiteHeader({
             ))}
           </NavMenuPanel>
 
-          <NavMenuPanel label="Assistants" state={state("platforms")}>
-            <NavMenuRow href="/platforms" label="Assistants" figure={String(meta.platformCount)} />
-            <NavMenuSeparator />
-            {platforms.map((record) => (
-              <NavMenuRow
-                key={record.platform.id}
-                href={`/platforms/${record.platform.slug}`}
-                label={record.platform.name}
-              />
-            ))}
-          </NavMenuPanel>
+          {/* The Assistants PANEL is gone with the Assistants nav word: /platforms is a cut of the
+              same corpus as /index, so it is a row inside the Index panel now, and the five
+              per-assistant pages are one click further on the page that lists them. ⌘K still
+              indexes every assistant by name, which is how anyone who knows what they want gets
+              there fastest anyway. */}
 
           {/* Named, not sliced: the two sections above are the ones with panels, and an ordering
               change in `NAV` must not silently turn Decisions into a dropdown. */}
@@ -188,7 +183,9 @@ export function SiteHeader({
           </Button>
           <Button asChild variant="invert" size="md" className="hidden md:inline-flex">
             <NextLink href="/partners">
-              Founding study <span aria-hidden>→</span>
+              {/* Not "Book a demo". We sell measurement, not seats — the ask is for a category
+                  to be measured, and the CTA should name the thing being bought. */}
+              Request a category study <span aria-hidden>→</span>
             </NextLink>
           </Button>
           <MobileNav className="lg:hidden" groups={mobileGroups()} />
@@ -231,7 +228,7 @@ export function SiteHeader({
 }
 
 /** The two sections deep enough to be worth a panel. Everything else is one link. */
-const PANELLED = ["index", "platforms"];
+const PANELLED = ["index"];
 
 /**
  * Every category with a run, with the URL that points the instrument at it.

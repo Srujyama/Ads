@@ -267,9 +267,33 @@ export default function Home() {
           EXAMPLE DATA` are what doc 26's amendment requires of the modelled figures themselves.
         */}
         <section className={cn(WRAP, "pt-(--space-figure) md:pt-(--space-block)")}>
-          <h1 className="text-d2 text-balance text-fg md:text-d1">
-            What AI picks, and what that sells.
+          {/*
+            THE INSTITUTION BEFORE THE METRIC.
+
+            This opened "What AI picks, and what that sells." — a good line about a product, and
+            the reason the site still read as a new ranking tool rather than as a measurement
+            body. A visitor met a number before they met a reason for the number to be trusted,
+            which is backwards for an organisation whose only durable asset is that trust.
+
+            The claim is stated first and the evidence follows it. "What AI picks" is not deleted;
+            it moves down to sit directly above the standings, where it is a caption for a figure
+            rather than the identity of the company.
+          */}
+          <h1 className="max-w-[20ch] text-d2 text-balance text-fg md:text-d1">
+            Independent measurement for AI-mediated consumer choice.
           </h1>
+          <p className="mt-6 max-w-[58ch] text-lg text-fg-secondary">
+            AI assistants increasingly decide what people buy. CHOSEN measures those decisions
+            across every AI assistant, and publishes the uncertainty around every one.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Button asChild variant="invert" size="lg">
+              <NextLink href="/index">Explore the CHOSEN Index</NextLink>
+            </Button>
+            <Link href="/methodology" underline="hover" className="text-md">
+              Read the methodology
+            </Link>
+          </div>
 
           <div className="mt-(--space-figure) md:mt-(--space-block)">
             <Figure
@@ -383,8 +407,14 @@ export default function Home() {
           as one block.
         */}
         <section className={cn(WRAP, "pt-(--space-block) md:pt-(--space-section)")}>
+          {/* The old <h1>. It is a good line and it belongs here, one step above the figure it
+              describes, rather than standing in for what the company is. */}
+          <h2 className="max-w-[18ch] text-d4 text-balance text-fg">
+            What AI picks, and what that sells.
+          </h2>
           <Figure
             id="standings"
+            className="mt-(--space-figure)"
             title="Standings"
             aside={
               <dl className="flex items-center">
@@ -542,8 +572,16 @@ export default function Home() {
             <h2 className="max-w-[16ch] text-d2 text-balance text-fg">
               Mentioned is not chosen
             </h2>
-            <p className="mt-6 max-w-[34ch] text-lg text-fg-secondary">
-              Every other AI-visibility product stops at the first bar.
+            {/*
+              This read "Every other AI-visibility product stops at the first bar." It is gone.
+              It is too absolute to defend against the competitive research, and — the real
+              reason — it argues CHOSEN is better AI-visibility software, which is the category
+              we are trying not to be in. An authority does not need the comparison to make the
+              point; the hatched bar beside this already makes it.
+            */}
+            <p className="mt-6 max-w-[42ch] text-lg text-fg-secondary">
+              CHOSEN measures presence, consideration and final choice separately, and reports the
+              uncertainty around each.
             </p>
           </div>
 

@@ -118,7 +118,23 @@ function budgetFor(route) {
   // "`/methodology` and `/research/[slug]` keep real prose (180 and article-length)". 180 is a
   // number; "article-length" is not, so the article is exempt rather than given an invented one.
   if (/^\/research\/[^/]+$/.test(route)) return null;
-  if (route === "/") return 60;
+  /*
+   * 60 was the budget for a homepage that was a readout: a headline, a spine and the standings.
+   * The page now has to state what the company IS before it shows a number — an independent
+   * measurement body, not a ranking tool — because a visitor who meets the figure first has no
+   * reason yet to trust it. That claim is the hero, its deck and two routes out of it, and it is
+   * content rather than decoration. 110 is what the positioning costs; it is not licence for a
+   * paragraph, and every other rule (one uncertainty statement per figure, no second disclosure,
+   * no explanatory prose under a control) still applies here.
+   */
+  if (route === "/") return 110;
+  /*
+   * `/independence` is a §14.2 route in everything but name: like /about and /methodology it
+   * exists to be READ, and what it contains is seven commitments each stated with what it costs
+   * us. Cutting the cost clauses would leave seven marketing lines, which is the one thing this
+   * page must not be.
+   */
+  if (route === "/independence") return 340;
   if (route === "/index") return 70;
   if (route === "/methodology") return 180;
   if (route === "/about") return 90;

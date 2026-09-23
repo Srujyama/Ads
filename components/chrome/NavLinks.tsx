@@ -31,11 +31,27 @@ import { cn } from "@/lib/cn";
  */
 export type NavEntry = { id: string; label: string; href: string };
 
+/*
+ * THE BAR RANKS THE COMPANY, NOT THE SURFACES.
+ *
+ * `Assistants` came out and `Independence` went in, and the swap is the positioning argument in
+ * four words. /platforms is a measurement surface — a cut of the same corpus as /index — and it
+ * moves into the Index panel beside Decisions, Movers and Scenarios, which is where the other
+ * cuts already live. /independence is not a surface; it is the claim that the measurement can be
+ * trusted, which is the one thing a competitor selling optimisation cannot put in its own bar.
+ *
+ * Research moves to second. The moat is published work nobody else has measured correctly, and a
+ * bar that lists Research level with everything else says the opposite.
+ *
+ * The count is unchanged at four, deliberately: the bar's budget is destinations, and the
+ * category switcher already spends the slack (see the note above about `Wireless headphones`
+ * wrapping the ⌘K trigger at 1440).
+ */
 export const NAV: NavEntry[] = [
   { id: "index", label: "Index", href: "/index" },
-  { id: "platforms", label: "Assistants", href: "/platforms" },
-  { id: "methodology", label: "Method", href: "/methodology" },
   { id: "research", label: "Research", href: "/research" },
+  { id: "methodology", label: "Method", href: "/methodology" },
+  { id: "independence", label: "Independence", href: "/independence" },
 ];
 
 /**

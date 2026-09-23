@@ -3,6 +3,7 @@ import { ThemeProvider } from "next-themes";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 import { HatchDefs } from "@/components/charts/HatchDefs";
+import { DemoBanner } from "@/components/chrome/DemoBanner";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://chosen.ai"),
@@ -91,6 +92,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
        halfway down a brand page. Measurements are in that component. */
     <html lang="en" className={fontVariables} suppressHydrationWarning>
       <body>
+        <DemoBanner />
         {/* One paint server for the whole document: a chart that draws a null value
             needs url(#hatch-*) to resolve on EVERY route, not only the six that mounted
             their own copy. §4.7. */}
