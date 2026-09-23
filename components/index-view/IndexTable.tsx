@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ViewTransition } from "react";
 import NextLink from "next/link";
 import { ArrowDown } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -191,12 +192,19 @@ export function IndexTable({
 
               <TCell col="name" className={cn("text-fg", STUCK_BRAND)}>
                 {profileHref(row) ? (
-                  <NextLink
-                    href={profileHref(row)!}
-                    className="interactive rounded-sm no-underline underline-offset-[3px] hover:underline hover:decoration-[var(--fg-faint)]"
-                  >
-                    <strong className="font-medium text-fg">{row.name}</strong>
-                  </NextLink>
+                  /* §5.8: one name, two places. The brand name here and the <h1> on
+                     /brands/[slug] share `brand-<slug>`, so following a row morphs the name into
+                     the page's heading instead of cutting to it. That is the ONLY view transition
+                     on the site — a site-wide crossfade is a marketing gesture and this is an
+                     instrument — and globals.css kills it under prefers-reduced-motion. */
+                  <ViewTransition name={`brand-${row.slug}`}>
+                    <NextLink
+                      href={profileHref(row)!}
+                      className="interactive rounded-sm no-underline underline-offset-[3px] hover:underline hover:decoration-[var(--fg-faint)]"
+                    >
+                      <strong className="font-medium text-fg">{row.name}</strong>
+                    </NextLink>
+                  </ViewTransition>
                 ) : (
                   <strong className="font-medium text-fg">{row.name}</strong>
                 )}

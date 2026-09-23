@@ -204,6 +204,21 @@ function sortRows(rows: IndexRow[], sort: SortKey): IndexRow[] {
   return [...rows].sort((a, b) => value(b) - value(a) || a.rank - b.rank);
 }
 
+/*
+ * This route is per-query by construction: `?category=`, `?platform=`, `?cluster=` and `?sort=`
+ * each select a different reading, so there is nothing here worth prerendering. Declared rather
+ * than inferred, because the inference already failed once on this exact page.
+ *
+ * It failed for a reason worth recording. While the directory was `app/index/`, the build emitted
+ * `.next/server/app/index.html` and `next start` served that ONE document for every query string
+ * (`x-nextjs-prerender: 1`, `x-nextjs-cache: HIT`, `Cache-Control: s-maxage=31536000`). Every
+ * filter on the page was inert in production while working perfectly in `next dev`, which is why
+ * the bug reached us as "the buttons don't work" rather than as an error. `force-dynamic` did NOT
+ * fix it — the collision is with the conventional `index.html` filename. The directory is now
+ * `app/index-view/` and a rewrite in `next.config.ts` keeps `/index` as the public URL.
+ */
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({
   searchParams,
 }: {
