@@ -45,6 +45,17 @@ export type Caption = {
   /** Effective sample size. Cannot be omitted — a figure without n is not citable. */
   n: number;
   /**
+   * WHAT `n` COUNTS, when it is not the effective sample size.
+   *
+   * The caption used to hardcode `N_EFF`, and the spine passes the EVALUATION COUNT — so `/`
+   * printed `N_EFF 9,630` four lines under `DECISIONS 7,766`, an effective sample larger than the
+   * sample it is drawn from. That is impossible, and on a site whose subject is measurement it is
+   * the kind of error a reader is right to generalise from. Effective N for this corpus is 821.
+   *
+   * Figures citing a clustered estimate keep the default. A figure citing a raw count names it.
+   */
+  nLabel?: string;
+  /**
    * THE METHOD: "95% interval, cluster bootstrap over scenarios (480 draws)". Where there is
    * genuinely no interval, say so — "no interval: a mean over cells, not a ratio estimate" is a
    * valid value and a far better one than silence.
@@ -131,7 +142,7 @@ export function Figure({
         >
           <span className="fig-no fig-no--inline readout text-rd-sm" />
           <p className="readout mt-1 text-rd-xs">
-            N_EFF {count(caption.n)} · {caption.uncertainty.toUpperCase()}
+            {(caption.nLabel ?? "N_EFF").toUpperCase()} {count(caption.n)} · {caption.uncertainty.toUpperCase()}
           </p>
           {caption.note && (
             <p className="mt-1.5 text-sm text-fg-caption">{caption.note}</p>

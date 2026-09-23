@@ -74,7 +74,7 @@ export default function DashboardOverview() {
       <MetricStrip
         cells={[
           {
-            label: "Pick rate",
+            label: "Share of Choice",
             value: record.choice.share,
             interval: record.choice.interval,
             scale: leaderShare,

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import NextLink from "next/link";
 import { PageShell } from "@/components/chrome/PageShell";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/components/ui/Link";
@@ -176,7 +177,7 @@ export default function PartnersPage() {
     // Two words, and they went to the lede. The two `Split by` rows keep their verb: `By
     // assistant` beside `5 ASSISTANTS` is a label beside its own count, and the thing being
     // split is what the row is telling you.
-    ["Pick rate", `${WEEKS} POINTS · 95% EACH`],
+    ["Share of Choice", `${WEEKS} POINTS · 95% EACH`],
     ["Who wins what you lose", "NAMED · COUNTED"],
     ["Split by assistant", `${meta.platformCount} ASSISTANTS`],
     ["Split by scenario", `${clusters.length} CLUSTERS`],
@@ -196,9 +197,21 @@ export default function PartnersPage() {
         */}
         <section className={cn(WRAP, "grid grid-cols-12 items-end gap-x-8 gap-y-8 pt-14")}>
           <div className="col-span-12 lg:col-span-7">
-            <h1 className="max-w-[14ch] text-d2 text-balance text-fg">
-              Your data never moves.
+            {/* LEAD WITH THE VALUE, ANSWER THE OBJECTION SECOND. "Your data never moves" is the
+                best sentence on this page and it was the headline, which meant the page opened by
+                answering a question the reader had not asked yet. The security promise keeps its
+                place — one line down, where it closes the objection rather than defining the
+                offer. */}
+            <h1 className="max-w-[18ch] text-d2 text-balance text-fg">
+              See where AI chooses you—and where it does not.
             </h1>
+            <p className="mt-5 max-w-[56ch] text-lg text-fg-secondary">
+              An eight-week private benchmark against the competitors, consumer intents and AI
+              assistants that matter in your category.
+            </p>
+            <p className="mt-3 readout text-rd-sm text-fg-caption">
+              Level 1 requires no customer data.
+            </p>
             {/* THE LEDE IS THE ANSWER TO THE HARDEST OBJECTION IN THE BUSINESS, and doc 26 asks
                 for it here rather than under the table: *"L1 is the default because it has no
                 vendor data flow to review."* The previous lede named the MECHANISM of Level 1
@@ -399,6 +412,32 @@ export default function PartnersPage() {
             every session, order and revenue figure on this site is modelled example data rather
             than anything observed.
           </p>
+        </section>
+
+        {/*
+          THE ASK. The page explained the ladder, the security posture and the epistemic status,
+          and then ended on a mailto — so a reader who had been convinced had nothing to press.
+          Pricing is deliberately not here: the first conversation is about whether the category is
+          worth measuring, and a number on the page turns it into a procurement question before
+          anyone has agreed on the first one.
+        */}
+        <section className={cn(WRAP, "pt-16")} id="founding">
+          <div className="border-t border-rule pt-8">
+            <span className="readout text-rd-sm text-fg-caption">Founding measurement partners</span>
+            <h2 className="mt-3 max-w-[26ch] text-d3 text-balance text-fg">
+              We are onboarding a small number of brands for the first category studies.
+            </h2>
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-4">
+              <Button asChild variant="invert" size="lg">
+                <NextLink href="mailto:research@chosen.ai?subject=Private%20benchmark">
+                  Request a private benchmark
+                </NextLink>
+              </Button>
+              <Link href="mailto:research@chosen.ai" underline="hover" className="text-md">
+                research@chosen.ai
+              </Link>
+            </div>
+          </div>
         </section>
       </div>
     </PageShell>

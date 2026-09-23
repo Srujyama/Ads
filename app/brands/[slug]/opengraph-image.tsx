@@ -93,7 +93,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             </span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-            <span style={{ fontSize: 20, color: MUTED }}>Pick rate</span>
+            <span style={{ fontSize: 20, color: MUTED }}>Share of Choice</span>
             <span style={{ fontSize: 96, fontWeight: 700, letterSpacing: "-0.05em", lineHeight: 1.05 }}>
               {pct(record.choice.share)}
             </span>

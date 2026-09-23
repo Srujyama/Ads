@@ -80,7 +80,9 @@ const RULES: Array<[code: string, rule: string]> = [
   ["SPONSORSHIP", "Labelled everywhere. Never scored."],
   ["PARTICIPATION", "A reply, not an edit."],
   ["BADGES", "Expire. Link to the record."],
-  ["ACCESS", "No early look, for anyone."],
+  /* Scoped to the PUBLIC benchmark: private partners do receive private reports, and an
+     unqualified "no early look" read as a contradiction of /partners' own offer. */
+  ["PUBLIC BENCHMARK ACCESS", "No early look, for anyone."],
   ["SEPARATION", "Never reaches the scoring code."],
 ];
 
@@ -160,7 +162,9 @@ export default function About() {
           <dl className="readout col-span-12 divide-y divide-rule-faint border-t border-rule text-rd-sm sm:col-span-8 lg:col-span-4 lg:col-start-9">
             {[
               ["OWNERSHIP", "Independent"],
-              ["REVENUE", "Subscriptions"],
+              /* Not "Subscriptions": that is how a seat-based SEO tool describes itself, and
+                 it is the perception this company has to stay out of. */
+              ["REVENUE", "Measurement contracts and data licences"],
               ["EARLY ACCESS", "None"],
             ].map(([term, value]) => (
               <div className="flex items-baseline justify-between gap-4 py-2.5" key={term}>

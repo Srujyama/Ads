@@ -21,6 +21,7 @@ import { count, pct, pts, signedPts } from "@/lib/format";
 import { getBenchmark, getBrandRecord, separabilityFlags, type Interval } from "@/lib/metrics";
 import { getCurrentReport } from "@/lib/reports";
 import { articles } from "@/lib/research";
+import { PUBLICATION_GATES_PASSED, DEMO_STANDINGS_NOTICE } from "@/lib/publication";
 
 /**
  * `/` — the homepage, rebuilt to §8.2 as amended by §14 (the copy budget) and then corrected by
@@ -196,19 +197,31 @@ export default function Home() {
       unit: "DECISIONS",
       basis: "measured",
     },
+    /*
+     * The two commerce stages state their status rather than a modelled figure while no source is
+     * connected. The model still exists and still drives /dashboard/calibration — this is about
+     * what the most prominent band on the public site is allowed to assert. A reader who sees
+     * `$47M` at 40px has been told a result; the chip beside it does not undo that, and /partners
+     * says plainly that no partner has shared sales data. Set PUBLICATION_GATES_PASSED and the
+     * numbers return.
+     */
     {
       id: "traffic",
       label: "Traffic",
-      value: commerce.totals.sessions,
-      unit: "AI-REFERRED SESSIONS",
-      basis: "modelled",
+      ...(PUBLICATION_GATES_PASSED
+        ? { value: commerce.totals.sessions, unit: "AI-REFERRED SESSIONS", basis: "modelled" as const }
+        : { unit: "AI-REFERRED SESSIONS", basis: "forthcoming" as const }),
     },
     {
       id: "purchase",
       label: "Purchase",
-      value: commerce.totals.attributedOrders,
-      unit: `AI-ATTRIBUTED ORDERS · ${usdCompact(commerce.totals.revenue)}`,
-      basis: "modelled",
+      ...(PUBLICATION_GATES_PASSED
+        ? {
+            value: commerce.totals.attributedOrders,
+            unit: `AI-ATTRIBUTED ORDERS · ${usdCompact(commerce.totals.revenue)}`,
+            basis: "modelled" as const,
+          }
+        : { unit: "AI-ATTRIBUTED ORDERS", basis: "forthcoming" as const }),
     },
   ];
 
@@ -283,8 +296,8 @@ export default function Home() {
             Independent measurement for AI-mediated consumer choice.
           </h1>
           <p className="mt-6 max-w-[58ch] text-lg text-fg-secondary">
-            AI assistants increasingly decide what people buy. CHOSEN measures those decisions
-            across every AI assistant, and publishes the uncertainty around every one.
+            AI assistants increasingly influence what people buy. CHOSEN measures those decisions
+            across leading AI assistants, and publishes the uncertainty around every estimate.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Button asChild variant="invert" size="lg">
@@ -323,6 +336,7 @@ export default function Home() {
               }
               caption={{
                 n: meta.evaluationCount,
+                nLabel: "Evaluations",
                 uncertainty: "traffic and purchase are example data; r on log changes",
               }}
             >
@@ -331,18 +345,33 @@ export default function Home() {
                 relation={{
                   /* The lag rides in the label rather than the reading, because it is what the
                      arrow MEANS — purchases move a week after choice does, not with it — and a
-                     label costs the page the same as a reading does (§14). */
+                     label costs the page the same as a reading does (§14).
+
+                     AND THE READING IS WITHHELD WITH THE STAGES IT JOINS. Printing `r 0.64` under
+                     two stages that say NOT YET MEASURED asserts more than either of them: a
+                     correlation between choice and purchase is the finding this whole company is
+                     being built to earn, and it cannot be stated from a model of the outcome it
+                     is supposed to predict. The relationship still exists in lib/commerce and is
+                     drawn in full on /dashboard/calibration, which is behind the login and reads
+                     as a design, not as a result. */
                   label: `CHOICE → PURCHASE +${calibration.lagWeeks}W`,
-                  reading: `r ${calibration.r.toFixed(2)} · n ${count(calibration.n)}`,
+                  reading: PUBLICATION_GATES_PASSED
+                    ? `r ${calibration.r.toFixed(2)} · n ${count(calibration.n)}`
+                    : "awaiting a connected source",
                 }}
                 attribution={{
                   label: "REFERRAL ATTRIBUTION",
-                  coverage: attribution.coverage,
-                  reading: `${pct(attribution.coverage, 0)} seen · ${pct(attribution.gap, 0)} invisible`,
-                  description:
-                    `${count(attribution.attributedOrders)} of ${count(attribution.influencedOrders)} AI-influenced orders ` +
-                    `are attributable, ${pct(attribution.coverage)}. The other ${count(attribution.unattributedOrders)} were ` +
-                    "caused by an assistant and reach the merchant looking like direct traffic.",
+                  coverage: PUBLICATION_GATES_PASSED ? attribution.coverage : 0,
+                  reading: PUBLICATION_GATES_PASSED
+                    ? `${pct(attribution.coverage, 0)} seen · ${pct(attribution.gap, 0)} invisible`
+                    : "awaiting a connected source",
+                  description: PUBLICATION_GATES_PASSED
+                    ? `${count(attribution.attributedOrders)} of ${count(attribution.influencedOrders)} AI-influenced orders ` +
+                      `are attributable, ${pct(attribution.coverage)}. The other ${count(attribution.unattributedOrders)} were ` +
+                      "caused by an assistant and reach the merchant looking like direct traffic."
+                    : "Referral analytics see only the orders where the shopper clicked through. " +
+                      "An assistant that is read and then acted on later, or in a shop, arrives " +
+                      "looking like direct traffic. Measuring that gap is what a connected source buys.",
                 }}
               />
             </Figure>
@@ -409,9 +438,17 @@ export default function Home() {
         <section className={cn(WRAP, "pt-(--space-block) md:pt-(--space-section)")}>
           {/* The old <h1>. It is a good line and it belongs here, one step above the figure it
               describes, rather than standing in for what the company is. */}
+          {/* "…and what that sells" claims a downstream commercial result we have not
+              established: no partner has shared outcome data. It becomes that again when one has. */}
           <h2 className="max-w-[18ch] text-d4 text-balance text-fg">
-            What AI picks, and what that sells.
+            What AI considers. What AI chooses.
           </h2>
+          {PUBLICATION_GATES_PASSED ? null : (
+            <p className="mt-3 max-w-[64ch] border-l-2 border-flag/50 pl-3 text-sm text-fg-caption">
+              <span className="readout text-rd-sm text-flag">Demonstration data</span>{" "}
+              {DEMO_STANDINGS_NOTICE.replace("Demonstration data — ", "")}
+            </p>
+          )}
           <Figure
             id="standings"
             className="mt-(--space-figure)"
@@ -450,7 +487,7 @@ export default function Home() {
                         drifting apart with two voids inside the row. */}
                     <TH className={cn(HEAD, "w-full")}>Brand</TH>
                     <TH numeric className={cn(HEAD, "pl-8 whitespace-nowrap")}>
-                      Pick rate
+                      Share of Choice
                     </TH>
                     <TH
                       numeric
@@ -703,19 +740,69 @@ export default function Home() {
           and a button is the one place on the page an article was never doing any work. Nothing
           was cut from a figure, an `n`, an interval or a hatch to find it (§14.2).
         */}
+        {/*
+          §07b — FOR BRANDS.
+
+          The gap this closes: a head of insights could read the whole site, understand exactly what
+          CHOSEN measures, and never learn what a paying relationship would give them. The public
+          index answers "who is chosen"; this names the six questions only the private benchmark
+          answers, and every one of them is a screen that already exists under /dashboard.
+
+          It is a list of capabilities and not a pitch, because the separation is the product: we
+          say what the measurement shows, and the brand decides what to do about it.
+        */}
+        <section className={cn(WRAP, "pt-(--space-block) md:pt-(--space-section)")}>
+          <span className="readout text-rd-sm text-fg-caption">For brands</span>
+          <h2 className="mt-3 max-w-[22ch] text-d4 text-balance text-fg">
+            Where you are considered, and where you are chosen.
+          </h2>
+          <ul className="mt-7 grid grid-cols-1 gap-x-10 gap-y-2.5 border-t border-rule pt-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              "Competitive substitution",
+              "Intent-level choice analysis",
+              "Assistant and model differences",
+              /* docs/15: this page says "bad pick", not "invalid recommendation". */
+              "Bad picks and missed requirements",
+              "Choice Lab experiments",
+              "Longitudinal change detection",
+            ].map((item) => (
+              <li key={item} className="text-md text-fg-secondary">
+                {item}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8">
+            <Button asChild variant="outline" size="lg">
+              <NextLink href="/partners">Discuss a research partnership</NextLink>
+            </Button>
+          </div>
+        </section>
+
         <section
           className={cn(
             WRAP,
             "flex flex-wrap items-end justify-between gap-x-10 gap-y-8 pt-(--space-block) md:pt-(--space-section)",
           )}
         >
-          <p className="max-w-[22ch] text-d2 text-balance text-fg">
-            Start at L1. You send us nothing.
-          </p>
+          {/* This read "Start at L1. You send us nothing." — a true and well-put fact about the
+              method, and not an offer. A reader who wants to buy something needs to be told what
+              they would be buying and asked to start it. The L1 promise survives as the subhead,
+              where it answers the objection instead of being the headline. */}
+          <div className="max-w-[30ch]">
+            <p className="text-d2 text-balance text-fg">
+              Start with an eight-week private benchmark.
+            </p>
+            <p className="mt-3 max-w-[44ch] text-md text-fg-secondary">
+              At Level 1 your data never leaves your systems.
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
             <Button asChild variant="invert" size="lg">
-              <NextLink href="/partners">Partnership ladder</NextLink>
+              <NextLink href="/partners">Become a founding partner</NextLink>
             </Button>
+            <Link href="/partners#ladder" underline="hover" className="text-md">
+              See the partnership model
+            </Link>
           </div>
         </section>
       </div>

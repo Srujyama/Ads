@@ -96,7 +96,7 @@ export default function DashboardLab() {
                 that close together read as a mistake rather than as a rhythm. */}
             <dl>
               {[
-                { k: "Pick rate when", v: experiment.estimand },
+                { k: "Share of Choice when", v: experiment.estimand },
                 { k: "Changed", v: experiment.treatment },
                 { k: "Against", v: experiment.control },
               ].map((row) => (

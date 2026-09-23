@@ -173,7 +173,7 @@ export default function DashboardCalibration() {
       <MetricStrip
         cells={[
           {
-            label: "Pick rate",
+            label: "Share of Choice",
             value: record.choice.share,
             interval: record.choice.interval,
             scale: leaderShare,
@@ -306,7 +306,7 @@ export default function DashboardCalibration() {
               </tr>
               <tr>
                 <TH col="name">Assistant</TH>
-                <TH numeric>Pick rate</TH>
+                <TH numeric>Share of Choice</TH>
                 {/* The four modelled heads stay hatched, so the generated region is ONE unbroken
                     block from the group head to the last row (§4.7). */}
                 <TH numeric className="unmeasured">

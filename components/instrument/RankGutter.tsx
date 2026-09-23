@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { PUBLICATION_GATES_PASSED } from "@/lib/publication";
 
 /**
  * The measurement gutter (DESIGN-SYSTEM.md §4.9): the rank as a mono two-digit numeral with a
@@ -32,7 +33,21 @@ export function RankGutter({
 
   return (
     <div className={clsx("flex items-center gap-2.5", className)}>
-      <span className="ident text-rd text-fg-caption">{String(rank).padStart(2, "0")}</span>
+      {/*
+        THE ORDINAL IS WITHHELD UNTIL THE GATES PASS, AND THE TICK IS NOT.
+        They are different claims. The tick is this row's share against the leader's — an estimate,
+        drawn beside the interval that qualifies it. `01` asserts an ORDER, and this cycle three of
+        five adjacent pairs overlap at 95%, so the order is partly not ours to state. Printing it
+        anyway while every release gate reads HOLD also contradicted /independence in as many
+        words. The column keeps its width so nothing shifts when the flag flips.
+      */}
+      {PUBLICATION_GATES_PASSED ? (
+        <span className="ident text-rd text-fg-caption">{String(rank).padStart(2, "0")}</span>
+      ) : (
+        <span aria-hidden className="ident text-rd text-fg-faint select-none">
+          ··
+        </span>
+      )}
       <span
         aria-hidden
         data-lead={isLead}

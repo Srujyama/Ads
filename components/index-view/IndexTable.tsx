@@ -153,7 +153,7 @@ export function IndexTable({
               gives the column one without spending a word on the page (§14). */}
           <TH aria-label="Rank" col="gutter" className={HEAD} />
           <TH col="name" className={HEAD}>Brand</TH>
-          <SortTH query={query} sortKey="rank" label={stratum ? `Pick rate · ${stratum.name}` : "Pick rate"} numeric />
+          <SortTH query={query} sortKey="rank" label={stratum ? `Share of Choice · ${stratum.name}` : "Share of Choice"} numeric />
           <TH numeric className={HEAD} aria-label="Margin of error, 95% interval, in percentage points">
             <span aria-hidden>±</span>
           </TH>

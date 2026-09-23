@@ -99,7 +99,7 @@ const STEPS: Array<[code: string, step: string]> = [
  * are in the API, which is where someone quoting a field name is already standing.
  */
 const METRICS: Array<[name: string, formula: string]> = [
-  ["Pick rate", "WON ÷ VALID"],
+  ["Share of Choice", "WON ÷ VALID"],
   ["Shortlisted", "SHORTLISTED ÷ RETURNED"],
   ["Wins when shortlisted", "WON ÷ SHORTLISTED"],
   ["Consistency", "MODAL ÷ REPEATS"],

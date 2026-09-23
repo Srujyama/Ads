@@ -29,6 +29,7 @@ import {
   type Interval,
   type SeriesPoint,
 } from "./metrics";
+import { PUBLICATION_GATES_PASSED } from "./publication";
 
 /**
  * Weeks between an edition and the cycle it is measured against.
@@ -394,7 +395,12 @@ function deriveFinding(
       kind: "called-move",
       headline:
         called.length === 1
-          ? `${largest.brand.name} is the only movement this cycle we are willing to call`
+          ? PUBLICATION_GATES_PASSED
+            ? `${largest.brand.name} is the only movement this cycle we are willing to call`
+            : /* Naming a brand in a headline is a published finding about that company. The
+                 corpus is synthetic, so the finding is about the instrument, not about Nike. The
+                 move itself is real arithmetic on this run and still worth stating. */
+              `One movement clears the detection threshold this cycle`
           : `${called.length} brands moved beyond what this cycle could detect`,
       standfirst: `${largest.brand.name} changes ${signedPts(largest.delta)} points over four weeks against the ±${pts(largest.detectable, 2)} points we would need to call it. ${watched.length} ${watched.length === 1 ? "brand is" : "brands are"} listed as watched, having moved less than we could tell apart from noise. The order at the top of the table is unchanged.`,
       support: [

@@ -219,7 +219,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
               every `n` below is untouched. */}
           <dl className="rounded-lg border border-rule px-5 py-4">
             <div className="flex items-baseline justify-between gap-3 border-b border-rule-faint pb-3">
-              <dt className="readout text-rd-sm">Pick rate</dt>
+              <dt className="readout text-rd-sm">Share of Choice</dt>
               <dd className="num text-n2 text-fg">{pct(record.choice.share)}</dd>
             </div>
             <Readout
@@ -294,7 +294,7 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
         <div className="mt-px border-t border-rule py-8">
           <Figure
             id="platforms"
-            title="Pick rate by assistant"
+            title="Share of Choice by assistant"
             caption={{
               n: record.effectiveN,
               uncertainty: "95% interval",

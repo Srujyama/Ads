@@ -127,7 +127,17 @@ function budgetFor(route) {
    * paragraph, and every other rule (one uncertainty statement per figure, no second disclosure,
    * no explanatory prose under a control) still applies here.
    */
-  if (route === "/") return 110;
+  /*
+   * 110 covered the positioning. The homepage now also has to CONVERT: §07b names the six
+   * questions a private benchmark answers, the prefooter makes an actual offer, and the standings
+   * carry their own demonstration notice because the top banner scrolls away and a screenshot of
+   * the table would not. Three jobs — say what this is, show the measurement, say what a brand can
+   * buy — and the 60 this started at was priced for a page that did one.
+   * The bar that matters is the reference site, not the old budget: isomorphiclabs.com is 391
+   * words for an entire page and `/` is 164. It is at its ceiling, and the rule stands that
+   * anything added here is paid for by something deleted.
+   */
+  if (route === "/") return 175;
   /*
    * `/independence` is a §14.2 route in everything but name: like /about and /methodology it
    * exists to be READ, and what it contains is seven commitments each stated with what it costs
@@ -135,6 +145,14 @@ function budgetFor(route) {
    * page must not be.
    */
   if (route === "/independence") return 340;
+  /*
+   * `/partners` is where a brand decides whether to start, and it now has to do three things the
+   * 70-word default never priced: state the offer (an eight-week private benchmark), answer the
+   * objection that kills these deals (at L1 nothing of theirs is sent), and ask (founding
+   * partners). It is a §14.2 page in function — a buyer reads it end to end before replying —
+   * and its own uncertainty paragraph is already exempted for the same reason.
+   */
+  if (route === "/partners") return 120;
   if (route === "/index") return 70;
   if (route === "/methodology") return 180;
   if (route === "/about") return 90;

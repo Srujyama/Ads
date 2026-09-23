@@ -149,7 +149,7 @@ export default function MoversPage() {
                     />
                     <TH>Brand</TH>
                     <TH numeric className="whitespace-nowrap">
-                      Pick rate
+                      Share of Choice
                     </TH>
                     <TH numeric aria-label="Margin of error, 95% interval, in percentage points">
                       <span aria-hidden>±</span>

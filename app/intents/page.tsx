@@ -54,7 +54,7 @@ export default function IntentsPage() {
         <div className="mt-12">
           <Figure
             id="matrix"
-            title="Pick rate in every scenario"
+            title="Share of Choice in every scenario"
             caption={{
               n: meta.effectiveN,
               uncertainty: "no interval",

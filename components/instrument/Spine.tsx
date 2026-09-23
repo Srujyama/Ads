@@ -45,13 +45,22 @@ import { Numeral } from "./Numeral";
  * capped at four instances on `/` (§1.6.5) — this band is the hero readout those four belonged to.
  */
 
-export type SpineBasis = "measured" | "modelled";
+/*
+ * `forthcoming` is the honest third state, and the reason it exists is a credibility argument
+ * rather than a design one. The demo printed 5,999,161 AI-REFERRED SESSIONS and $47M in the most
+ * valuable band on the site, while /partners says in as many words that no partner has shared
+ * sales data. A modelled number set at 40px reads as a result no matter what chip sits beside it,
+ * and a reader who later learns it was modelled discounts the measured stage too. Stating that the
+ * calibration is forthcoming costs nothing and claims nothing.
+ */
+export type SpineBasis = "measured" | "modelled" | "forthcoming";
 
 export type SpineStage = {
   id: string;
   /** `CHOICE` · `TRAFFIC` · `PURCHASE`. One word. */
   label: string;
-  value: number;
+  /** Omitted on a `forthcoming` stage: there is no number to print yet. */
+  value?: number;
   /** What the figure counts: `DECISIONS`, `AI-REFERRED SESSIONS`. */
   unit: ReactNode;
   basis: SpineBasis;
@@ -163,9 +172,15 @@ function Stage({ stage, index }: { stage: SpineStage; index: number }) {
           <BasisChip basis={stage.basis} />
         </div>
 
-        <span className="figure-numeral mt-3 block text-n2 text-fg md:mt-0">
-          <Numeral value={stage.value} />
-        </span>
+        {stage.basis === "forthcoming" ? (
+          <span className="readout mt-3 block text-rd-sm text-fg-caption md:mt-0">
+            Calibration forthcoming
+          </span>
+        ) : (
+          <span className="figure-numeral mt-3 block text-n2 text-fg md:mt-0">
+            <Numeral value={stage.value ?? 0} />
+          </span>
+        )}
 
         <span className="readout mt-2.5 block text-rd-xs md:mt-0">{stage.unit}</span>
       </div>
@@ -218,12 +233,15 @@ function Connector() {
  */
 function BasisChip({ basis }: { basis: SpineBasis }) {
   const measured = basis === "measured";
+  const forthcoming = basis === "forthcoming";
   return (
     <span
       title={
         measured
           ? "Estimated from this run's own decisions."
-          : "Modelled example data. No commerce source is connected."
+          : forthcoming
+            ? "Awaiting a connected commerce source. Nothing is estimated here yet."
+            : "Modelled example data. No commerce source is connected."
       }
       className={clsx(
         "readout relative isolate inline-flex items-center rounded-xs border border-rule px-1.5 py-px text-rd-xs",
@@ -231,7 +249,7 @@ function BasisChip({ basis }: { basis: SpineBasis }) {
       )}
     >
       <span className={measured ? "text-accent" : undefined}>
-        {measured ? "MEASURED" : "MODELLED"}
+        {measured ? "MEASURED" : forthcoming ? "NOT YET MEASURED" : "MODELLED"}
       </span>
     </span>
   );
