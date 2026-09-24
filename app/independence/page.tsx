@@ -21,7 +21,7 @@ import { cn } from "@/lib/cn";
 export const metadata: Metadata = {
   title: "Independence",
   description:
-    "CHOSEN sells no optimisation. Brands cannot pay to move a score, and the published index is released whether or not a brand is a customer.",
+    "CHOSEN sells no ranking manipulation or execution. Brands cannot pay to move a score, and the published index is released whether or not a brand is a customer.",
 };
 
 const WRAP = "mx-auto w-full max-w-(--container-shell) px-5";
@@ -29,9 +29,17 @@ const WRAP = "mx-auto w-full max-w-(--container-shell) px-5";
 /** The commitments, each with the thing it costs us — a promise with no cost is marketing. */
 const COMMITMENTS: { claim: string; cost: string }[] = [
   {
-    claim: "We do not sell optimisation.",
+    /*
+     * "We do not sell optimisation" was too broad, and it cost the product without buying any more
+     * integrity. The boundary is EXECUTION, not explanation. Telling a brand that it loses
+     * max-cushioning decisions to a competitor, that price is not what moves them, and that the
+     * loss concentrates among beginners is diagnosis — the brand decides what to do with it, and
+     * that is the paid product. Selling the campaign that then moves the score is marking our own
+     * homework, and it is the only part a competitor selling optimisation structurally cannot copy.
+     */
+    claim: "We do not sell ranking manipulation or execution.",
     cost:
-      "No content service, no feed tuning, no retainer to improve a score. It is the largest revenue line in this category and it is closed to us permanently.",
+      "No content service, no feed tuning, no retainer to move a score we publish. It is the largest revenue line in this category and it is closed to us permanently. We will tell you why you lose; we will never sell you the campaign that fixes it.",
   },
   {
     claim: "A brand cannot pay to move its score.",
