@@ -16,7 +16,7 @@
  *   - It composites. Every layer between the glyph and the canvas is applied source-over, in paint
  *     order, with alpha: the element's own background, every ancestor's, and any foreign box the
  *     hit test finds painted underneath (a progress bar a label crosses, an absolutely-positioned
- *     tint). `docs/21-depth.md` material is translucent by construction, so the ground under a
+ *     tint). `docs/22-the-linear-look.md` material is translucent by construction, so the ground under a
  *     word is a *computation*, never a token.
  *   - It reads `background-image`. Not only because of the 3%-white overlay above: `body` already
  *     carries `--glow`, a radial gradient, and `.matrix td[data-self]` prints a number on a

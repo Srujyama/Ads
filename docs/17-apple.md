@@ -71,9 +71,9 @@ chartreuse mark meant "this is the measured quantity." Under Apple's scheme:
    precisely what makes a dark interface look like paint on a wall. Linear's ground is `#08090a` —
    the same ground as ours — and it ships three shadow tiers, a five-layer stack under every
    pressable control, and `#ffffff0d` borders. The measurements are in
-   [`docs/21-depth.md`](./21-depth.md) and the tokens are in `app/styles/tokens.css`:
-   `--shadow-low` / `--shadow-medium` / `--shadow-high`, `--shadow-control`, and
-   `--edge` / `--edge-strong` / `--edge-hover`.
+   [`docs/22-the-linear-look.md`](./22-the-linear-look.md) §0 and the tokens now live in
+   `app/globals.css` (`--shadow-hair` / `--shadow-raised` / `--shadow-panel` / `--shadow-pop`, and
+   `--edge` / `--edge-strong` / `--edge-lit`).
 
    The single largest part of it is one token. **A raised thing takes `--edge`, not `--hairline`.**
    An opaque grey line reads as paint applied to a surface; a translucent white line reads as light

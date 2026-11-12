@@ -13,3 +13,23 @@ nextshot/
 # Agent tooling installed per-machine
 .agents/
 .impeccable/
+
+# Env files (keep an example if one is added)
+.env
+.env.*
+!.env.example
+
+# Build, test and deploy output
+coverage/
+test-results/
+playwright-report/
+.vercel/
+*.log
+
+# Capture-store sidecars: derived or transient (lib/store/README.md)
+data/raw/*.lock
+data/raw/*.index.json
+
+# Tool scratch: pad heartbeats, and screenshots a tool once wrote to a dir named "undefined"
+.pad-heartbeat/
+/undefined/

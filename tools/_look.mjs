@@ -1,6 +1,8 @@
+import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 const mobile = process.argv.includes("--mobile");
 const routes = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+mkdirSync("audit", { recursive: true });
 const b = await chromium.launch();
 const ctx = await b.newContext({
   viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },

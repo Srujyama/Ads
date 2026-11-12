@@ -7,7 +7,7 @@ re-litigates it in a PR.
 
 - **Direction:** `INSTRUMENT` (judge panel, 3–0), with 12 substantive grafts from `SIGNAL` and
   `EDITORIAL` folded in.
-- **Repo:** `/Users/srujanyamali/Downloads/Coding/Randomprojects/ads`
+- **Repo:** this repository (it lived at `Randomprojects/ads` when this was written; now `ventures/ads`)
 - **Verified against:** `next@16.3.3`, `react@19.2.0`, `tailwindcss@4.3.3`, `@tailwindcss/postcss@4.3.3`
   as actually installed in `node_modules` on 2026-09-19.
 - **Inviolable:** the keep-list in `audit-current.md` §9 and `inventory.md` §7. 30 routes at their

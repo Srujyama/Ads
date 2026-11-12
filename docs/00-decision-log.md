@@ -110,3 +110,34 @@ commerce columns unpopulated and an explicit "no partner connected" state.
 make it worthless, and it is the exact fabrication the cross-cutting kill rules forbid. The empty
 state is also the stronger product statement: this is the schema, and it populates when a partner
 connects.
+
+## 2026-09-19 — The depth pass: surface material (folded in from the finished THINKPAD)
+
+The depth-pass thinkpad (T1–T16, all done) is retired; its outcome and the defects still open are
+in [`docs/25-depth-pass.md`](25-depth-pass.md), the measured material is in
+[`docs/22-the-linear-look.md`](22-the-linear-look.md), and the full task notes are in git history
+(`git log -- THINKPAD.md`). File names below are the pre-overhaul `app/styles/*.css` split, which
+now lives in `app/globals.css`.
+
+**Decisions:**
+
+- Surfaces are translucent white overlays (`linear-gradient(rgb(255 255 255 / .03–.06))`), not
+  opaque greys; the opaque ramp stays only as the fallback ground. An opaque surface paints over
+  anything beneath it, which is why every earlier glow was invisible.
+- No `filter: blur` anywhere. A glow is a `radial-gradient` on its own element; a lit edge is a
+  masked pseudo-element, not a drawn border. (`backdrop-filter` is allowed.)
+- The glow and gradient-border bans in `docs/17` and `docs/18` were overridden for this look,
+  because the owner asked for the Linear article's look by name.
+- Contrast is measured off the running DOM with `tools/contrast.mjs` (composited ground, hover
+  states included), never computed from token values: a translucent surface has no colour of its
+  own.
+- One writer at a time on the design-system layer (tokens, `components/layout/*`); page adoption can
+  fan out, the material cannot. Parallel writers on a design system produce drift.
+
+**Standing rules carried forward:**
+
+- No text under 4.5:1 on the ground it composites to.
+- Nothing starts from opacity 0 and animates into visibility; that shipped twice and sliced the
+  headline in half. An animation moves towards what the element already is.
+- Every number, interval, sample size, tie flag and caveat survives a visual pass unchanged.
+- Nothing is done until its screenshots have been read at 1440 and 390.

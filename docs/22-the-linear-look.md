@@ -9,6 +9,45 @@ The user's instruction alongside them: *"use a lot more, I mean a fucking ton mo
 gives you the maximum control for the best UI possible."* That is exactly right, and it is why
 this look cannot be built from one `<div>` per thing — **each effect is its own layer.**
 
+## 0. Where this started: why the page read flat
+
+*Merged from the former `docs/21-depth.md`, the first diagnosis.* The user: *"still is not sleek
+enough, it feels flat, make it feel a lot more alive."* The cause was a rule in `docs/17-apple.md`
+("no texture, no shadows, no gradients ... separation comes from the lift"). Linear's ground is the
+same `#08090a` and it ships three shadow tiers, translucent white borders and radial vignettes;
+separation by background-step alone is what makes a dark interface look like flat paint.
+
+Linear's tokens, read off the running site:
+
+```
+--color-bg-primary:        #08090a      the page
+--color-bg-secondary:      #1c1c1f      a surface that holds content
+--color-border-primary:    #23252a      an opaque divider
+--color-border-translucent:#ffffff0d    white at 5% — the one that does the work
+--shadow-low:              0px 2px 4px  #0000001a
+--shadow-medium:           0px 4px 24px #0003
+--shadow-high:             0px 7px 32px #00000059
+--color-overlay-primary:   #000000d9
+```
+
+A panel measures `background: rgb(16,17,18)` with `border: 1px rgba(255,255,255,0.08)`. A
+pressable control carries a stack of five shadows, increasing opacity at decreasing distance:
+
+```
+0 8px 2px rgba(0,0,0,0),   0 5px 2px rgba(0,0,0,.01), 0 3px 2px rgba(0,0,0,.04),
+0 1px 1px rgba(0,0,0,.07), 0 0  1px rgba(0,0,0,.08)
+```
+
+The three things we were missing: (1) our hairline was opaque grey (`#424245`) where theirs is
+translucent white, which reads as light catching an edge rather than paint; (2) no shadow scale —
+three tiers, used deliberately: resting surface, floating panel, overlay; (3) nothing responded —
+Linear moves a border, lifts a shadow and shifts a colour together over 120–160ms.
+
+That first diagnosis also said "not a glow". The sections below overrode that once the user sent
+the Linear article naming the glow as the look they want (see `docs/00-decision-log.md`,
+2026-09-19). Every value still sits under 10% opacity, and `--fg-subtle` must stay ≥4.5:1 on
+whatever a surface resolves to.
+
 ## 1. A surface is a translucent white overlay, not a grey
 
 This is the single biggest thing we have wrong. Linear's cards:
