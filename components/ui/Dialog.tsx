@@ -7,7 +7,7 @@ import { POP_MOTION, POP_SURFACE } from "./surfaces";
 import { IconButton } from "./IconButton";
 
 /**
- * Dialog — POLISH.md §P3, DESIGN-SYSTEM.md §6.1, §4.12.
+ * Dialog — docs/history/POLISH.md §P3, docs/DESIGN-SYSTEM.md §6.1, §4.12.
  *
  * The overlay language at its largest: the same 8px panel, `--rule` hairline and `--shadow-pop` as
  * a 176px dropdown, because a modal is not a different kind of object, only a bigger one. The

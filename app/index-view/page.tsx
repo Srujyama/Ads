@@ -290,7 +290,7 @@ export async function generateMetadata({
  * itself. What this route was left with is worse than verbose: it ranks six shoe brands and
  * **never names the category on screen at all**. `meta.category` reaches the `<title>`, the
  * description and the OG card; the reader is told nothing, and concludes the obvious wrong thing.
- * `docs/26-ai-commerce-measurement.md` is about that conclusion, and `docs/23` §3 asks for exactly
+ * `docs/26-ai-commerce-measurement.md` is about that conclusion, and `docs/history/23` §3 asks for exactly
  * this repair: *"where a page says 'the index', it means the running-shoes index. Say so, so that
  * a second index is obviously possible."*
  *

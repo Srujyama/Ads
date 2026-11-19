@@ -4,7 +4,7 @@ import { PLATFORM_VAR } from "@/lib/format";
 import type { PlatformShare } from "@/lib/metrics";
 
 /**
- * `--lux-hue` — FIVE ROOMS FROM ONE INTEGER (DESIGN-SYSTEM.md §4.4, §8.4).
+ * `--lux-hue` — FIVE ROOMS FROM ONE INTEGER (docs/DESIGN-SYSTEM.md §4.4, §8.4).
  *
  * §8.4 asks that a brand which wins mostly on Claude sit in a faintly amber-lit room: a real fact
  * about the data, expressed as light rather than as a sentence. The integer is the OKLCH hue angle

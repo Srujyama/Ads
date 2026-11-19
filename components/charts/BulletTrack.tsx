@@ -3,7 +3,7 @@ import { Unmeasured } from "./HatchDefs";
 import { TickLabel, ValueAxis, type PlotFrame } from "./Plot";
 
 /**
- * `<BulletTrack>` — the one horizontal bar this system draws (DESIGN-SYSTEM.md §7.2, §7.4).
+ * `<BulletTrack>` — the one horizontal bar this system draws (docs/DESIGN-SYSTEM.md §7.2, §7.4).
  *
  * Every horizontal measure on the site is this object: a track, a bar, an optional interval drawn
  * ON the bar, an optional reference tick, and — where the value is `null` — the hatch at full

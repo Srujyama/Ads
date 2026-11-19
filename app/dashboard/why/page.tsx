@@ -17,7 +17,7 @@ import {
 } from "@/lib/metrics";
 
 /**
- * The screen the private product exists for (DESIGN-SYSTEM.md §8.5).
+ * The screen the private product exists for (docs/DESIGN-SYSTEM.md §8.5).
  *
  * A visibility dashboard can say a brand is mentioned less. This answers the question a brand team
  * actually asks — which competitor is taking our decisions, in which buying situations, on which

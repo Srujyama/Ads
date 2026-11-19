@@ -1,7 +1,7 @@
 import clsx from "clsx";
 
 /**
- * The ILLUSTRATIVE mark (DESIGN-SYSTEM.md §8.1, §8.2 §06).
+ * The ILLUSTRATIVE mark (docs/DESIGN-SYSTEM.md §8.1, §8.2 §06).
  *
  * `docs/05-failure-gates.md` lists "illustrative UI data escaping into a public claim" as a
  * cross-cutting kill rule, so this is ethical copy, not chrome: it rides in the dateline above

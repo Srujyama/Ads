@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { POP_MOTION, POP_SURFACE } from "./surfaces";
 
 /**
- * HoverCard — POLISH.md §P3, DESIGN-SYSTEM.md §6.1. The brand preview behind an index row: a
+ * HoverCard — docs/history/POLISH.md §P3, docs/DESIGN-SYSTEM.md §6.1. The brand preview behind an index row: a
  * reading with its interval and its n, not a marketing card.
  *
  * Same panel as the popover, same 12px inset, same 120ms rise — a preview that appears on hover

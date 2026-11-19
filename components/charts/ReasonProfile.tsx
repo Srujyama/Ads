@@ -4,7 +4,7 @@ import type { ReasonCode } from "@/lib/corpus/types";
 
 /**
  * Diverging profile: the reasons cited when this brand wins, against the reasons cited for whoever
- * beat it (DESIGN-SYSTEM.md §7.4).
+ * beat it (docs/DESIGN-SYSTEM.md §7.4).
  *
  * Losses grow LEFT in `--graphic`, wins grow RIGHT in `--accent` at 35% fill with a 1px accent
  * cap, off a 1px `--rule` zero line. The zero line is drawn as a full-height rule on each bar

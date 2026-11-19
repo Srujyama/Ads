@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { Kbd } from "@/components/ui/Kbd";
 
 /**
- * ⌘K is the navigation. DESIGN-SYSTEM.md §8.1.
+ * ⌘K is the navigation. docs/DESIGN-SYSTEM.md §8.1.
  *
  * On an instrument you address a target; you do not browse to it. Everything the corpus contains
  * is indexed here — brands, assistants, scenario clusters, head-to-head pairs, report editions,

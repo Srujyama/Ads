@@ -41,7 +41,7 @@ export const viewport: Viewport = {
 /*
  * The root layout ships exactly one client component, and it is `ThemeProvider`.
  *
- * DESIGN-SYSTEM.md §1.5. It writes `data-theme` on `<html>` — not a class — because the whole
+ * docs/DESIGN-SYSTEM.md §1.5. It writes `data-theme` on `<html>` — not a class — because the whole
  * token system re-points off that one attribute (`[data-theme="light"]` in globals.css), which is
  * how a component can write `bg-panel text-fg` and never write a `dark:` variant.
  *

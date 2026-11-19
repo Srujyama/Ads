@@ -1,7 +1,7 @@
 import type { PlatformRecord } from "@/lib/metrics";
 
 /**
- * TEMPERAMENT IN ONE WORD (DESIGN-SYSTEM.md §14.2).
+ * TEMPERAMENT IN ONE WORD (docs/DESIGN-SYSTEM.md §14.2).
  *
  * §8 gave each assistant "one sentence of temperament"; §14 cuts that to two or three words —
  * `CAUTIOUS`, `DECISIVE`, `HEDGES` — and §14 wins. The problem with two words is that they are

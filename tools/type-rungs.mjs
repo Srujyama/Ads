@@ -5,7 +5,7 @@
  * The audit that started the rebuild measured the defect precisely: **100 of 144 font-size rules
  * were 11px or 13px.** A nine-rung ladder existed in the tokens and the whole site stood on two
  * rungs near the floor. That is not a taste complaint and it is not fixed by defining more rungs —
- * DESIGN-SYSTEM.md §3.6 states the invariant as something a machine can check:
+ * docs/DESIGN-SYSTEM.md §3.6 states the invariant as something a machine can check:
  *
  *   > Every dense surface must use at least four rungs — one readout (mono caps label), one
  *   > supporting text step, one value step, and at least one element at `--text-d5` (24px) or
@@ -38,7 +38,7 @@
  * A size is rounded to 0.1px, because 13px and 13.0000001px are one rung, and because `rem`
  * arithmetic on this site (0.8438rem = 13.5px) genuinely produces fractions.
  *
- * THE WORD GATE (DESIGN-SYSTEM.md §14.4) rides along, because it needs the same walked page.
+ * THE WORD GATE (docs/DESIGN-SYSTEM.md §14.4) rides along, because it needs the same walked page.
  *
  * §14.4 asks this tool to fail a route that regresses into prose, and it names an implementation:
  * `document.querySelector("main").innerText` against the §14.1 budget. That implementation counts
@@ -186,11 +186,11 @@ if (argv.includes("--help") || argv.includes("-h")) {
   --self-test       assert both detectors separate a real defect from a false positive, and exit
   --help            this
 
-Gates (DESIGN-SYSTEM.md §3.6)
+Gates (docs/DESIGN-SYSTEM.md §3.6)
   rungs     a route whose painted text uses fewer than ${MIN_RUNGS} distinct font sizes FAILS
   display   a route that never paints anything at ${DISPLAY_PX}px (--text-d5) or above FAILS
 
-Gate (DESIGN-SYSTEM.md §14.4, the copy budget)
+Gate (docs/DESIGN-SYSTEM.md §14.4, the copy budget)
   words     a route over its §14.1 budget +15% FAILS. The count is VISIBLE PROSE. Numerals,
             readout labels, column heads, figures and their captions, quoted records, nav and
             control labels are not words, and nothing inside [aria-hidden], .visually-hidden or

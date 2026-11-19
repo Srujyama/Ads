@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { count } from "@/lib/format";
 
 /**
- * `<Figure>` — the contract (DESIGN-SYSTEM.md §7.3).
+ * `<Figure>` — the contract (docs/DESIGN-SYSTEM.md §7.3).
  *
  * `ChartFrame`'s required caption is the single best rule in the current codebase. It survives
  * here, and it carries more: `n` is the effective sample size and `uncertainty` carries **the

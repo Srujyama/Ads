@@ -2,7 +2,7 @@ import * as SeparatorPrimitive from "@radix-ui/react-separator";
 import { cn } from "@/lib/cn";
 
 /**
- * Separator — DESIGN-SYSTEM.md §6.1, §4.1.
+ * Separator — docs/DESIGN-SYSTEM.md §6.1, §4.1.
  *
  * A true hairline: `--hair` is 1px, and 0.5px on any 2dppx display, which is the cheapest single
  * thing that separates machined from drawn-in-a-browser. `--rule` (opaque) not `--edge`

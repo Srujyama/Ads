@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { POP_MOTION, POP_SURFACE } from "./surfaces";
 
 /**
- * Tooltip — POLISH.md §P3, DESIGN-SYSTEM.md §6.1.
+ * Tooltip — docs/history/POLISH.md §P3, docs/DESIGN-SYSTEM.md §6.1.
  *
  * This one used to be the exception: a `--shadow-punch` glow with no panel at all, on the argument
  * that a tooltip lands over a dense figure and a panel there would hide four data points to show

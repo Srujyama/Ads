@@ -2,7 +2,7 @@ import type { ReactNode, SVGProps } from "react";
 import { Group } from "@visx/group";
 
 /**
- * `<Plot>` — the svg frame every figure in the system is drawn on (DESIGN-SYSTEM.md §7.1–7.2).
+ * `<Plot>` — the svg frame every figure in the system is drawn on (docs/DESIGN-SYSTEM.md §7.1–7.2).
  *
  * THE RENDERING MODEL: server-rendered inline SVG via `@visx/*` primitives. visx supplies the
  * scales and the path generators; **we keep authorship of the marks, the domain semantics and the

@@ -36,7 +36,7 @@ export async function generateMetadata({
 }
 
 /**
- * One shopping scenario (DESIGN-SYSTEM.md §8, §14).
+ * One shopping scenario (docs/DESIGN-SYSTEM.md §8, §14).
  *
  * The room is lit from the assistant that answers here most readily rather than from a brand: on a
  * scenario page the interesting platform fact is who is willing to commit, and Fig. 2 is that same

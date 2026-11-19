@@ -1,7 +1,7 @@
 /* =============================================================================
    CHOSEN — stylesheet entry point.
 
-   Contract: DESIGN-SYSTEM.md §1.5 (wiring), §2 (tokens), §3.4 + §3.7 (type utilities),
+   Contract: docs/DESIGN-SYSTEM.md §1.5 (wiring), §2 (tokens), §3.4 + §3.7 (type utilities),
    §4.1 (the hairline), §4.2 (elevation), §4.3 (bezel), §4.4 (--lux), §4.6 (scroll-aware
    frames), §4.7 (the hatch), §4.10 (grain), §4.12 (the backdrop-filter inventory),
    §4.13 (prefers-contrast), §5.3 (interactive), §5.5 (the six keyframes).
@@ -149,7 +149,7 @@
   --font-weight-semibold: 590;
   --font-weight-bold:     680;
 
-  /* ── THE DISPLAY WEIGHT (POLISH.md P0, and it corrects §3's "510 everywhere") ──────────
+  /* ── THE DISPLAY WEIGHT (docs/history/POLISH.md P0, and it corrects §3's "510 everywhere") ──────────
      Measured live on the two reference sites rather than assumed: isomorphiclabs.com sets its
      h1 at 56px / weight 200, lila.ai at 64px / weight 400. Ours was 72px / weight 450 and read
      heavier and cheaper than both. At 24px 510 is a heading; at 56px the same 510 is a slab.
@@ -352,7 +352,7 @@
   --heat-6: oklch(0.8650 0.195 150 / 0.25);  /* #284f36 · fg  8.36:1 ← CAP */
 }
 
-/* THE LIGHT EDITION. POLISH.md §P2 — "light mode does not exist" — and it is a real edition, not
+/* THE LIGHT EDITION. docs/history/POLISH.md §P2 — "light mode does not exist" — and it is a real edition, not
    the dark one with the ramp reversed. The difference is PHYSICS, and it decides four tokens:
 
    In the dark edition a raised thing is LIGHTER than the page (ink-000 → ink-100) and its rim is
@@ -625,7 +625,7 @@
   --container-page: 80rem;   /* 1280px — the one content box, every route */
   --page-gutter: 1.5rem;     /*  24px below 768 */
 
-  /* ── THE VERTICAL SCALE. THREE RUNGS, AND THERE IS NO FOURTH (POLISH.md P5) ──────────────
+  /* ── THE VERTICAL SCALE. THREE RUNGS, AND THERE IS NO FOURTH (docs/history/POLISH.md P5) ──────────────
      The gate measured the gaps on `/` at 168 / 40 / 96 / 210px: four numbers, no scale, which
      is most of what "placed there haphazardly" actually is. Written as plain custom properties
      beside the other geometry rather than in `@theme`, for two reasons that are both real:

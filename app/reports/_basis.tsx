@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import type { Report, ReadingBasis } from "@/lib/reports";
 
 /**
- * WHERE A PUBLISHED NUMBER CAME FROM, DRAWN RATHER THAN ASSERTED (DESIGN-SYSTEM.md §4.7, §6.2).
+ * WHERE A PUBLISHED NUMBER CAME FROM, DRAWN RATHER THAN ASSERTED (docs/DESIGN-SYSTEM.md §4.7, §6.2).
  *
  * `lib/reports.ts` opens with the reason this file exists: only the live cycle is a capture, every
  * earlier edition is generated backwards from it, and `basis` is a first-class field precisely so

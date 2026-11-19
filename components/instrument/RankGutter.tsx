@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { PUBLICATION_GATES_PASSED } from "@/lib/publication";
 
 /**
- * The measurement gutter (DESIGN-SYSTEM.md §4.9): the rank as a mono two-digit numeral with a
+ * The measurement gutter (docs/DESIGN-SYSTEM.md §4.9): the rank as a mono two-digit numeral with a
  * leading zero, beside a 1px vertical tick whose height encodes the value. The leftmost column
  * of every dense surface — index table, standings, movers, ledger — is literally a ruler.
  *

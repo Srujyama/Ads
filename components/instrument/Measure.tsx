@@ -4,7 +4,7 @@ import type { Interval } from "@/lib/metrics";
 
 /**
  * A value with its 95% interval drawn directly beneath it, at the value's own width
- * (DESIGN-SYSTEM.md §4.8). This is the table-row instrument, and it never blurs, defocuses
+ * (docs/DESIGN-SYSTEM.md §4.8). This is the table-row instrument, and it never blurs, defocuses
  * or masks: a 44px row needs a hard edge, and softness in a table reads as a rendering bug.
  * The gradient falloff (`.ci-band`) is the chart layer's job and only the chart layer's.
  *

@@ -6,7 +6,7 @@ import { Measure, type MeasureTone } from "./Measure";
 
 /**
  * A labelled `<Measure>` on a hairline-ruled row — the shape a panel of related figures takes
- * outside a table (DESIGN-SYSTEM.md §6.2).
+ * outside a table (docs/DESIGN-SYSTEM.md §6.2).
  *
  * The `±1.4 PTS · N_EFF 764` line is the whole point of the component, so it is drawn at
  * `--fg-caption` via `readout` and is never the faintest thing in the row (§2.2, §4.9).

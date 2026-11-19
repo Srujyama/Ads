@@ -93,7 +93,7 @@ export async function generateMetadata({
 }
 
 /**
- * ARCHETYPE E — the comparison (DESIGN-SYSTEM.md §8.7), at the §14 budget.
+ * ARCHETYPE E — the comparison (docs/DESIGN-SYSTEM.md §8.7), at the §14 budget.
  *
  * Two figures, as §8.7 specifies. The first is the two brands across the whole panel, with their
  * intervals, and the verdict it supports is printed as a word rather than implied by bar length.

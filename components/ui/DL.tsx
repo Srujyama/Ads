@@ -2,7 +2,7 @@ import type { ComponentPropsWithRef, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * DL — DESIGN-SYSTEM.md §6.1. A hairline-ruled definition list: the shape every "spec block" on
+ * DL — docs/DESIGN-SYSTEM.md §6.1. A hairline-ruled definition list: the shape every "spec block" on
  * the site collapses to (a brand's basis, a platform's method, a decision's constraints).
  *
  * The key is `readout` mono caps; the value is `num` so a figure in it is tabular — §3.4: every

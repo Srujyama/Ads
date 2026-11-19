@@ -89,7 +89,7 @@ export async function generateMetadata({
 }
 
 /**
- * ARCHETYPE B — brand detail (DESIGN-SYSTEM.md §8.4), rebuilt on the Wave 3 chart system and cut
+ * ARCHETYPE B — brand detail (docs/DESIGN-SYSTEM.md §8.4), rebuilt on the Wave 3 chart system and cut
  * to the §14 copy budget.
  *
  * Six figures, and that is the page. What went: every standfirst, every deck, every paragraph

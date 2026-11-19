@@ -3,7 +3,7 @@ import { Badge, type BadgeTone } from "./Badge";
 import { cn } from "@/lib/cn";
 
 /**
- * Chip — DESIGN-SYSTEM.md §6.1. A coded vocabulary item: a reason code, a breached constraint, a
+ * Chip — docs/DESIGN-SYSTEM.md §6.1. A coded vocabulary item: a reason code, a breached constraint, a
  * platform, a measurement basis. It replaces `data/ReasonCodeTag.tsx` and `data/PlatformChip.tsx`
  * (§6.5), whose only real content was one class name each.
  *

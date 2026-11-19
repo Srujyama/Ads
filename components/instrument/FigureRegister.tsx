@@ -3,7 +3,7 @@ import { count } from "@/lib/format";
 import { TAP_SELF } from "@/components/ui/tapTarget";
 
 /**
- * The figure register (DESIGN-SYSTEM.md §7.3): a compact list of this page's figures with their
+ * The figure register (docs/DESIGN-SYSTEM.md §7.3): a compact list of this page's figures with their
  * number and their n, each anchor-linked to `#fig-<id>`. `/brands/[slug]` carries six.
  *
  * **The register is how you cite a page**, and it is the cheapest authority signal available.

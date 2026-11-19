@@ -2,7 +2,7 @@ import { Link } from "@/components/ui/Link";
 import { count, pct } from "@/lib/format";
 
 /**
- * `<StackedPair>` — one stacked bar for a head-to-head (DESIGN-SYSTEM.md §7.4).
+ * `<StackedPair>` — one stacked bar for a head-to-head (docs/DESIGN-SYSTEM.md §7.4).
  *
  * THE POINT OF THIS COMPONENT IS THE THIRD SEGMENT. A pair page is the easiest place on the site
  * to manufacture a win: show two bars, let the reader assume they add to the whole, and a brand

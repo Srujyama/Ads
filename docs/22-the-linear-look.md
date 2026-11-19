@@ -12,7 +12,7 @@ this look cannot be built from one `<div>` per thing — **each effect is its ow
 ## 0. Where this started: why the page read flat
 
 *Merged from the former `docs/21-depth.md`, the first diagnosis.* The user: *"still is not sleek
-enough, it feels flat, make it feel a lot more alive."* The cause was a rule in `docs/17-apple.md`
+enough, it feels flat, make it feel a lot more alive."* The cause was a rule in `docs/history/17-apple.md`
 ("no texture, no shadows, no gradients ... separation comes from the lift"). Linear's ground is the
 same `#08090a` and it ships three shadow tiers, translucent white borders and radial vignettes;
 separation by background-step alone is what makes a dark interface look like flat paint.
@@ -118,7 +118,7 @@ anonymous divs.
 
 ## What this reverses
 
-`docs/17-apple.md` and `docs/18-anti-slop.md` ban glows and gradient borders. **The brief wins.**
+`docs/history/17-apple.md` and `docs/18-anti-slop.md` ban glows and gradient borders. **The brief wins.**
 The article the user sent names both as the look they want, so they are in — built the way Linear
 builds them (a 3–4% radial, no `filter`), not as decoration. Everything else in the anti-slop list
 stands: no kickers, no section numbers, no identical fade-in on every element, no scroll-progress

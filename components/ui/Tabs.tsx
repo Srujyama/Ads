@@ -4,7 +4,7 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/cn";
 
 /**
- * Tabs — DESIGN-SYSTEM.md §6.1, §5.2, §5.3.
+ * Tabs — docs/DESIGN-SYSTEM.md §6.1, §5.2, §5.3.
  *
  * The indicator is a 2px accent rule under the active trigger, drawn on the trigger's own
  * `::after` so it needs no measuring JS and no layout animation: the selected tab IS the accent

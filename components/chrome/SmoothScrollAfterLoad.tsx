@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 /**
  * Smooth scroll, the scrolled flag, and the one thing smooth scroll must never touch: the reader's
- * place in a page they are coming back to. DESIGN-SYSTEM.md §5.6.
+ * place in a page they are coming back to. docs/DESIGN-SYSTEM.md §5.6.
  *
  * Lenis was an interpolation layer over native scroll plus a `requestAnimationFrame` loop on every
  * route, and it was deliberately uninstalled: nothing on the site is driven by scroll position any

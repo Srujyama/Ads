@@ -44,9 +44,9 @@ engine/         Rust scoring core for immutable evaluation records (Cargo worksp
 scripts/        corpus export + reconciliation invariants, run-wave.mts (capture a live wave)
 tools/          Playwright audits of the running site: audit, contrast, depth, ux, semantics,
                 type-rungs (shared route list in tools/_routes.mjs)
-docs/           research notebook, product spec, architecture, risk gates, design notes
-DESIGN-SYSTEM.md  the binding design contract (tools/contrast.mjs reads its §2.2 palette)
-POLISH.md         owner review of 2026-09-20; binding, overrides DESIGN-SYSTEM.md §8 and §14
+docs/           research notebook, product spec, architecture, risk gates, design notes;
+                DESIGN-SYSTEM.md is the binding design contract (tools/contrast.mjs reads its §2.2)
+docs/history/   finished passes kept for reference (the 2026-09-20 owner review POLISH.md, docs 11-24)
 ```
 
 ### Public surface — the institution
@@ -149,7 +149,8 @@ documented in [`lib/store/README.md`](lib/store/README.md).
 6. [Failure-mode gates](docs/05-failure-gates.md), [execution roadmap](docs/06-roadmap.md),
    [build plan](docs/10-build-plan.md)
 7. [Research notebook](docs/07-research-notes.md)
-8. Design: [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md) (binding), [`POLISH.md`](POLISH.md),
+8. Design: [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md) (binding; the owner review in
+   [`docs/history/POLISH.md`](docs/history/POLISH.md) still overrides its §8 and §14),
    [plain language](docs/15-plain-language.md), [hard avoids](docs/18-anti-slop.md),
    [the Linear look](docs/22-the-linear-look.md), [what is still wrong](docs/25-depth-pass.md).
-   Earlier passes, kept as history: docs/11, 14, 16, 17, 19, 23, 24.
+   Earlier passes, kept in [`docs/history/`](docs/history/): docs 11, 14, 16, 17, 19, 23, 24.

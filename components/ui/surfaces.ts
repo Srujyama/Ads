@@ -1,5 +1,5 @@
 /**
- * THE OVERLAY LANGUAGE — one recipe, every layer. POLISH.md §P3, and it overrides §4.2/§4.3
+ * THE OVERLAY LANGUAGE — one recipe, every layer. docs/history/POLISH.md §P3, and it overrides §4.2/§4.3
  * where they disagree.
  *
  * The owner's verdict on the old one was "drop down looks ass", and the measurement behind it is

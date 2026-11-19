@@ -9,7 +9,7 @@ import { count, pct, pts } from "@/lib/format";
 type NumberFlowComponent = typeof import("@number-flow/react").default;
 
 /**
- * The ONLY `@number-flow/react` call site in the repo (DESIGN-SYSTEM.md §1.6.5, §6.2).
+ * The ONLY `@number-flow/react` call site in the repo (docs/DESIGN-SYSTEM.md §1.6.5, §6.2).
  *
  * 0.6.2 is pre-1.0 and ships a custom element with declarative shadow DOM inside React 19, so it
  * is wrapped exactly once: replacing it is a one-file change. Cap: four instances, on `/` only

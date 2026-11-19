@@ -80,7 +80,7 @@ const WORST = Number(flag("--worst") ?? 0);
  * `--theme light` — WHICH EDITION THE TEXT SWEEP MEASURES.
  *
  * The sweep had no way to say this and so only ever measured the resting (dark) edition, while
- * `--series` below walked both. That is the hole POLISH.md §P2 fell through: `data-theme="light"`
+ * `--series` below walked both. That is the hole docs/history/POLISH.md §P2 fell through: `data-theme="light"`
  * shipped a page nobody had ever run a number against.
  *
  * It is set the way a visitor sets it — `next-themes` reads `localStorage.theme` in the script it
@@ -117,7 +117,7 @@ if (argv.includes("--help") || argv.includes("-h")) {
   --series          the platform-palette rule instead of the text sweep (§10.3a), then exit:
                     every pair of --pf-* at least 0.10 apart in OKLCH L and 40 degrees apart in
                     hue, every series 40 degrees off --accent, and every one at least 3:1 on the
-                    ground it is actually painted on. Checks the DESIGN-SYSTEM.md palette, what
+                    ground it is actually painted on. Checks the docs/DESIGN-SYSTEM.md palette, what
                     globals.css defines, what --pf-* resolves to, and the live marks. While
                     app/styles/* still overrides --pf-* (§9 Wave 0) the served palette's
                     violations print as PENDING; they turn hard when those sheets go (T22).
@@ -1344,7 +1344,7 @@ if (SELF_TEST && !SERIES) await selfTest();
  *
  * THREE PALETTES ARE CHECKED, AND THEY ARE NOT THE SAME CLAIM:
  *
- *   contract   the ten `--color-pf-*` values written in DESIGN-SYSTEM.md §2.2. This is the binding
+ *   contract   the ten `--color-pf-*` values written in docs/DESIGN-SYSTEM.md §2.2. This is the binding
  *              text, parsed out of the spec file, so "0 violations against the new palette" is a
  *              measurement of the document rather than a promise about it.
  *   primitives what `app/globals.css` actually defines, read off the running DOM. Any drift from
@@ -1408,7 +1408,7 @@ function ratioOf(a, b) {
   const x = rel(a), y = rel(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
-/** oklch() -> sRGB floats, for the values written in DESIGN-SYSTEM.md. PROBE's maths, in Node. */
+/** oklch() -> sRGB floats, for the values written in docs/DESIGN-SYSTEM.md. PROBE's maths, in Node. */
 function oklchToRgb(text) {
   const m = String(text).match(/^oklch\(\s*([\d.]+%?)\s+([\d.]+%?)\s+([\d.-]+)/i);
   if (!m) return null;
@@ -1433,7 +1433,7 @@ const circle = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360
 
 /** The contract, parsed out of the spec file rather than copied into this one. */
 function specPalette() {
-  const text = readFileSync(join(ROOT, "DESIGN-SYSTEM.md"), "utf8");
+  const text = readFileSync(join(ROOT, "docs/DESIGN-SYSTEM.md"), "utf8");
   const out = { dk: {}, lt: {}, accent: {} };
   for (const m of text.matchAll(/--color-pf-([a-z]+)-(dk|lt):\s*(oklch\([^)]*\))/g))
     if (PLATFORMS.includes(m[1])) out[m[2]][m[1]] = oklchToRgb(m[3]);
@@ -1566,7 +1566,7 @@ async function seriesCheck() {
   const spec = specPalette();
   const specCount = Object.keys(spec.dk).length + Object.keys(spec.lt).length;
   if (specCount !== 10 || !spec.accent.dk || !spec.accent.lt) {
-    console.log(`  FAIL  DESIGN-SYSTEM.md §2.2 gave ${specCount}/10 --color-pf-* values and ` +
+    console.log(`  FAIL  docs/DESIGN-SYSTEM.md §2.2 gave ${specCount}/10 --color-pf-* values and ` +
       `${Object.keys(spec.accent).length}/2 accents — the contract this check enforces is the ` +
       `spec text, so it cannot run without it`);
     process.exit(1);
@@ -1606,7 +1606,7 @@ async function seriesCheck() {
     /* 1. the written contract */
     const contract = spec[theme.suffix];
     const cRes = seriesRules(contract, spec.accent[theme.suffix], grounds);
-    console.log(`\n  ${theme.name} — DESIGN-SYSTEM.md §2.2, the contract ` +
+    console.log(`\n  ${theme.name} — docs/DESIGN-SYSTEM.md §2.2, the contract ` +
       `(accent ${hexOf(spec.accent[theme.suffix])})`);
     printPalette(theme, cRes);
     for (const b of cRes.bad) hard.push(`contract ${theme.name}: ${b}`);
@@ -1622,7 +1622,7 @@ async function seriesCheck() {
     } else if (drift.length || absent.length) {
       for (const p of drift)
         hard.push(`primitives ${theme.name}: --color-pf-${p}-${theme.suffix} is ${hexOf(prim[p])}, ` +
-          `DESIGN-SYSTEM.md §2.2 says ${hexOf(contract[p])} — globals.css has drifted from the contract`);
+          `docs/DESIGN-SYSTEM.md §2.2 says ${hexOf(contract[p])} — globals.css has drifted from the contract`);
       for (const p of absent)
         hard.push(`primitives ${theme.name}: --color-pf-${p}-${theme.suffix} is not defined, ` +
           `but the other four are`);

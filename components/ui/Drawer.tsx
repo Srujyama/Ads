@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { POP_SURFACE } from "./surfaces";
 
 /**
- * Drawer — POLISH.md §P3, DESIGN-SYSTEM.md §6.1, §6.5. The touch form of the command palette, and
+ * Drawer — docs/history/POLISH.md §P3, docs/DESIGN-SYSTEM.md §6.1, §6.5. The touch form of the command palette, and
  * the phone's navigation.
  *
  * The overlay language reaches the sheet too: the same `--surface-panel` ground, the same 1px

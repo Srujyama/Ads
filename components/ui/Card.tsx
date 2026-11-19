@@ -2,7 +2,7 @@ import type { ComponentPropsWithRef } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * Card — DESIGN-SYSTEM.md §6.1, §4.2, §4.3. Replaces `layout/Surface.tsx` (205 lines, 15 call
+ * Card — docs/DESIGN-SYSTEM.md §6.1, §4.2, §4.3. Replaces `layout/Surface.tsx` (205 lines, 15 call
  * sites, a documented paint-order footgun) with one `bezel` and three elevations.
  *
  * ELEVATION POLICY, one sentence from §4.2: only a popover, dropdown, dialog, command palette,

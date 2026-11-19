@@ -2,7 +2,7 @@ import { Button, type ButtonProps } from "./Button";
 import { cn } from "@/lib/cn";
 
 /**
- * IconButton — DESIGN-SYSTEM.md §6.1. A square Button whose `label` is mandatory, because an
+ * IconButton — docs/DESIGN-SYSTEM.md §6.1. A square Button whose `label` is mandatory, because an
  * icon-only control with no accessible name is the single most common failure `tools/ux.mjs`
  * reports. The label becomes `aria-label`; there is no way to render this without one.
  *

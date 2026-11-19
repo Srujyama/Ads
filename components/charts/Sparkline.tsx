@@ -9,7 +9,7 @@ const H = 32;
 const PAD = 3;
 
 /**
- * Twelve-week trace with a mark on the current value (DESIGN-SYSTEM.md §7.2, §7.4).
+ * Twelve-week trace with a mark on the current value (docs/DESIGN-SYSTEM.md §7.2, §7.4).
  *
  * **The final point is the number printed beside it.** That invariant is enforced in
  * scripts/verify-corpus.ts against the corpus itself, so a sparkline here can never drift from its

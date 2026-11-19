@@ -4,7 +4,7 @@ import { SiteHeader } from "./SiteHeader";
 import { SmoothScrollAfterLoad } from "./SmoothScrollAfterLoad";
 
 /**
- * The frame every public route runs in. DESIGN-SYSTEM.md §8.1, as amended by POLISH §P1.
+ * The frame every public route runs in. docs/DESIGN-SYSTEM.md §8.1, as amended by POLISH §P1.
  *
  * 52px masthead, the page, the footer. That is the whole frame.
  *

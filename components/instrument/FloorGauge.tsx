@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { pts, signedPts } from "@/lib/format";
 
 /**
- * A delta drawn against its own detection floor (DESIGN-SYSTEM.md §4.8) — the whole `/movers`
+ * A delta drawn against its own detection floor (docs/DESIGN-SYSTEM.md §4.8) — the whole `/movers`
  * page in one component, and the replacement for the entire green-up/red-down convention.
  *
  * The floor is a pair of `--graphic-faint` ticks; the delta is a bar from zero. If the bar does

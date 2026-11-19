@@ -3,7 +3,7 @@ import { Measure } from "@/components/instrument/Measure";
 import type { Interval } from "@/lib/metrics";
 
 /**
- * The account's standing, as ONE strip (DESIGN-SYSTEM.md §8.5).
+ * The account's standing, as ONE strip (docs/DESIGN-SYSTEM.md §8.5).
  *
  * It is deliberately **not** six flat stat cards. `docs/18-anti-slop.md` bans that shape by name as
  * the hero-metric template, and the dashboard shipped it anyway — six `.score__cell` plates, each

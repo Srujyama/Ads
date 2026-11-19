@@ -2,7 +2,7 @@ import type { SVGProps } from "react";
 import { PatternLines } from "@visx/pattern";
 
 /**
- * THE HATCH — "the instrument cannot see this" (DESIGN-SYSTEM.md §4.7).
+ * THE HATCH — "the instrument cannot see this" (docs/DESIGN-SYSTEM.md §4.7).
  *
  * One pattern, five uses, learned once and read everywhere: the funnel's *Bought* stage, the
  * substitution-matrix diagonal, `/dashboard/calibration`, `basis: carried` cells in a report, and

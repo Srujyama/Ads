@@ -14,7 +14,7 @@ Two sources agree, and they name choices made here on purpose:
 | Tell | Where we had it |
 |---|---|
 | **A kicker / eyebrow above a heading.** The craft floor is explicit: *"This one is a ban, not a default: no brief earns it back."* | `.kicker` on essentially every section on every page |
-| **The same generic fade-in on every element as you scroll.** Named by both sources. | ~400 `Reveal` wrappers across 30 pages. Built deliberately, described in `docs/16-motion.md` as "one gesture repeated with discipline" |
+| **The same generic fade-in on every element as you scroll.** Named by both sources. | ~400 `Reveal` wrappers across 30 pages. Built deliberately, described in `docs/history/16-motion.md` as "one gesture repeated with discipline" |
 | **A progress line that follows you down the page for no discernible reason.** Named verbatim. | `ScrollProgress`, mounted in the root layout |
 | **Section numbers (01 / 02 / 03)** where the sequence carries no information | `.card__index` on every card grid |
 | **Same-size cards of heading + text as the page's structure.** *"Cards are the lazy container."* | `.cards` grid, the default section on most pages |

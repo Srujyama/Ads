@@ -14,7 +14,7 @@ import {
 } from "react";
 
 /**
- * `<ChartHover>` — THE ONE NEW CLIENT CAPABILITY (DESIGN-SYSTEM.md §7.5).
+ * `<ChartHover>` — THE ONE NEW CLIENT CAPABILITY (docs/DESIGN-SYSTEM.md §7.5).
  *
  * `@visx/tooltip` and `@visx/event` are the only client-only halves of visx the system uses, and
  * they live here and nowhere else. Every chart stays a Server Component: the svg is passed in as

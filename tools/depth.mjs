@@ -115,7 +115,7 @@
  * THE OTHER TWO CHECKS
  *
  *   filter: blur()   docs/22 observed that linear.app ships no `filter: blur()` above 0px, and the
- *                    first version of this check banned all of it. DESIGN-SYSTEM.md §10.3b calls
+ *                    first version of this check banned all of it. docs/DESIGN-SYSTEM.md §10.3b calls
  *                    that the ban-instead-of-replace reflex the audit blames for the flatness, and
  *                    replaces it with a narrower and STRICTER invariant (§4.8):
  *

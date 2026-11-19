@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
- * The dashboard rail (DESIGN-SYSTEM.md §8.5).
+ * The dashboard rail (docs/DESIGN-SYSTEM.md §8.5).
  *
  * `--rail-w` is 232px and it is the SAME 232px, in the same place inside the same
  * `--container-wide` gutter, as the public marginalia column. Crossing `/` → `/dashboard` the eye

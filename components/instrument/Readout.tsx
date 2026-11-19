@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 /**
  * One label/value row — the atom the readout rail, the gate panel and every instrument
- * caption are built from (DESIGN-SYSTEM.md §6.2).
+ * caption are built from (docs/DESIGN-SYSTEM.md §6.2).
  *
  * Markup is a `<div>` wrapping a `<dt>`/`<dd>` pair, so a run of these is a real description
  * list. It must live inside a `<dl>`: the readout rail's own child selectors

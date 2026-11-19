@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { POP_ITEM, POP_LABEL, POP_MOTION, POP_PAD, POP_RULE, POP_SURFACE } from "./surfaces";
 
 /**
- * DropdownMenu — POLISH.md §P3, DESIGN-SYSTEM.md §6.1.
+ * DropdownMenu — docs/history/POLISH.md §P3, docs/DESIGN-SYSTEM.md §6.1.
  *
  * The overlay language, unmodified: 8px panel, `--rule` hairline, `--shadow-pop`, 4px of padding,
  * 32px rows at 10px padding-inline, a full-bleed `--rule-faint` section rule, a 120ms rise. Every

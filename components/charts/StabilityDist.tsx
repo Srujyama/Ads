@@ -5,7 +5,7 @@ import { Plot, TickLabel } from "./Plot";
 
 /**
  * How often an equivalent run returns the same winner — as a distribution, not a score
- * (DESIGN-SYSTEM.md §7.4).
+ * (docs/DESIGN-SYSTEM.md §7.4).
  *
  * Stability is reported as three buckets because the shape is the finding: a benchmark where most
  * cells repeat perfectly and a few never do is a very different instrument from one where every

@@ -17,7 +17,7 @@ export type SeriesDatum = {
 };
 
 /**
- * `<IntervalSeries>` — a weekly series drawn with its confidence band (DESIGN-SYSTEM.md §7.4).
+ * `<IntervalSeries>` — a weekly series drawn with its confidence band (docs/DESIGN-SYSTEM.md §7.4).
  *
  * The band is the point of the chart. A bare trend line invites a reader to interpret every wiggle
  * as movement; drawing the interval makes it obvious when two weeks are indistinguishable. Method

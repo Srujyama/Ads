@@ -2,7 +2,7 @@ import clsx from "clsx";
 
 /**
  * The drafting brace that joins two or more adjacent ranks whose intervals overlap
- * (DESIGN-SYSTEM.md §4.8).
+ * (docs/DESIGN-SYSTEM.md §4.8).
  *
  *     02  Nike     ├
  *                  │ 5.0 PTS

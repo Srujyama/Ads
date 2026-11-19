@@ -2,7 +2,7 @@ import type { ComponentPropsWithRef, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * Panel / PanelHead — DESIGN-SYSTEM.md §6.1, §4.3.
+ * Panel / PanelHead — docs/DESIGN-SYSTEM.md §6.1, §4.3.
  *
  * A panel is a `bezel`: the one raised surface, the only way a surface is drawn. It holds DATA.
  * §4.3 forbids it on the eighteen prose routes — `/research`, `/about`, `/methodology`,

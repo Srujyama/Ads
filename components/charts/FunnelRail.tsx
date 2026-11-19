@@ -5,7 +5,7 @@ import { NoDataTrack } from "./HatchDefs";
 import { Plot } from "./Plot";
 
 /**
- * Named → Shortlisted → Picked → **Bought** for one brand (DESIGN-SYSTEM.md §7.4, §8.2).
+ * Named → Shortlisted → Picked → **Bought** for one brand (docs/DESIGN-SYSTEM.md §7.4, §8.2).
  *
  * THE CONTRACT, and the reason this component exists: *Bought* is `value: null`, and it renders as
  * a FULL-WIDTH HATCHED bar labelled `NOT MEASURED — WE DO NOT SEE PURCHASES`. Never as a zero,

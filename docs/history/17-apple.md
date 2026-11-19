@@ -71,7 +71,7 @@ chartreuse mark meant "this is the measured quantity." Under Apple's scheme:
    precisely what makes a dark interface look like paint on a wall. Linear's ground is `#08090a` —
    the same ground as ours — and it ships three shadow tiers, a five-layer stack under every
    pressable control, and `#ffffff0d` borders. The measurements are in
-   [`docs/22-the-linear-look.md`](./22-the-linear-look.md) §0 and the tokens now live in
+   [`docs/22-the-linear-look.md`](../22-the-linear-look.md) §0 and the tokens now live in
    `app/globals.css` (`--shadow-hair` / `--shadow-raised` / `--shadow-panel` / `--shadow-pop`, and
    `--edge` / `--edge-strong` / `--edge-lit`).
 
@@ -86,7 +86,7 @@ chartreuse mark meant "this is the measured quantity." Under Apple's scheme:
    *hard* shadow on a dark ground genuinely does not work — the token this replaced was 70% black
    drawn under a black panel, which is why in the whole site it was used twice. Depth here is the
    difference between 2% and 5% white; past that it is decoration, which is the trap
-   [`docs/18-anti-slop.md`](./18-anti-slop.md) already names.
+   [`docs/18-anti-slop.md`](../18-anti-slop.md) already names.
 7. **Components never touch a ramp stop.** Semantic tokens only, which is what lets a
    `[data-surface]` attribute repaint the whole system without any component knowing where it is.
 

@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/cn";
 
 /**
- * Button — DESIGN-SYSTEM.md §6.1, §5.3, §2.6 rule 1.
+ * Button — docs/DESIGN-SYSTEM.md §6.1, §5.3, §2.6 rule 1.
  *
  * `invert` is the primary CTA and it is WHITE, not accent: hue means data, and the chrome has
  * none (§2.6 rule 1). No variant carries a hue on a resting border. Radius tops out at

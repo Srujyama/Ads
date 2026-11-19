@@ -3,7 +3,7 @@
 # build-figure-font.sh — build app/fonts/newsreader-figures.woff2
 #
 # The serif on this site has exactly one job: the display numeral at >=40px, weight 300,
-# tabular (DESIGN-SYSTEM.md §3.1). That constraint is enforced by the font file rather than
+# tabular (docs/DESIGN-SYSTEM.md §3.1). That constraint is enforced by the font file rather than
 # by review — this script emits a Newsreader subset that contains digits, sign glyphs and
 # interval punctuation and NO LETTERS AT ALL, so a serif-italic clause in a headline is not
 # expressible even if someone writes one.

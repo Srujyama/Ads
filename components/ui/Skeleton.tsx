@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 
 /**
- * Skeleton — DESIGN-SYSTEM.md §6.1, §5.5. THE ONLY SKELETON THAT EXISTS: a table that appears to
+ * Skeleton — docs/DESIGN-SYSTEM.md §6.1, §5.5. THE ONLY SKELETON THAT EXISTS: a table that appears to
  * FILL ITSELF IN rather than shimmer. `cell-fill` staggers per cell by
  * `calc(var(--col) * 24ms + var(--row) * 40ms)`, which is why each cell carries its coordinates as
  * custom properties instead of a hand-written delay class.

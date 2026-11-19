@@ -20,7 +20,7 @@
  * being checked. Worth a pass at 1100 before believing a layout is clean.
  *
  * ---------------------------------------------------------------------------------------------
- * --budget — THE CLIENT-JS CEILING (DESIGN-SYSTEM.md §10.3c)
+ * --budget — THE CLIENT-JS CEILING (docs/DESIGN-SYSTEM.md §10.3c)
  *
  *   /                          <=  45 KB gz
  *   every other public route   <=  18 KB gz

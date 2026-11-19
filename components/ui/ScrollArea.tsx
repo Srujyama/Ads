@@ -4,7 +4,7 @@ import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area";
 import { cn } from "@/lib/cn";
 
 /**
- * ScrollArea — DESIGN-SYSTEM.md §6.1. A 6px track and a `--graphic` thumb: the scrollbar is
+ * ScrollArea — docs/DESIGN-SYSTEM.md §6.1. A 6px track and a `--graphic` thumb: the scrollbar is
  * chrome, so it carries no hue (§2.6 rule 1) and it never becomes a decorative element. Used where
  * a panel must scroll inside a fixed shell — the dashboard rail, a long menu — and nowhere else,
  * because the document's own scrollbar is the honest one.

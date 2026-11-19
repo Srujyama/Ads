@@ -111,6 +111,33 @@ make it worthless, and it is the exact fabrication the cross-cutting kill rules 
 state is also the stronger product statement: this is the schema, and it populates when a partner
 connects.
 
+## 2026-09-18 — The build phase (folded in from docs/24-build-phase-pad.md)
+
+The build-phase pad (T1–T32, all done) turned the three-page scaffold into the full public surface
+and the private dashboard. The pad itself is kept as
+[`docs/history/24-build-phase-pad.md`](history/24-build-phase-pad.md). Route names below are the
+ones of the time: `/terminal` is now `/dashboard`, `/ledger` is now `/decisions`.
+
+**Decisions:**
+
+- Charts are server-rendered SVG in `components/charts`, with no charting library: it keeps route JS
+  under budget, works in static HTML and OG images, and keeps a library's look from overriding ours.
+- Keep the institutional identity rather than imitate Profound's dark SaaS look. Copying the
+  closest competitor makes CHOSEN read as a competitor, not a referee.
+- JetBrains Mono carries provenance, IDs, prompts and dashboard readouts.
+- During parallel builds, agents may not edit the shared styles, `lib/**` or shared
+  `components/**`; the foundation is frozen first so pages can be built at the same time without
+  drift. `app/page.tsx` and `app/brands/[slug]/page.tsx` were the reference pages.
+- Rate metrics are weight-aware in both the Rust and the TypeScript code (they had published 16.25%
+  and 16.52% for the same metric). Weighted is canonical, pinned in docs/02 and a Rust fixture.
+- With no browser available, visual QA rendered the prerendered HTML with `qlmanage`; it caught
+  three defects static analysis missed.
+
+**Outcome:** `npm run verify` green (104 tests, 13/13 corpus invariants, Rust–TS agreement, 160
+static pages); `cargo test` 19 passing. Left open by choice: QA findings 14 (MetricCell's interval
+prop is free text) and 15 (three inline copies of the separability test), recorded in
+[`docs/history/14-qa-findings.md`](history/14-qa-findings.md).
+
 ## 2026-09-19 — The depth pass: surface material (folded in from the finished THINKPAD)
 
 The depth-pass thinkpad (T1–T16, all done) is retired; its outcome and the defects still open are
@@ -126,7 +153,7 @@ now lives in `app/globals.css`.
   anything beneath it, which is why every earlier glow was invisible.
 - No `filter: blur` anywhere. A glow is a `radial-gradient` on its own element; a lit edge is a
   masked pseudo-element, not a drawn border. (`backdrop-filter` is allowed.)
-- The glow and gradient-border bans in `docs/17` and `docs/18` were overridden for this look,
+- The glow and gradient-border bans in `docs/history/17` and `docs/18` were overridden for this look,
   because the owner asked for the Linear article's look by name.
 - Contrast is measured off the running DOM with `tools/contrast.mjs` (composited ground, hover
   states included), never computed from token values: a translucent surface has no colour of its

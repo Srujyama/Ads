@@ -7,7 +7,7 @@ import { count } from "@/lib/format";
  *
  * This list used to live inside `IndexFilters`, where it read as a detail of one filter panel.
  * It is not a detail: which categories are open, and what decides when the next one opens, is the
- * scope of the whole site. `docs/23-general-not-shoes.md` puts it on the homepage and on `/about`,
+ * scope of the whole site. `docs/history/23-general-not-shoes.md` puts it on the homepage and on `/about`,
  * so the names have one definition rather than three that drift apart.
  *
  * ## Why it is back on `/index`, and what is different this time
@@ -22,7 +22,7 @@ import { count } from "@/lib/format";
  *
  * So the roster returns *below the table*, as the scope of the figure above it rather than as a
  * preamble to one, and it arrives with the rule (`CATEGORY_GATE`) that the badge row alone could
- * never carry. `docs/23` §3: *"where a page says 'the index', it means the running-shoes index.
+ * never carry. `docs/history/23` §3: *"where a page says 'the index', it means the running-shoes index.
  * Say so, so that a second index is obviously possible."* This is that page.
  *
  * ## WHAT THE SECOND CORPUS CHANGED HERE, AND WHAT IT DID NOT

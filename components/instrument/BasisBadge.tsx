@@ -1,7 +1,7 @@
 import clsx from "clsx";
 
 /**
- * What a published cell actually rests on (DESIGN-SYSTEM.md §6.2, §4.7).
+ * What a published cell actually rests on (docs/DESIGN-SYSTEM.md §6.2, §4.7).
  *
  *   measured — estimated from this run's own decisions. The one thing the accent may mean.
  *   implied  — derived from measured quantities, not observed directly.

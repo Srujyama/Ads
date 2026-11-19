@@ -4,7 +4,7 @@ import * as ToggleGroupPrimitive from "@radix-ui/react-toggle-group";
 import { cn } from "@/lib/cn";
 
 /**
- * ToggleGroup — DESIGN-SYSTEM.md §6.1, §6.5.
+ * ToggleGroup — docs/DESIGN-SYSTEM.md §6.1, §6.5.
  *
  * This exists so `IndexFilters` keeps its real URL-state filtering: every item is `asChild` over
  * the `<Link>` it already rendered, so the filter set stays crawlable and works with JS off, and

@@ -1,4 +1,4 @@
-/* The chart system (DESIGN-SYSTEM.md §7). `Figure` + `Plot` + `HatchDefs` are the foundation;
+/* The chart system (docs/DESIGN-SYSTEM.md §7). `Figure` + `Plot` + `HatchDefs` are the foundation;
    the twelve charts below are being migrated onto them chart by chart (§7.4).
 
    NOTE ON THIS BARREL, measured: `Figure`/`Plot`/`HatchDefs` add ZERO client JS, but importing

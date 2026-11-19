@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { TAP_SELF } from "./tapTarget";
 
 /**
- * Link — DESIGN-SYSTEM.md §6.1, §2.6 rule 1.
+ * Link — docs/DESIGN-SYSTEM.md §6.1, §2.6 rule 1.
  *
  * A link in its resting state carries NO hue. It is `--fg` text with a rule-coloured underline
  * that strengthens on hover; the accent is reserved for chosen/called/measured/selected/focused

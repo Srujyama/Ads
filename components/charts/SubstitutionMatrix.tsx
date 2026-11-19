@@ -4,7 +4,7 @@ import { pairSlug, type SubstitutionRow } from "@/lib/metrics";
 import type { Brand } from "@/lib/corpus/types";
 
 /* ═══════════════════════════════════════════════════════════════════════════════
-   THE CAPPED HEAT RAMP  (DESIGN-SYSTEM.md §7.6)
+   THE CAPPED HEAT RAMP  (docs/DESIGN-SYSTEM.md §7.6)
 
    Both matrices on this site stay real `<table>`s with a `<caption>`, `scope`, the number in
    every cell, a hatched diagonal and every cell a link. Colour REINFORCES the number; it never

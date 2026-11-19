@@ -40,7 +40,7 @@ export function Wordmark({ href = "/", className }: { href?: string; className?:
 }
 
 /**
- * The 52px masthead. DESIGN-SYSTEM.md §8.1.
+ * The 52px masthead. docs/DESIGN-SYSTEM.md §8.1.
  *
  * Left to right: the wordmark, the category switcher, five one-word sections (§14), and then the
  * actions — the ⌘K trigger, the edition switch, the dashboard and the one filled control.

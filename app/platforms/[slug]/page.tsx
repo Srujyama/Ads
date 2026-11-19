@@ -47,7 +47,7 @@ export async function generateMetadata({
 }
 
 /**
- * One assistant, in its own room (DESIGN-SYSTEM.md §4.4, §8, §14).
+ * One assistant, in its own room (docs/DESIGN-SYSTEM.md §4.4, §8, §14).
  *
  * `--lux-hue` is this assistant's own hue, so `/platforms/claude` is a faintly amber-lit room and
  * `/platforms/gemini` a blue one — from one integer, at the 26% rim ceiling that keeps a platform

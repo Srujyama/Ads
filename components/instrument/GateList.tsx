@@ -1,7 +1,7 @@
 import clsx from "clsx";
 
 /**
- * The instrument self-test (DESIGN-SYSTEM.md §8.2 §06): the trust section rendered as a POST
+ * The instrument self-test (docs/DESIGN-SYSTEM.md §8.2 §06): the trust section rendered as a POST
  * screen rather than as three reassuring sentences. Two mono columns, one row per publication
  * gate, each either `PASS` (accent — measured, cleared) or `HOLD` (flag — the instrument caught
  * a failure, which is the only thing `--flag` ever means, §2.6 rule 4).

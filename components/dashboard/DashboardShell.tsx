@@ -25,7 +25,7 @@ import { RailNav, type RailGroup } from "./RailNav";
 export const DEMO_BRAND_SLUG = "on";
 
 /**
- * Archetype C — the dashboard frame (DESIGN-SYSTEM.md §8.5).
+ * Archetype C — the dashboard frame (docs/DESIGN-SYSTEM.md §8.5).
  *
  * ```
  * ┌ 52px masthead                                                               ┐

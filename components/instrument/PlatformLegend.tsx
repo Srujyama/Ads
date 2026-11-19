@@ -4,7 +4,7 @@ import type { Platform, PlatformId } from "@/lib/corpus/types";
 import { PlatformDot } from "./PlatformDot";
 
 /**
- * The five assistants as 6px dots with mono labels (DESIGN-SYSTEM.md §6.2), sitting on the same
+ * The five assistants as 6px dots with mono labels (docs/DESIGN-SYSTEM.md §6.2), sitting on the same
  * line as a figure's caption — `ONE DOT = ONE DECISION … COLOUR = THE ASSISTANT THAT PICKED`.
  *
  * It is a list, because it is a list: five items with a swatch and a name. The swatch is the only

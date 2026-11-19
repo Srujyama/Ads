@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
 /**
- * Row height, as one attribute (DESIGN-SYSTEM.md §2.5).
+ * Row height, as one attribute (docs/DESIGN-SYSTEM.md §2.5).
  *
  * `data-density` is the only thing in the system that sets `--row-h`, `--pad` and `--band-y`, so
  * this toggle writes that attribute and persists the choice — and nothing else.

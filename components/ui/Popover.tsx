@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { POP_MOTION, POP_SURFACE } from "./surfaces";
 
 /**
- * Popover — POLISH.md §P3, DESIGN-SYSTEM.md §6.1. One of the seven things allowed to cast
+ * Popover — docs/history/POLISH.md §P3, docs/DESIGN-SYSTEM.md §6.1. One of the seven things allowed to cast
  * `--shadow-pop`, and it wears the overlay language exactly as the dropdown does: 8px, a `--rule`
  * hairline, the layered shadow, a 120ms rise.
  *

@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 import { TAP_WITHIN } from "./tapTarget";
 
 /**
- * The table set — DESIGN-SYSTEM.md §6.1, §4.9, §2.5, and POLISH §P5.
+ * The table set — docs/DESIGN-SYSTEM.md §6.1, §4.9, §2.5, and POLISH §P5.
  *
  * A native `<table>`, always. The ranking is read off a table, not an infographic: the gutter
  * encodes RANK at the row's left edge and the underline-as-bar encodes MAGNITUDE where the eye

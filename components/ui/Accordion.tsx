@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
- * Accordion — DESIGN-SYSTEM.md §6.1, §6.5. `editorial/Disclosure.tsx` becomes this, same API, so
+ * Accordion — docs/DESIGN-SYSTEM.md §6.1, §6.5. `editorial/Disclosure.tsx` becomes this, same API, so
  * the nine call sites do not change shape.
  *
  * Hairline rules and whitespace only: a disclosure lives on the prose routes, where §4.3 forbids a

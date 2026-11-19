@@ -1,7 +1,7 @@
 import localFont from "next/font/local";
 
 /**
- * Three families, three jobs (DESIGN-SYSTEM.md §3.1).
+ * Three families, three jobs (docs/DESIGN-SYSTEM.md §3.1).
  *
  * Self-hosted latin subsets through `next/font/local`, which inlines the `@font-face` rules into
  * the critical CSS and emits a preload for each file. The `@fontsource-variable/*` packages this

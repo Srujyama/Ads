@@ -4,7 +4,7 @@ import type { PlatformId } from "@/lib/corpus/types";
 import { PLATFORM_VAR } from "@/lib/format";
 
 /**
- * One assistant, as a mark (DESIGN-SYSTEM.md §6.2, §2.6 rule 6).
+ * One assistant, as a mark (docs/DESIGN-SYSTEM.md §6.2, §2.6 rule 6).
  *
  * A platform hue never touches a surface — it is a dot, a 1.5–2px stroke, a series mark or a
  * legend swatch, and nothing else. The dot also publishes `--series`, which is how a route

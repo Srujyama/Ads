@@ -3,7 +3,7 @@
 Owner, 2026-09-20, with the full startup design: *"generalize this, because right now it is too
 specific on just shoes."*
 
-`docs/23-general-not-shoes.md` answered an earlier version of this and its rule still holds:
+`docs/history/23-general-not-shoes.md` answered an earlier version of this and its rule still holds:
 **the generalisation is in the framing and the navigation, never in fabricated data.** We do not
 invent a second category's numbers to look broader. What follows adds the thing 23 did not have.
 

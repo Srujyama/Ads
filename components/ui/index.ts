@@ -1,5 +1,5 @@
 /**
- * components/ui — the primitive set. DESIGN-SYSTEM.md §6.1.
+ * components/ui — the primitive set. docs/DESIGN-SYSTEM.md §6.1.
  *
  * Everything here is a Server Component unless the Radix part it wraps genuinely needs state, in
  * which case the file opens with `"use client"`: Tabs, Select, ToggleGroup, Tooltip, HoverCard,

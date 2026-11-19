@@ -5,7 +5,7 @@ import { pct } from "@/lib/format";
 import { TAP_SELF } from "@/components/ui/tapTarget";
 
 /**
- * `RankedBars` — the workhorse figure (DESIGN-SYSTEM.md §7.2, §7.4).
+ * `RankedBars` — the workhorse figure (docs/DESIGN-SYSTEM.md §7.2, §7.4).
  *
  * Horizontal share bars, ranked by the order they are handed in, with the 95% interval drawn
  * **on** the bar rather than whiskered above it. Twenty-three call sites, so the row shape is the

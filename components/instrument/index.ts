@@ -1,5 +1,5 @@
 /**
- * `components/instrument/` — the direction-specific set (DESIGN-SYSTEM.md §6.2).
+ * `components/instrument/` — the direction-specific set (docs/DESIGN-SYSTEM.md §6.2).
  *
  * The set that makes CONFIDENCE the primary visual variable: a value never appears
  * without its interval, a quantity the instrument cannot see is hatched and labelled rather than

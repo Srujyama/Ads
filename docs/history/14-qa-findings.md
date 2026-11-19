@@ -1,7 +1,7 @@
 # QA findings — CHOSEN surface review
 
-Read-only audit against [11-design-system](11-design-system.md) (the rubric), [10-build-plan](10-build-plan.md)
-(the verification bar and performance budget), and [13-page-specs](13-page-specs.md).
+Read-only audit against [11-design-system](11-design-system.md) (the rubric), [10-build-plan](../10-build-plan.md)
+(the verification bar and performance budget), and [13-page-specs](../13-page-specs.md).
 
 **Scope read.** All 6 stylesheets (`app/styles/*.css`, ~2,900 lines), all 27 route files under `app/`
 (11 public + 9 terminal + `error`/`not-found`/`layout`), the 7 system routes (`sitemap`, `robots`,

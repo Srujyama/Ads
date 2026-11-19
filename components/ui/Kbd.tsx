@@ -2,7 +2,7 @@ import type { ComponentPropsWithRef } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * Kbd — DESIGN-SYSTEM.md §6.1. A physical key, drawn the way §4.2 draws every raised thing in the
+ * Kbd — docs/DESIGN-SYSTEM.md §6.1. A physical key, drawn the way §4.2 draws every raised thing in the
  * dark edition: an inset hairline plus one inset bottom line for the keycap's lip. No drop shadow
  * (§0.1 refuses those in dark mode), no pill radius.
  */

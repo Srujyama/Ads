@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { POP_ITEM, POP_LABEL, POP_MOTION, POP_PAD, POP_RULE, POP_SURFACE } from "./surfaces";
 
 /**
- * Select — POLISH.md §P3, DESIGN-SYSTEM.md §6.1. The period picker, the category picker, the sort
+ * Select — docs/history/POLISH.md §P3, docs/DESIGN-SYSTEM.md §6.1. The period picker, the category picker, the sort
  * key. The trigger is the `outline` Button geometry to the pixel (32px, `rounded-md`, `--edge`),
  * because a select and a button standing side by side in a toolbar must not disagree by a pixel.
  *

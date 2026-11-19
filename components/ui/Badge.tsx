@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/cn";
 
 /**
- * Badge — DESIGN-SYSTEM.md §6.1, §2.6.
+ * Badge — docs/DESIGN-SYSTEM.md §6.1, §2.6.
  *
  * Four tones and they are not decorative: `accent` means chosen/called/separable/measured,
  * `flag` means the instrument caught a failure (never "down"), `neutral` and `outline` mean

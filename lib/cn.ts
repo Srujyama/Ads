@@ -2,7 +2,7 @@ import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
 /**
- * `cn()` — the one class-name joiner. DESIGN-SYSTEM.md §6: "every primitive is `cva` + `cn()`".
+ * `cn()` — the one class-name joiner. docs/DESIGN-SYSTEM.md §6: "every primitive is `cva` + `cn()`".
  *
  * `clsx` resolves conditionals; `tailwind-merge` resolves conflicts so a caller's `className`
  * always wins over a variant's default instead of depending on which string came first.

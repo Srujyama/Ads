@@ -11,7 +11,7 @@ import { Plot } from "./Plot";
 
 /**
  * Five bullet charts: the brand's share on each assistant, against its cross-platform share
- * (DESIGN-SYSTEM.md §7.4).
+ * (docs/DESIGN-SYSTEM.md §7.4).
  *
  * The tick is what earns this figure its place beside the headline instead of repeating it. Over-
  * and under-indexing is visible without reading a number: past the tick, that assistant favours

@@ -4,7 +4,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { POP_SURFACE } from "./surfaces";
 
 /**
- * Toaster — POLISH.md §P3, DESIGN-SYSTEM.md §6.1, §4.2. One of the seven things allowed to cast
+ * Toaster — docs/history/POLISH.md §P3, docs/DESIGN-SYSTEM.md §6.1, §4.2. One of the seven things allowed to cast
  * `--shadow-pop`.
  *
  * `unstyled: true` is deliberate: sonner ships its own light/dark palette, and this system has

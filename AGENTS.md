@@ -16,8 +16,8 @@ CHOSEN, a benchmark for AI purchase decisions. Start with `README.md` (layout, r
   `lib/corpus`; never present them as observed brand performance.
 - **Checks:** `npm run verify` is the full gate (typecheck, lint, vitest, `cargo test` for `engine/`,
   corpus invariants, Rust cross-check, build). The `tools/*.mjs` Playwright audits need `npm run dev`.
-- **Design contract:** `DESIGN-SYSTEM.md` stays at the repo root because `tools/contrast.mjs` reads
-  its §2.2 palette at runtime; `POLISH.md` overrides its §8 and §14 where they disagree. All styles
+- **Design contract:** `docs/DESIGN-SYSTEM.md`; `tools/contrast.mjs` reads its §2.2 palette at
+  runtime, so keep that path. `docs/history/POLISH.md` overrides its §8 and §14 where they disagree. All styles
   live in `app/globals.css`.
 - **Decisions** go in `docs/00-decision-log.md`. Use a `THINKPAD.md` for a multi-step pass, then fold
   its decisions into the log and delete it when every task is done.
