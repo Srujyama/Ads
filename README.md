@@ -46,7 +46,7 @@ tools/          Playwright audits of the running site: audit, contrast, depth, u
                 type-rungs (shared route list in tools/_routes.mjs)
 docs/           research notebook, product spec, architecture, risk gates, design notes;
                 DESIGN-SYSTEM.md is the binding design contract (tools/contrast.mjs reads its §2.2)
-docs/history/   finished passes kept for reference (the 2026-09-20 owner review POLISH.md, docs 11-24)
+docs/history/   finished passes kept for reference (the 2026-09-20 owner review POLISH.md; docs 11, 14, 16, 17, 19, 23, 24)
 ```
 
 ### Public surface — the institution
