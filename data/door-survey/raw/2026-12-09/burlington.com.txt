@@ -1,0 +1,7 @@
+User-Agent: *
+Allow: /
+Disallow: /search
+
+# Disallow Rules
+
+Sitemap: https://www.burlington.com/sitemap.xml

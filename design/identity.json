@@ -1,0 +1,22 @@
+{
+  "project": "Eyeball (agent door)",
+  "world": "a store front at night drawn as an architect's elevation: hairlines on deep ink, lit only by the agent door and two shop windows. A precise lens set over the lintel reads every agent that walks up. Agents are slim faceless figures, each told apart by the small mark it carries",
+  "form": "place: the first screen is the street itself, full bleed, with an instrument strip of ruled cells under it (your toll, what the agents do, tonight so far, play controls). Below, the whole day replays at your scroll into five ticket stacks. Every inside page is a ruled chapter on one 12-column grid",
+  "faces": {
+    "display": "Instrument Serif",
+    "text": "Geist",
+    "label": "Geist Mono",
+    "reason": "a condensed editorial serif makes the answers feel considered, not loud; a neutral grotesk for reading; mono only for receipts, clocks and the labels drawn in the scene"
+  },
+  "paper": "#0a0d14",
+  "ink": "#ece8df",
+  "muted": "#8c919e",
+  "line": "#1c2230",
+  "accent": "#d6a446",
+  "accentFrom": "the brass plate of the toll slot: the moment a visit pays",
+  "accentMeans": "money changed hands",
+  "mark": "one ticket per agent visit, cream on ink: solid with a brass punch = bought; outline with a brass punch = carried a listing; brass-clipped corner = paid the toll; grey outline = came free; torn and red = turned away. The lens colour (mint #86dcc0) means only one thing: a signature checked out",
+  "radius": "4px",
+  "material": "flat ink surfaces separated by 1px rules; warm light only where it comes from a window or the door; no glass, no glossy highlights",
+  "motion": "agents walk with a small bob; the lens follows whoever is at the door; a fine fan of light reads each one; coins turn edge-on into the slot; listings fly to the person's window; numbers roll; under reduced motion the street holds on its latest visit"
+}

@@ -6,9 +6,9 @@ target/
 .DS_Store
 .env*.local
 
-# Playwright audit artifacts
-audit/
-nextshot/
+# Playwright audit artifacts (root only: app/audit and lib/audit are source)
+/audit/
+/nextshot/
 
 # Agent tooling installed per-machine
 .agents/
@@ -33,3 +33,19 @@ data/raw/*.index.json
 # Tool scratch: pad heartbeats, and screenshots a tool once wrote to a dir named "undefined"
 .pad-heartbeat/
 /undefined/
+
+# design screenshots
+sitesee-out/
+design/.craft/
+
+# Kept on the founders' disks only (decided 2026-12-11, before the repo went public): the research
+# that names people at target companies, the accounts list built from it, the outreach drafts, and
+# the fundraising plan with its research. Never commit these.
+/docs/research/03-buyers-and-partners.md
+/docs/research/04-funding.md
+/docs/07-accounts.md
+/data/accounts.csv
+/docs/08-outreach.md
+/docs/09-fundraising.md
+# A working plan file, deleted when its pass is done (AGENTS.md).
+/THINKPAD.md

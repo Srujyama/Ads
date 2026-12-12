@@ -1,0 +1,29 @@
+/* The seal: the lens over the store's door, in hairlines. Its rings draw themselves closed when a
+   signature is checked; when the bytes change it parts along one straight cut. */
+
+.seal { display: inline-block; flex: none; color: var(--muted); transition: color 0.3s var(--ease); }
+.seal svg { overflow: visible; }
+.seal path, .seal circle { vector-effect: non-scaling-stroke; fill: none; stroke: currentColor; }
+
+.draw { stroke-width: 1; stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw 0.7s var(--ease) var(--sd, 0ms) both; }
+.fine { stroke-width: 0.6; opacity: 0.7; animation: fade 0.5s var(--ease) calc(var(--sd, 0ms) + 0.2s) both; }
+.iris { stroke-width: 1; fill: color-mix(in srgb, currentColor 10%, transparent) !important; animation: fade 0.5s var(--ease) calc(var(--sd, 0ms) + 0.25s) both; }
+.pupil { stroke-width: 1; fill: var(--hole) !important; animation: fade 0.5s var(--ease) calc(var(--sd, 0ms) + 0.3s) both; }
+
+.l, .r { transform-box: view-box; transition: transform 0.45s var(--ease); }
+.l { transform-origin: 44px 100px; }
+.r { transform-origin: 56px 0; }
+
+.plain { color: var(--muted); }
+.ok { color: var(--iris); }
+.broken { color: var(--bad); }
+.broken .l { transform: translate(-3px, 1px) rotate(-3deg); }
+.broken .r { transform: translate(3px, -1px) rotate(3deg); }
+
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .draw, .fine, .iris, .pupil { animation: none; }
+  .l, .r { transition: none; }
+}

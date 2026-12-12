@@ -1,0 +1,18 @@
+User-agent: *
+ 
+Allow: /
+Allow: /etc.clientlibs
+Disallow: /apps
+Disallow: /etc/
+Disallow: /home
+Disallow: /libs
+Disallow: /tmp
+Disallow: /var
+Disallow: /content/campaigns
+Disallow: /content/saml_login
+Disallow: /server
+Disallow: /conf
+Disallow: /health
+Disallow: /account-deletion$
+ 
+Sitemap: https://www.dollargeneral.com/sitemap.xml

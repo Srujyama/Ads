@@ -1,0 +1,126 @@
+{
+ "readAt": "2026-12-10T08:39:10.807Z",
+ "path": "/.well-known/http-message-signatures-directory",
+ "rows": [
+  {
+   "host": "chatgpt.com",
+   "status": 200,
+   "keys": 4,
+   "ed25519": 4,
+   "keyids": [
+    "ArwjqcCqtA5oxEWkzXGC-To_0A9whHmajCHtfe8I9aY",
+    "TRwwYZwuvRYzeAbbxhGQSM9tMt0vC2eWV29wqfO1em8",
+    "7PK3GbhMzymUDfIayG8pncJOHEMVUT53chgMAxepui4",
+    "HbDhT6nNDWs4s37RUtI1ZWPRBvqruQvrBB1qP0Ladqg"
+   ],
+   "note": ""
+  },
+  {
+   "host": "openai.com",
+   "status": 404,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": ""
+  },
+  {
+   "host": "perplexity.ai",
+   "status": 404,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": ""
+  },
+  {
+   "host": "claude.ai",
+   "status": 404,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": ""
+  },
+  {
+   "host": "anthropic.com",
+   "status": 404,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": ""
+  },
+  {
+   "host": "meta.ai",
+   "status": 404,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": ""
+  },
+  {
+   "host": "gemini.google.com",
+   "status": 404,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": ""
+  },
+  {
+   "host": "mistral.ai",
+   "status": 404,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": ""
+  },
+  {
+   "host": "browserbase.com",
+   "status": 200,
+   "keys": 2,
+   "ed25519": 2,
+   "keyids": [
+    "GWwWkLW_4C3eny0KMaobuQ1gVmw2DUcoMZPpMG8Qhb8",
+    "HpYmA430Tr_wXzoSwx56PZcUVYixbjrslLwbtzt7G4w"
+   ],
+   "note": ""
+  },
+  {
+   "host": "anchorbrowser.io",
+   "status": 404,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": ""
+  },
+  {
+   "host": "block.xyz",
+   "status": 404,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": ""
+  },
+  {
+   "host": "manus.im",
+   "status": 404,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": ""
+  },
+  {
+   "host": "amazon.com",
+   "status": 404,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": ""
+  },
+  {
+   "host": "copilot.microsoft.com",
+   "status": 200,
+   "keys": 0,
+   "ed25519": 0,
+   "keyids": [],
+   "note": "answered, but not with JSON"
+  }
+ ]
+}

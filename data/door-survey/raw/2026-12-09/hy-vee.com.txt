@@ -1,0 +1,20 @@
+User-agent: *
+Disallow: /company/live-event.aspx
+Disallow: /company/mobile-alerts.aspx
+Disallow: /health/pharmacy/prescription-refills/prescription-refills.aspx
+Disallow: /health/pharmacy/prescription-refills/refills-prescription.aspx
+Disallow: /shop/coupons/vendor-test.aspx
+Disallow: /resources/saver-fuel.aspx
+Disallow: /grocery/search
+Disallow: /grocery/search*
+Disallow: /meal-solutions/
+Disallow: /aisles-online/p/4117014
+Disallow: /aisles-online/search
+Disallow: /aisles-online/search*
+Disallow: /aisles-online/collections/17284
+Disallow: /stores-test
+Disallow: /stores-test*
+Disallow: /*/login
+Disallow: /*/api/auth/
+
+Sitemap: https://www.hy-vee.com/sitemap.xml

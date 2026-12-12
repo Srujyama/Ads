@@ -1,0 +1,115 @@
+User-agent: Pac-Man
+Disallow: /Inky
+Disallow: /Blinky
+Disallow: /Pinky
+Disallow: /Clyde
+Allow: /Ms. Pac-Man
+
+User-agent: *
+Disallow: /account/*
+Disallow: /addressbook/
+Disallow: /Cart-Show/
+Disallow: /cart/
+Disallow: /checkout/*
+Disallow: /compare/
+Disallow: *demandware.store*
+Disallow: /error/
+Disallow: /error/code/
+Disallow: /login/
+Disallow: /offline/
+Disallow: /order/*
+Disallow: /orders/
+Disallow: /payments/
+Disallow: /poweruprewards/card-activity/
+Disallow: /poweruprewards/digital-locker/
+Disallow: /profile/
+Disallow: /quickview*
+Disallow: /search/
+Disallow: /search-new/
+Disallow: /security-question/update/
+Disallow: /styleguide/
+Disallow: /trade/details/$
+Disallow: /wishlist/
+Disallow: /*/PowerUpRewards-Grid*
+Disallow: /*/Certona-GetRecommendations*
+Disallow: */products/powerup-rewards*
+
+# To block multiple facets. 
+Disallow: /*/*+* 
+
+# Blocking Price
+Disallow: *pmax*
+Disallow: *pmin*
+
+# Blocking Prefn and Prefv
+Disallow: /*prefn*=
+Disallow: /*prefv*=
+
+Disallow: /*pmin=
+Disallow: /*pmax=
+Disallow: /*prefn1=
+Disallow: /*prefn2=
+Disallow: /*prefn3=
+Disallow: /*prefn4=
+Disallow: /*prefv2=
+Disallow: /*prefv3=
+Disallow: /*prefv4=
+Disallow: /*srule=
+
+# Blocking Parameters
+Disallow: *q=*
+Disallow: *srule=*
+Disallow: *format=ajax*
+
+# Sitemaps
+Sitemap: https://www.gamestop.com/sitemap_index.xml
+
+User-agent: Googlebot
+Disallow: /on/demandware.store/Sites-gamestop-us-Site/default/Account-MyStore$
+# Preserve order/profile crawl exclusions from EFEE-2254.
+Disallow: /order/*
+Disallow: /orders/
+Disallow: /payments/
+Disallow: /card-activity/
+Disallow: /digital-locker/
+Disallow: /profile/
+# 1) Second and later facets
+Disallow: /*?prefn2=
+Disallow: /*?*&prefn2=
+Disallow: /*?prefv2=
+Disallow: /*?*&prefv2=
+Disallow: /*?prefn3=
+Disallow: /*?*&prefn3=
+Disallow: /*?prefv3=
+Disallow: /*?*&prefv3=
+Disallow: /*?prefn4=
+Disallow: /*?*&prefn4=
+Disallow: /*?prefv4=
+Disallow: /*?*&prefv4=
+Disallow: /*?prefn5=
+Disallow: /*?*&prefn5=
+Disallow: /*?prefv5=
+Disallow: /*?*&prefv5=
+# 2) Several values inside the first facet (pipe, sent as %7C or |)
+Disallow: /*prefv1=*%7C
+Disallow: /*prefv1=*|
+
+User-agent: AdsBot-Google
+# Preserve order/profile crawl exclusions from EFEE-2254.
+Disallow: /order/*
+Disallow: /orders/
+Disallow: /payments/
+Disallow: /card-activity/
+Disallow: /digital-locker/
+Disallow: /profile/
+Disallow:
+
+User-agent: Googlebot-Image
+# Preserve order/profile crawl exclusions from EFEE-2254.
+Disallow: /order/*
+Disallow: /orders/
+Disallow: /payments/
+Disallow: /card-activity/
+Disallow: /digital-locker/
+Disallow: /profile/
+Disallow:

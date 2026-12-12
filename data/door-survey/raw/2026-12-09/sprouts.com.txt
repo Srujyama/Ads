@@ -1,0 +1,10 @@
+User-Agent: *
+Allow: /wp-content/uploads/
+Disallow: /wp-content/plugins/
+Disallow: /wp-admin/
+Disallow: /readme.html
+ 
+User-Agent: Googlebot
+Disallow: /e-d-component/
+
+Sitemap: https://www.sprouts.com/sitemap_index.xml

@@ -1,0 +1,31 @@
+# robots.txt - West Elm https://www.westelm.com #
+User-agent: EasouSpider
+Disallow: /
+
+User-agent: Pinterestbot
+crawl-delay: 0.2
+
+User-agent: *
+Allow: /llms.txt
+Disallow: /account/
+Disallow: /checkout/
+Disallow: /shoppingcart/
+Disallow: /services/
+Disallow: */minipip
+Disallow: */quicklook
+Disallow: /*N=
+Disallow: */order-shipment-tracking
+Disallow: /wishlist/
+Disallow: */registry/list.json
+Disallow: /registry/list.json?
+Disallow: */undefined
+Disallow: /shop/*+*+*
+
+#Sitemaps
+Sitemap: https://www.westelm.com/netstorage/sitemaps/ecm-sitemap-index.xml
+Sitemap: https://www.westelm.com/netstorage/sitemaps/facet-sitemap-index.xml
+Sitemap: https://www.westelm.com/netstorage/sitemaps/shop-sitemap-index.xml
+Sitemap: https://www.westelm.com/netstorage/sitemaps/store-sitemap-index.xml
+Sitemap: https://www.westelm.com/netstorage/WE-pages-design-lab-sitemap.xml
+Sitemap: https://www.westelm.com/netstorage/sitemaps/product-sitemap-index.xml
+Sitemap: https://www.westelm.com/netstorage/sitemaps/thematic-sitemap-index.xml

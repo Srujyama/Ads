@@ -1,156 +1,133 @@
-# CHOSEN
+# Eyeball
 
-CHOSEN is the independent benchmark for AI purchase decisions: what AI systems explicitly **choose**,
-why the decision changes, and whether those choices map to observed commerce.
+**Let AI agents shop your store, and make every visit pay its way.**
 
-Visibility products measure whether a brand appeared. CHOSEN measures the decision at the end of the
-answer — and reports the gap between the two.
+Agents now shop for people. They read a store's pages as data and skip every sponsored listing, so
+the store earns nothing from the visit. Some stores have shut them out: Amazon has blocked Meta's
+Muse since September 2026, Fortune reports the talks to let it back are stuck on ads and search
+results, and Andy Jassy says outside agents must offer "a fair exchange of value". eBay bans
+buy-for-me agents without its permission. Most stores do the opposite and let agents in for nothing
+(`/doors`: of 51 stores whose robots.txt we read on 2026-12-09, none shuts a person's agent out).
+Publishers tried ads in bot-only pages (TIME, via Mobian), which Perplexity blocked as deceptive.
 
-## The one rule
+Eyeball is that fair exchange, built for the store, not for any one agent:
 
-**Every number on every page derives from a single deterministic evaluation corpus.**
+1. **The store publishes terms** (`/.well-known/eyeball.json`): a toll, a floor price for sponsored
+   listings, how many sponsored slots a visit gets.
+2. **An agent signs its visit**: who it is (Ed25519 key), the person's errand and limits, and how it
+   will pay: *carry* the store's sponsored listings, or pay the *toll*.
+3. **The store answers with a signed slate**: plain results, plus labelled sponsored listings chosen
+   from advertisers' existing campaigns, *only among listings that fit the person's limits*, highest
+   bid first. (Filled by bid alone, agents leave most of them out, and nobody pays.)
+4. **The agent signs a report** of what it showed its person and what it left out, and why.
+5. **The store settles**: advertisers pay for listings an agent actually showed; toll visits pay the
+   toll; Eyeball takes 12%. Unsigned bots are turned away at the door.
 
-There are no per-page fixtures. One seeded corpus of ~9,600 evaluation records is generated at build time,
-scored by the metric definitions in [`docs/02-evaluation-standard.md`](docs/02-evaluation-standard.md),
-and every page reads a projection of it. Brand shares sum to 1, platform splits roll up, the
-substitution matrix reconciles with each brand's losses, and each sparkline terminates at the number
-printed beside it. `npm run verify:corpus` proves it.
+The two signatures are a receipt neither side can quietly change, which is what lets a store trust
+an agent's count and an advertiser trust both.
 
-That is also the honest version: the instrument is real even while the inputs are synthetic.
+Why this position: an independent *agent ad network* doesn't work, because OpenAI, Google and
+Amazon own the agent surfaces and sell their own ads there. The stores and sites those agents visit
+(retailers with retail-media businesses, marketplaces, forums, publishers) are not owned by the
+agent makers, and they are the ones losing money to agents today.
 
-> **All published figures are illustrative.** They are generated pilot data built to demonstrate the
-> instrument and report no observed brand performance. Product designations are synthetic specimens
-> that do not correspond to commercial products. Publishing fabricated benchmark results as fact
-> would destroy the institution before it exists.
+## What runs
+
+- **Site** (Next.js 16, `app/`): Today `/`, Your terms `/terms`, a visit's receipts `/visits/[id]`,
+  Your logs `/audit` (count the AI agents in a day of your own access logs, in your browser),
+  Doors `/doors` (what 175 real sites' robots.txt files tell AI agents), Agents `/agents` (a live
+  console that signs real requests from your browser), Advertisers `/advertisers`, Pricing
+  `/pricing`, Pilot `/pilot` (the 30-day offer), Protocol `/protocol`, Why now `/standoff` (real,
+  sourced news).
+- **API**: `GET /.well-known/eyeball.json`, `POST /api/v1/visit`, `POST /api/v1/report`,
+  `GET /api/v1/visits/[id]`, `GET /api/v1/keys`.
+- **Example agent**: `npm run agent -- http://127.0.0.1:3100` signs a visit, takes a listing,
+  settles, and verifies the store's signature.
+- **The log audit**: `npm run audit-log -- access.log --per-thousand 18` reads nginx, Apache,
+  Cloudflare, CloudFront, Fastly, Vercel, Google Cloud or CSV logs where they live and prints who
+  came: people, AI agents acting for a person, AI search, AI training, other bots. Nothing is sent
+  anywhere. `--sample` runs it on a made-up day.
+- **The shadow tally**: `npm run audit-log -- access.log --extract visits.jsonl` writes the day's
+  agent visits with no personal data in them; `npm run shadow -- visits.jsonl campaigns.csv` prices
+  them at your toll, floor and slots. `-- --sample` shows a made-up day.
+- **The signature check**: `lib/botauth/verify.ts` verifies a Web Bot Auth request (HTTP Message
+  Signatures, RFC 9421, Ed25519) against the RFC's and the draft's own examples. The door does not
+  use it yet. `npm run botauth -- request.json https://agent.example` checks a request you captured
+  from a real agent against that agent's published keys; `-- --sample` runs the draft's example.
+- **Key directories**: `npm run keys` asks fourteen agent makers' sites once each whether they
+  publish signing keys a door could check. On 2026-12-10 two did, chatgpt.com and browserbase.com,
+  all Ed25519 (`data/key-directories/`). This is observed, like the door survey.
+- **The carry test**: `npm run carry -- --plan` lists 70 trials that ask whether a model agent
+  passes a labelled sponsored listing on. It writes the trials and scores answers; it calls no
+  model, and none has been run (`docs/experiments/carry-test.md`).
+- **The door survey**: `npm run doors` reads each site's robots.txt once and records what it tells
+  AI agents (`data/door-survey/`; the raw files are kept). `-- --report` rewrites
+  `docs/research/05-door-survey.md`.
+
+**Two kinds of number, kept apart.** The demo is made up: Halden Goods, its agents and its
+advertisers are invented; one deterministic day (`lib/eyeball/sim.ts`) drives every number on the
+demo pages, the API applies the same rules, and the audit's sample log (`lib/audit/sample.ts`) is
+invented too. The door survey is observed: real files from real sites, read on the date shown. The
+signatures are real Ed25519 (WebCrypto), but the demo keys are derived from public seeds and must
+never guard anything real.
+
+## The plan
+
+| | |
+|---|---|
+| [`docs/01-thesis.md`](docs/01-thesis.md) | What changed, what we believe and how sure we are, the arguments against |
+| [`docs/02-market.md`](docs/02-market.md) | The arithmetic, printed by `npm run market`, and what it says plainly |
+| [`docs/03-competition.md`](docs/03-competition.md) | Who has which piece, and what we do about each |
+| [`docs/04-gtm.md`](docs/04-gtm.md) | Who we sell to first, the offer, the words, the channels, the calendar to May 2027 |
+| [`docs/05-pmf.md`](docs/05-pmf.md) | The six things that must be true, the tests, dated gates and stop rules |
+| [`docs/06-pilot.md`](docs/06-pilot.md) | The 30-day pilot, what data moves, the letter a store signs |
+| [`docs/07-accounts.md`](docs/07-accounts.md) | Named accounts joined to their own robots.txt, printed by `npm run accounts` |
+| [`docs/08-outreach.md`](docs/08-outreach.md) | First emails, follow-ups, the first conversation, the demo |
+| [`docs/09-fundraising.md`](docs/09-fundraising.md) | Programmes and deadlines, the story, drafted application answers |
+| [`docs/research/`](docs/research/) | The sourced facts behind all of it, each with a confidence mark |
+
+No buyer has been spoken to yet. The plan starts there.
 
 ## Layout
 
 ```
-app/            Next.js 16 routes; the whole design system is app/globals.css (+ print.css)
-components/     charts (server-rendered SVG), chrome, dashboard, editorial, hero, index-view,
-                instrument, layout, ledger, motion, research, ui (Radix wrappers)
-lib/
-  corpus/       the deterministic generator: catalogue, scenarios, platforms, decision model
-                (footwear + headphones categories, registered in registry.ts)
-  metrics/      projections: shares, cluster bootstrap, history, substitution, experiments
-  calibration/  change-point and event-study maths for the calibration study (docs/28)
-  commerce/     the traffic and purchase stages, generated the same way as the corpus
-  runner/       live capture: the brand-neutral prompt and the Perplexity runner
-  providers/ extract/ entities/ validity/ schema/ store/ canary/
-                the live-capture pipeline (assistant adapters → choice/evidence extraction →
-                brand resolution → constraint checks → canonical record → append-only store)
-  *.ts          API envelope, publication, reports, research articles, formatting, OG images
-engine/         Rust scoring core for immutable evaluation records (Cargo workspace member)
-scripts/        corpus export + reconciliation invariants, run-wave.mts (capture a live wave)
-tools/          Playwright audits of the running site: audit, contrast, depth, ux, semantics,
-                type-rungs (shared route list in tools/_routes.mjs)
-docs/           research notebook, product spec, architecture, risk gates, design notes;
-                DESIGN-SYSTEM.md is the binding design contract (tools/contrast.mjs reads its §2.2)
-docs/history/   finished passes kept for reference (the 2026-09-20 owner review POLISH.md; docs 11, 14, 16, 17, 19, 23, 24)
+app/              pages, API routes, globals.css (the whole design system)
+components/       Top (nav), Ticket (the mark), Door (the home scene), Tally
+lib/eyeball/      world.ts (the made-up store), sim.ts (the day), protocol.ts (the messages),
+                  live.ts (the live door), crypto.ts (Ed25519 + canonical JSON), view.ts
+lib/audit/        parse.ts (log formats), visitors.ts (who a user agent is), audit.ts, sample.ts,
+                  extract.ts (the visits a store hands over), report.ts (the page to forward)
+lib/doors/        robots.ts (RFC 9309), agents.ts (documented AI agent names), survey.ts
+lib/shadow/       tally.ts (price a day of agent visits at a store's terms)
+lib/carry/        trials.ts, score.ts (will an agent pass a labelled listing on?)
+lib/botauth/      verify.ts (is this request signed by the agent it names? Web Bot Auth)
+tools/            agent-audit.ts, shadow-tally.ts, door-survey.ts, carry-test.ts, botauth-check.ts,
+                  key-directories.ts, accounts.ts,
+                  market-model.ts (TypeScript, run by Node directly)
+data/             door-survey/ (stores.json, latest.json, raw files by date), accounts.csv
+examples/         agent.mjs, a dependency-free agent
+tests/            vitest: the day's invariants, receipts, the live door, the audit, robots.txt,
+                  the shadow tally, the carry test, Web Bot Auth signatures
+design/           CONCEPT.md, identity.json, BUILDER.md (the house design record)
+docs/             the plan (01 to 09), research/, experiments/, customer/ (empty until someone is
+                  spoken to), 00-decision-log.md; history/ holds the CHOSEN docs
 ```
 
-### Public surface — the institution
+## Commands
 
-`/` · `/index` (served from `app/index-view`) · `/brands/[slug]` · `/compare` + `/compare/[pair]` ·
-`/intents` + `/intents/[slug]` · `/platforms` + `/platforms/[slug]` · `/decisions` + `/decisions/[id]` ·
-`/movers` · `/reports` + `/reports/[period]` · `/research` + `/research/[slug]` · `/methodology` ·
-`/independence` · `/badges` · `/developers` · `/partners` · `/about`
-
-JSON API: `/api/v1/index`, `/api/v1/brands/[slug]`, `/api/v1/intents`, `/api/v1/platforms`,
-`/api/v1/openapi.json`; embeddable badges at `/badge/[slug]`.
-
-The signature surface is the **decision ledger** (`/decisions`): the full record behind any figure —
-the buyer situation, the hard-constraint checklist, the ranked shortlist, the explicit choice, the
-evidence table and the run provenance. It deliberately includes hedges and invalid recommendations,
-because a ledger of clean wins is marketing rather than an audit trail.
-
-### Private surface — the dashboard
-
-`/dashboard` is a labelled product demonstration of CHOSEN Intelligence, scoped to a brand with a
-real problem to diagnose (`competitors`, `intents`, `decisions`, `why`, `models`, `lab`,
-`calibration`, `alerts`). Its IA follows the only sequence the product serves:
-
-> Are we being chosen? → Where do we win and lose? → Why? → What changed? → What should we test?
-
-The **Choice Lab** (`/dashboard/lab`) runs genuine counterfactuals. Each intervention re-runs the
-identical decision function over the identical scenarios with one preregistered factor changed —
-brand prior flattened, prices normalised, documentation equalised, availability equalised — and
-reports the effect with a paired cluster bootstrap interval. That is the capability a visibility
-tool structurally cannot have. The calibration panel ships empty until a partner connects.
-
-## Run locally
-
-```bash
+```
 npm install
-npm run dev            # http://localhost:3000
+npm run dev          # http://127.0.0.1:3100
+npm run verify       # typecheck, lint, tests, build
+npm run audit-log -- --sample     # the log audit on a made-up day; give it a file for a real one
+npm run shadow -- --sample        # price a made-up day of agent visits; give it visits.jsonl campaigns.csv
+npm run carry -- --plan           # the carry test's trials; --emit, --score, --mock
+npm run botauth -- --sample       # check a signed request against an agent's keys (Web Bot Auth)
+npm run keys                      # which agent makers publish signing keys today (one request each)
+npm run doors        # read every site's robots.txt again (about a minute)
+npm run accounts     # rewrite docs/07-accounts.md and data/accounts.csv
+npm run market       # print the tables in docs/02-market.md
 ```
 
-The agent skills in `.claude/skills/` are tracked symlinks into `.agents/skills/`, which is
-gitignored and installed per machine. On a fresh clone they point at nothing until you restore the
-17 skills pinned in `skills-lock.json` with `npx skills experimental_install`. The site builds and
-runs without them.
-
-## Verify
-
-```bash
-npm run verify         # typecheck, lint, unit tests, engine tests, corpus invariants,
-                       # Rust cross-check, production build — in that order
-npm run typecheck      # tsc --noEmit
-npm run lint           # eslint .
-npm test               # vitest run
-npm run verify:corpus  # reconciliation invariants on their own
-npm run test:engine    # cargo test for engine/ (needs the Rust toolchain in rust-toolchain.toml)
-cargo clippy --all-targets --all-features -- -D warnings   # Rust lint; not part of npm run verify
-```
-
-The Rust engine has its own notes in [`engine/README.md`](engine/README.md): its commands, the rule
-for keeping the Rust and TypeScript metrics in step, the toolchain pin, and why to run `cargo clean`
-after moving the checkout.
-
-`verify:corpus` checks that choice shares sum to one, that the funnel is monotonic per brand, that no
-invalid recommendation is ever scored as a win, that provider failures appear in no denominator, that
-platform splits roll up, that substitution rows reconcile, that every history series anchors to its
-current value, and that every published figure has a real effective sample size and a computed
-interval containing its estimate.
-
-The browser audits run against a live server (`npm run dev` first; `AUDIT_BASE` overrides
-`http://localhost:3000`). None of what they catch is visible to `tsc`, `eslint` or `next build`:
-
-```bash
-node tools/audit.mjs [--mobile | --width N] [--budget]   # every route; --budget = client-JS ceiling
-node tools/contrast.mjs                                  # WCAG contrast on the composited ground
-node tools/depth.mjs                                     # objects painted flat on their ground
-node tools/ux.mjs && node tools/semantics.mjs && node tools/type-rungs.mjs
-```
-
-`contrast`, `depth`, `semantics` and `type-rungs` each take `--self-test`, which proves the tool
-catches a planted defect. `audit.mjs --shot` writes screenshots to `audit/` (gitignored).
-
-## Live capture
-
-```bash
-npx tsx scripts/run-wave.mts --dry-run                    # plan + rendered prompts, no calls, no key
-PERPLEXITY_API_KEY=… npx tsx scripts/run-wave.mts --limit 5
-```
-
-Writes append-only JSONL under `data/raw/`; re-running the same run id resumes. The store format is
-documented in [`lib/store/README.md`](lib/store/README.md).
-
-## Start here
-
-1. [Decision log](docs/00-decision-log.md) — where product and design decisions are recorded
-2. [Strategic thesis](docs/01-strategy.md), [AI commerce measurement](docs/26-ai-commerce-measurement.md),
-   [the three layers](docs/27-three-layer-thesis.md)
-3. [Evaluation standard](docs/02-evaluation-standard.md) and
-   [calibration pre-registration](docs/28-calibration-preregistration.md)
-4. [Product specification](docs/03-product-spec.md), [page specifications](docs/13-page-specs.md),
-   [one page, one question](docs/20-one-page-one-question.md)
-5. [System architecture](docs/04-architecture.md), [data model](docs/12-data-model.md)
-6. [Failure-mode gates](docs/05-failure-gates.md), [execution roadmap](docs/06-roadmap.md),
-   [build plan](docs/10-build-plan.md)
-7. [Research notebook](docs/07-research-notes.md)
-8. Design: [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md) (binding; the owner review in
-   [`docs/history/POLISH.md`](docs/history/POLISH.md) still overrides its §8 and §14),
-   [plain language](docs/15-plain-language.md), [hard avoids](docs/18-anti-slop.md),
-   [the Linear look](docs/22-the-linear-look.md), [what is still wrong](docs/25-depth-pass.md).
-   Earlier passes, kept in [`docs/history/`](docs/history/): docs 11, 14, 16, 17, 19, 23, 24.
+The previous product (CHOSEN, a benchmark of what AI assistants choose) is tagged
+`chosen-index-final`.

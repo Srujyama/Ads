@@ -9,8 +9,8 @@ export default defineConfig([
     ".next/**",
     "out/**",
     "build/**",
-    ".verify/**",
-    "target/**",
+    "design/house/**",
+    ".craft/**",
     "next-env.d.ts",
     // Agent skills installed per-machine ship their own JavaScript. Not ours to lint.
     ".agents/**",

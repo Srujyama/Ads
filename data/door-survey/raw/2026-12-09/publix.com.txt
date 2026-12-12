@@ -1,0 +1,20 @@
+User-agent: *
+
+# Account
+Disallow: /account?
+Disallow: /account/
+Disallow: /b2clogout
+Disallow: /login-callback
+Disallow: /mfa
+
+# Search
+Disallow: /search?*
+
+# Misc
+Disallow: /feature-down
+
+# Healthz Endpoint
+Disallow: /healthz/available
+
+# Sitemap
+Sitemap: https://www.publix.com/sitemap.xml

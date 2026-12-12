@@ -1,0 +1,7 @@
+User-Agent: *
+Allow: /
+Disallow: /guest-order/
+Disallow: /guest/delegate/
+Host: www.wegmans.com
+Sitemap: https://www.wegmans.com/sitemap_index.xml
+Content-Signal: search=yes, ai-input=yes, ai-train=no

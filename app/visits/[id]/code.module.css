@@ -1,0 +1,9 @@
+/* A signed message, set for reading: values in ink, field names one step back, punctuation two. */
+
+.k { color: var(--muted); }
+.v { color: var(--ink); }
+.p { color: var(--faint); }
+
+.sig { display: flex; flex-wrap: wrap; gap: 2px 10px; font: 400 12.5px/1.6 var(--f-m); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.group { white-space: nowrap; }
+.dim { color: var(--line-strong); }

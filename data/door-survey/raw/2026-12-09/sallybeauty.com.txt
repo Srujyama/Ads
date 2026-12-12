@@ -1,0 +1,65 @@
+User-agent: Pinterestbot
+Crawl-delay: 10
+
+
+User-agent: *
+
+# Disallow
+Disallow: /search-show/
+Disallow: /store-details*
+Disallow: /*on/demandware.store/*
+Disallow: /on/demandware.static/*internal*
+Disallow: /vendor-acknowledgement/
+Disallow: /my-account 
+Disallow: /customer-service
+Disallow: /checkout
+Disallow: /shipping
+Disallow: /*Login-Show
+Disallow: /account
+Disallow: /*fonts*
+Disallow: /cart/*
+Disallow: /*login*
+Disallow: /*start=*
+Disallow: /*srule*
+Disallow: /*psortb*
+Disallow: /*psortd*
+Disallow: /*template*
+Disallow: /*bvroute*
+Disallow: /*bvstate*
+Disallow: *cgid*
+Disallow: *.ttf
+
+# Params
+Disallow: /*q=*
+Disallow: /*yoReviewsPage=*
+Disallow: /*prefn*
+Disallow: /*prefv*
+Disallow: /*pmin*
+Disallow: /*pmax*
+Disallow: /*pmid*
+Disallow: /*fr=*
+Disallow: /*highlight=*
+Disallow: /*checkoutLogin=*
+Disallow: /*showMap=*
+Disallow: /*horizontalView=*
+Disallow: /*isForm=*
+Disallow: /*list=*
+Disallow: /*utm_campaign=*
+Disallow: /*item_group_id=*
+Disallow: /*tab=*
+Disallow: /*j=*
+Disallow: /*dwvar_*
+Disallow: /*item_group_id=*
+Disallow: /*button=*
+Disallow: /**,default,pd.html**
+Disallow: /*gclsrc=*
+Disallow: /*scid=*
+
+# Allow
+Allow: /on/demandware.static/*default/v*
+Allow: /on/demandware.static/*dw*
+
+# Sitemap
+Sitemap: https://stores.sallybeauty.com/sitemap/sitemap_index.xml
+Sitemap: https://www.sallybeauty.com/sitemap_0.xml
+Sitemap: https://www.sallybeauty.com/sitemap_index.xml

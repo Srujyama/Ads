@@ -1,0 +1,6 @@
+Sitemap: https://www.rtings.com/sitemap.xml
+Sitemap: https://www.rtings.com/sitemap-side-by-side.xml
+
+User-Agent: *
+Disallow: /user_reviews/
+Disallow: /admin/

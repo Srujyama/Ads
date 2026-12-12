@@ -1,0 +1,91 @@
+/* ---------- the page head: the headline, then the street at night, ruled at the pavement ---------- */
+.hero { padding-bottom: 0; }
+.h1 { font-size: clamp(40px, 5vw, 72px); max-width: 15em; }
+.scene { display: block; width: 100%; height: clamp(300px, 32vw, 460px); margin-top: clamp(8px, 2vw, 24px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 24%); mask-image: linear-gradient(180deg, transparent 0, #000 24%); }
+
+/* ---------- the left column of each chapter ---------- */
+.side .head { margin-bottom: 16px; }
+.intro { font-size: 17px; line-height: 1.55; margin: 0; max-width: 24em; color: var(--ink-2); text-wrap: pretty; }
+.key { list-style: none; margin: 32px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.key li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.key svg { flex: none; color: var(--ink-2); }
+.key li[data-mark="refused"] svg { color: var(--bad); }
+.key li[data-mark="ads"] svg { color: var(--brass-ink); }
+
+/* ---------- the record: a hairline that draws itself down the page ---------- */
+.track { position: relative; }
+.rail { position: absolute; left: 14px; top: 16px; bottom: 0; width: 1px; background: var(--line-strong); }
+.fill { position: absolute; inset: 0; transform-origin: 50% 0; transform: scaleY(1); background: var(--ink-2); }
+.headLamp { position: absolute; left: -3px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); opacity: 0;
+  box-shadow: 0 0 0 3px rgba(236, 232, 223, 0.1); }
+
+.record { list-style: none; margin: 0; padding: 0; position: relative; }
+.day { position: relative; display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: 8px var(--col-gap); padding: 0 0 clamp(48px, 6vw, 72px) 56px; }
+.day:last-child { padding-bottom: 0; }
+.node { position: absolute; left: 0; top: 0; width: 29px; height: 29px; display: grid; place-items: center;
+  background: var(--paper); color: var(--faint); border: 1px solid var(--line-strong); border-radius: 50%;
+  transition: color 0.4s var(--ease), border-color 0.4s var(--ease); }
+.day.on .node { color: var(--ink); border-color: var(--ink-2); }
+.day.on[data-mark="refused"] .node { color: var(--bad); border-color: var(--bad); }
+.day.on[data-mark="ads"] .node { color: var(--brass-ink); border-color: var(--brass); }
+
+.date { display: block; font: 400 30px/1 var(--f-d); letter-spacing: -0.01em; padding-top: 1px; color: var(--muted); font-variant-numeric: tabular-nums;
+  transition: color 0.4s var(--ease), opacity 0.4s var(--ease), transform 0.5s var(--ease); transform: translateX(-8px); }
+.day.on .date { color: var(--ink); transform: none; }
+.record[data-armed] .day:not(.on) .date { opacity: 0; }
+.date :global(.odo) { white-space: nowrap; }
+.month { display: block; margin-bottom: 4px; }
+
+.entries { display: grid; gap: 24px; max-width: 36em; padding-top: 3px; }
+.entry { will-change: transform, opacity; }
+.entry p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink); text-wrap: pretty; }
+.entry .sources { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.record[data-armed] .entry { opacity: 0; }
+
+/* ---------- the three ways out, struck through as you reach them ---------- */
+.fairSec { overflow: hidden; }
+.ways { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); counter-reset: way; }
+.ways li { --strike: 1; --in: 1; display: grid; grid-template-columns: 2.5rem minmax(0, 19rem) minmax(0, 1fr); gap: 8px var(--col-gap); padding: 24px 0; border-bottom: 1px solid var(--line); counter-increment: way; align-items: baseline; }
+.ways li::before { content: counter(way); font: 400 30px/1 var(--f-d); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ways li p { margin: 0; max-width: 34em; }
+.way { font: 400 26px/1.15 var(--f-d); letter-spacing: -0.01em; text-wrap: balance; }
+.struck { position: relative; display: inline; background-image: linear-gradient(var(--bad), var(--bad)); background-repeat: no-repeat; background-position: 0 60%; background-size: calc(var(--strike) * 100%) 1.5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.fails { font-size: 16px; line-height: 1.55; color: var(--ink-2); opacity: var(--in); transform: translateX(calc((1 - var(--in)) * 16px)); }
+
+/* ---------- the end of the line: the lens opens on the fair exchange ---------- */
+.passage { --open: 1; --lift: 1; margin-top: 56px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px var(--col-gap); align-items: start;
+  transform: translateY(calc((1 - var(--lift)) * 16px)); opacity: calc(0.3 + var(--lift) * 0.7); }
+.eye { width: clamp(96px, 9vw, 120px); height: auto; overflow: visible; }
+.housing { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+.housing2 { fill: none; stroke: var(--line); stroke-width: 1; }
+.lid { transform-origin: 60px 36px; transform: scaleY(calc(0.06 + var(--open) * 0.94)); }
+.white { fill: var(--hole); }
+.iris { fill: rgba(134, 220, 192, calc(0.06 + var(--open) * 0.12)); stroke: var(--iris); stroke-width: 1; }
+.spokes { fill: none; stroke: var(--iris); stroke-width: 0.6; opacity: 0.6; }
+.pupil { fill: #020305; stroke: var(--iris); stroke-width: 0.8; }
+.rim { fill: none; stroke: var(--ink); stroke-width: 1.1; opacity: 0.8; }
+.passageText p { margin: 0 0 12px; font-size: 17px; line-height: 1.55; color: var(--ink-2); max-width: 34em; text-wrap: pretty; }
+.passageText .way { font-size: clamp(28px, 2.8vw, 38px); line-height: 1.08; margin-bottom: 16px; color: var(--ink); }
+.passageText :global(.acts) { margin-top: 24px; }
+
+@media (max-width: 960px) {
+  .key { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 24px; border-bottom: 1px solid var(--line); }
+  .key li { border-bottom: 0; }
+  .side { margin-bottom: 16px; }
+}
+@media (max-width: 640px) {
+  .scene { height: 290px; margin-top: 0; }
+  .month { display: inline; margin: 0 0.2em 0 0; }
+  .day { grid-template-columns: 1fr; padding-left: 48px; gap: 12px; }
+  .date { font-size: 26px; }
+  .entry p { font-size: 16.5px; }
+  .ways li { grid-template-columns: 2rem minmax(0, 1fr); }
+  .ways li p:last-child { grid-column: 2; }
+  .ways li::before { font-size: 26px; }
+  .way { font-size: 23px; }
+  .passage { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .record[data-armed] .entry { opacity: 1; }
+}

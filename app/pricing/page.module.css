@@ -1,0 +1,81 @@
+/* Pricing: the till. Pick a visit from today on the left; on the right its money arrives whole,
+   drops through the slot and splits between your tray and Eyeball's. One ruled grid, no boxes. */
+
+.head { padding-bottom: clamp(36px, 4.5vw, 56px); }
+.tillSec { padding-top: clamp(40px, 5vw, 64px); }
+
+/* ---------- the visits to pick from: a ruled list ---------- */
+.hint { margin: 0 0 20px; }
+.pick { display: grid; border-top: 1px solid var(--line-strong); }
+.pick button {
+  position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  background: none; border: 0; border-bottom: 1px solid var(--line); padding: 14px 12px; text-align: left; cursor: pointer;
+  font-size: 15.5px; color: var(--ink-2); transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.pick button::before { content: ""; position: absolute; left: 0; top: -1px; bottom: -1px; width: 2px; background: transparent; transition: background 0.2s var(--ease); }
+.pick button:hover { background: var(--card); color: var(--ink); }
+.pick button:focus-visible { outline-offset: -3px; }
+.pick button b { font: 400 26px/1 var(--f-d); font-variant-numeric: tabular-nums; }
+.pick .picked, .pick .picked:hover { background: var(--card); color: var(--ink); }
+.pick .picked::before { background: var(--ink); }
+.pickWords { min-width: 0; }
+
+/* ---------- the slip: who came, what was paid, the till, the split ---------- */
+.slip { min-width: 0; }
+
+.who { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 20px; align-items: start; padding: 0 0 24px; border-bottom: 1px solid var(--line); }
+.who svg { transition: transform 0.4s var(--ease), opacity 0.3s var(--ease); }
+.arriving { transform: translateY(8px); opacity: 0.35; }
+.punched { transform: none; opacity: 1; }
+.agent { font: 400 36px/1 var(--f-d); letter-spacing: -0.01em; margin: 0; }
+.agent span { font: 400 14px var(--f-t); letter-spacing: 0; color: var(--muted); margin-left: 8px; }
+.errand { margin: 10px 0 14px; color: var(--ink-2); font-size: 16px; }
+.says { margin: 0; font-size: 17px; line-height: 1.45; padding-left: 14px; border-left: 1px solid var(--line-strong); color: var(--ink-2); text-wrap: pretty; }
+
+.money { padding: 0 0 8px; }
+.payers { list-style: none; margin: 0; padding: 0; min-height: 57px; }
+.payers li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 16px; color: var(--ink-2); animation: payIn 0.3s var(--ease) both; }
+@keyframes payIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.payers b { font: 400 30px/1 var(--f-d); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.free { margin: 0; padding: 16px 0; border-bottom: 1px solid var(--line); font: 400 24px/1.25 var(--f-d); color: var(--ink-2); max-width: 26em; min-height: 57px; text-wrap: balance; }
+
+/* the till: coins drop through the slot, meet the blade, and land in your tray or Eyeball's */
+.stage { position: relative; height: 300px; margin-top: 24px; transition: opacity 0.3s var(--ease); }
+.stage.idle { opacity: 0.45; }
+/* the amounts, under their trays: the columns match the trays drawn in the canvas (68% | gap | 24%) */
+.trays { display: grid; grid-template-columns: 68fr 8fr 24fr; margin: 0; padding: 14px 0 0; }
+.trays > div:last-child { grid-column: 3; }
+.trays dt { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.trays dd { margin: 8px 0 0; font: 400 48px/1 var(--f-d); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+
+.sale { margin: 28px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 16px; color: var(--ink-2); max-width: 40em; }
+
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+
+@media (max-width: 960px) {
+  .side { margin-bottom: 8px; }
+}
+@media (max-width: 560px) {
+  .who { grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding: 0 0 20px; }
+  .who svg { width: 28px; height: auto; }
+  .agent { font-size: 30px; }
+  .payers li { font-size: 15px; }
+  .payers b { font-size: 26px; }
+  .free { font-size: 21px; }
+  .stage { height: 240px; }
+  .trays dd { font-size: 34px; }
+  .trays dt { font-size: 13px; }
+  /* on a phone the five kinds of visit sit side by side, one ruled cell each */
+  .pick { grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+  .pick button { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 6px; padding: 12px 2px 10px; border-bottom: 0; border-left: 1px solid var(--line); font-size: 12px; line-height: 1.2; }
+  .pick button:first-child { border-left: 0; }
+  .pick button b { font-size: 22px; grid-row: 2; }
+  .pickWords { grid-row: 3; }
+  .pick button::before { left: 0; right: 0; top: auto; bottom: -1px; width: auto; height: 2px; }
+  /* the day's four sums as two ruled rows of two */
+  dl.day { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day > div { padding: 16px 10px 18px 0; }
+  .day > div:nth-child(even) { padding-left: 14px; border-left: 1px solid var(--line); }
+  dl.day dt { font-size: 13px; line-height: 1.3; min-height: 2.6em; }
+  dl.day dd { font-size: 32px; }
+}

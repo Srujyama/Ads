@@ -1,0 +1,50 @@
+User-agent: *
+Noindex: /*.html
+Disallow: /*.html
+Noindex: /*.php
+Noindex: /inc/*
+Noindex: /norob/*
+Noindex: /bannerads/
+Noindex: /disallow/
+Disallow: /disallow/
+Noindex: /examples/
+Disallow: /examples/
+Noindex: /feedback*
+Noindex: /gearlink/
+Disallow: /gearlink/
+Disallow: /helpful.php
+Noindex: /inc/
+Disallow: /inc/
+Noindex: /m.outdoorgearlab.com/
+Disallow: /m.outdoorgearlab.com/
+Noindex: /norob/
+Disallow: /norob/
+Noindex: /offers/
+Disallow: /offers/
+Noindex: /ogl_tools/
+Disallow: /ogl_tools/
+Noindex: /r.outdoorgearlab.com/
+Disallow: /r.outdoorgearlab.com/
+Noindex: /search.php
+Noindex: /search*
+Noindex: /search404.php*
+Noindex: /search404*
+Disallow: /vote.php
+
+#Allow Rules
+
+User-agent: Google-Extended
+Allow: /
+
+# Disallow Rules
+
+User-agent: ia_archiver
+Disallow: /
+
+User-agent: archive.org_bot
+Disallow: /
+
+User-agent: Mediapartners-Google*
+Disallow: /
+
+Sitemap: https://www.outdoorgearlab.com/sitemap.xml

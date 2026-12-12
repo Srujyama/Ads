@@ -1,0 +1,66 @@
+# https://www.robotstxt.org/robotstxt.html
+
+# Allow all user agents (Googlebot, Bingbot, etc.)
+User-agent: *
+
+# ❌ Block private or user-specific pages
+Disallow: /account
+Disallow: /account/
+Disallow: /cart
+Disallow: /checkout
+Disallow: /login
+Disallow: /create-account
+Disallow: /logout
+Disallow: /link-loyalty-card
+Disallow: /manage-myperks-pin
+Disallow: /list
+Disallow: /my-lists
+Disallow: /shopping-assistant
+Disallow: /order/subs
+Disallow: /reorder
+Disallow: /admin
+Disallow: /recipe-builder
+Disallow: /email-communication-settings
+Disallow: /confirm-order
+Disallow: /myperks/dashboard
+Disallow: /myperks/dashboard/activity
+
+# ❌ Block common dynamic routes
+Disallow: /grocery/recipes
+Disallow: /grocery/recipes/
+Disallow: /*/recipes
+Disallow: /*/recipes/
+Disallow: /grocery/coupons
+Disallow: /grocery/coupons/
+Disallow: /*/coupons
+Disallow: /*/coupons/
+Disallow: /grocery/category
+Disallow: /grocery/category/
+Disallow: /*/category
+Disallow: /*/category/
+Disallow: /grocery/reorder
+Disallow: /*/reorder
+
+# ❌ Block stores that are live in prod but not for shoppers to find. Product
+# asked to keep these out of search:
+#   6944 mobile market ordering
+#   6976 curbside photography
+#   9999 QA test store (slug "qa"), hidden from the store chooser
+# Each needs its own PDP line because the longer store-code PDP Allow below
+# would otherwise win. Their slugs aren't listed: slugs 301 to the code URL,
+# and crawlers need to see that redirect.
+Disallow: /6944$
+Disallow: /6944/
+Disallow: /6944/search/product/
+Disallow: /6976$
+Disallow: /6976/
+Disallow: /6976/search/product/
+Disallow: /9999$
+Disallow: /9999/
+Disallow: /9999/search/product/
+
+# ✅ Allow wild cards for store codes on PDPs because store specific data has to match the merchant feed for products to show on google shopping
+Allow: /*/search/product/
+Allow: /grocery/search/product/
+
+Sitemap: https://www.gianteagle.com/sitemap.xml

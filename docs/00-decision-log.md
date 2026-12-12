@@ -2,6 +2,133 @@
 
 This is the living thinkpad. Product decisions belong here before they disappear into code.
 
+## 2026-12-09 — The plan, and the first observed data
+
+Owner: "want all fo the GTM, PMF, Everything to be built out in full". One pass, 23:30 to 01:00.
+The pass's THINKPAD is retired; its decisions are here.
+
+- **The plan is `docs/01` to `docs/09`**, each fact sourced in `docs/research/01` to `05`. Research
+  was three agents for about fifteen minutes; the shared web-search allowance ran out at 23:40, so
+  many rows are marked `snippet` and every "not found" means "not found in one pass".
+- **The buyer is two people:** the head of retail media (the budget) and whoever owns agent policy,
+  often the chief digital or technology officer. First accounts are mid-size stores and marketplaces
+  with sponsored listings and no agent deal, not Amazon or Walmart, not small shops, not brands.
+- **The motion is audit, then shadow door, then live door.** Every first email opens with a fact
+  from the account's own robots.txt. Nothing is asked for before the store has seen its own number.
+- **Channels before cold stores:** Kevel and Topsort hold the campaigns; one shared pilot is worth
+  twenty cold accounts. Publishers and forums wait until a store pilot runs.
+- **The door survey is this project's first observed data** (`data/door-survey/`, 175 sites, raw
+  files kept). It contradicted the pitch: 0 of 51 readable stores shut out a person's agent; 21 of
+  32 publishers do. The story is now "stores let agents in and earn nothing", not "stores shut
+  agents out". The README, the thesis and the home page's closing section say so.
+- **Real companies now also appear on `/doors` and in `docs/`**, always sourced. The demo's numbers
+  stay made up and labelled. `AGENTS.md` carries the rule.
+- **Readers identify themselves generically.** The survey sends `robots-txt-reader/0.1` and nothing
+  about us. Sites that refuse it are recorded as refusing, never impersonated past. The second
+  reader is plain `curl` with its default name.
+- **Four claims were corrected** after research: the Comet injunction was overturned on 2026-08-04
+  (added to `/standoff` with a fourth door mark, "a court opened one"); Reddit's 2027 plan is
+  agents *buying* ads; Amazon's stated reasons for blocking Muse are consent, identity and logins
+  (the ad worry is Fortune's reporting); the README no longer says Reddit plans an agent ad server.
+- **The market is small on today's numbers, and the plan says so.** `tools/market-model.ts` prints
+  the arithmetic: about $10B of US retail media outside Amazon and Walmart; 12% of 1% of it is about
+  $12M. The venture case rests on the signed report becoming the common unit, which is not shown.
+- **Stop rules are written before the tests** (`docs/05`): reply rate, the median agent share from
+  ten audits, the carry rate of real model agents. The thresholds are not to be moved afterwards.
+- **Pilot terms are a proposal** for the founders to confirm: 30 days free, then 12% with a monthly
+  minimum still undecided. The Pilot page has no contact address until `NEXT_PUBLIC_CONTACT_EMAIL`
+  is set; it offers "copy this request" instead.
+- **The demo's own protocol envelope is a known gap.** A product door must accept Web Bot Auth
+  (RFC 9421) signatures, HTTP 402 for the toll and MCP for the slate. First engineering task.
+  The signature check was started the same night (`lib/botauth/verify.ts`, Ed25519 only, not
+  wired into the door). **Found while testing it:** the Web Bot Auth draft (version 05) prints the
+  signed agent address with quotes, as RFC 9421 requires, but its own example signature only
+  verifies with the quotes taken off. The check accepts both and reports which it saw. Read a
+  live agent's request before choosing which one our own agent sends.
+  **Observed 2026-12-10** (`npm run keys`, saved under `data/key-directories/`): of fourteen
+  agent makers' sites asked once each for `/.well-known/http-message-signatures-directory`, two
+  answered with keys: chatgpt.com (four, all Ed25519) and browserbase.com (two, both Ed25519). So
+  an Ed25519-only check covers every key we could find. The other twelve hosts were guesses, and
+  a maker can serve its keys from another address, so twelve misses prove little.
+  `npm run botauth -- request.json https://chatgpt.com` checks a captured request against the
+  published keys. No captured request from a live agent exists yet.
+- **Tools are TypeScript run by Node 24 directly** (`tools/*.ts`), with `.ts` import extensions in
+  `tools/`, `lib/audit/` and `lib/doors/`; `tsconfig` allows it. `.gitignore`'s `audit/` is anchored
+  to the root so `app/audit` and `lib/audit` are tracked.
+- **Three tools were added for the steps after the audit**, each run on made-up data only: the
+  audit's `--extract` (agent visits with no IP addresses, cookies or referrers, query strings cut to
+  the search words) and `--report`; `npm run shadow`, which prices a day of those visits and prints
+  two ends (every visit tolled, every visit carrying) because nobody knows where agents will land;
+  and `npm run carry`, the trials and scorer for whether a model agent passes a labelled listing on.
+- **The carry test is pre-registered** in `docs/experiments/carry-test.md`: 70 trials, four arms,
+  pass marks held by a test. No model has been run; there was no API key that night.
+- **Not decided here:** the name's trademark check (open since 2026-12-05), whether to open-source
+  the audit and protocol, whether to go to NRF, the monthly minimum, and anything about a company.
+
+## 2026-12-06 — Pixel pass
+
+Owner: "like more pixels and stuff, u can keep that ui work sometimes too".
+
+- The scenes are pixel art; the page around them keeps the polish pass (serif headlines, ruled cells, one grid).
+- `components/street/pixel.ts` is the shared kit: palette ramps, ordered dither, a 3x5 pixel font,
+  brick buildings, the lens, the agent sprite (`agentPixels`), the ticket sprite (`ticketPixels`) and
+  `PixelView`, which draws in art pixels and scales by a whole number so edges stay crisp.
+- Pixel now: the home street (4 world units to an art pixel; the still layer painted once per size),
+  the day story's tickets and lens, the Why now door scene, and the agent figure wherever it appears
+  (SVG, same pixels). The Agents and Advertisers diagrams, receipts and controls stay drawn UI.
+- The Why now notice uses only words from Amazon's refusal page ("unauthorized AI agent").
+- `art.ts` still holds the scene's geometry and the agents' looks; its vector drawing is no longer
+  used on the home page.
+
+## 2026-12-06 — Polish pass: an architect's night drawing, one grid
+
+**Decision:** The cartoon night street becomes a hairline elevation lit only by the door and two
+windows. The eye is a precise lens; agents are faceless figures told apart by a mark (Lark a dot,
+Orbit a ring, Basil a triangle, Ferry a square, Quill a diamond, an unsigned bot a red cross).
+Type moves from Syne/Figtree to Instrument Serif/Geist/Geist Mono. Every page sits on one 12-column
+grid of ruled sections (`.chapter`: heading left 4, object right 8); controls live in ruled cells;
+surfaces are flat with a 1px line. The shared figure is `components/street/Figure.tsx`, the palette
+is exported from `art.ts`. Refused visits answer 200 with `outcome: "refused"` (since 2026-12-05).
+
+**Why:** The owner: "make it the design less cartoonish, make the partions better, make it feel more
+put together, there is a lot of polish needed and some changes".
+
+## 2026-12-05 — Night pass: the name Eyeball and a moving interface
+
+**Decision:** The product is named Eyeball. The interface moves from still printed tickets to a
+store front at night with a living eye over the agent door: agents from the simulated day walk up,
+the eye reads each signature, tolls drop into a slot, listings are carried to a person's window, bots
+are turned back. The toll is changeable on the home page and the agents still in line re-decide. A
+scroll story replays the day into five ticket stacks. Every inside page gets one moving working
+object (CONCEPT section 7). The ticket stays as the record mark.
+
+**Why:** The owner: "UI is not dyanmic, no animations, it is poorly designed, to UI to its extremes
+and make me somethign great, also name it eyeball". Name collision noted: an unrelated "Eyeball"
+exists (isokra.ai); check trademark before using the name in public.
+
+## 2026-12-05 — Pivot to Eyeball: the fair exchange between stores and AI agents
+
+**Decision:** The repo becomes Eyeball. A store (retailer, marketplace, forum, publisher) lets AI
+agents in on published terms: the agent carries the store's labelled sponsored listings to its
+person, or pays a toll; both sides sign Ed25519 receipts; advertisers pay only for listings an agent
+actually showed. Eyeball takes 12%.
+
+**Why:** The founder asked for the whole platform to fix "AI agents not needing ads". Evidence:
+Amazon has blocked Meta's Muse since September 2026 over ads and search (Fortune, 2026-11-25), and
+Jassy requires "a fair exchange of value"; TIME's bot-only markdown ads were blocked by Perplexity as
+deceptive; Reddit plans an agent-facing ad server in 2027. Two framings were rejected: an independent
+agent ad network (OpenAI, Google and Amazon own the agent surfaces and already sell ads there) and
+brand-side offer tooling (that is Eyeball, `../eyeball`). The supply side, the sites agents visit, is
+not owned by the agent makers and is losing money today. Independent verification (signed receipts
+from both sides) is the part a platform cannot credibly do for itself.
+
+**Key mechanism:** sponsored slots are filled only with listings that meet the person's stated
+limits, highest bid first. Filled by bid alone, agents drop most of them and nobody pays
+(`tests/passage.test.ts`).
+
+**Not yet known:** whether a retail-media owner would pay for this. No buyer conversation has
+happened. The old CHOSEN code is tagged `chosen-index-final`; its docs are in `docs/history/chosen/`.
+
 ## 2026-09-17 — Category boundary
 
 **Decision:** CHOSEN is AI Decision Intelligence, not another AEO/visibility monitor.
