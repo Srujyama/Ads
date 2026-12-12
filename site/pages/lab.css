@@ -1,0 +1,870 @@
+/* The Decision Lab (/lab): the answer as the headline, then the street where the same 40 agents
+   shopped, the trip it shows picked beside it (lab/street.ts draws it, pages/StreetScene plays it),
+   the settings that change the run; then the agents one by one, three trips each (lab/Trips.tsx),
+   each claim and what it did, and a result you can sign and break. The trace and the offer card
+   are shared parts (parts.css). */
+
+/* ---- the head: the answer and the lead, then the street, then the settings ---- */
+@media (min-width: 1180px) {
+  .lab .page-head {
+    padding-top: 40px;
+  }
+  /* The answer over the whole width: what facts they could check did on one line, what your ad
+     did on the next. */
+  .lab .page-head h1 {
+    font-size: clamp(44px, calc(5.4vw - 22px), 58px);
+  }
+  .lab .page-head .e-lead {
+    max-width: 44em;
+    margin-top: 18px;
+  }
+}
+
+/* The street, with the three trips it can show beside it: each trip's name and how many chose
+   you, the one on the street marked in ink, and under them the one line that says what is made
+   up. On a phone the street comes first, then the trips. */
+.lab-shop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 28px;
+}
+.lab-shop .lab-scene {
+  order: -1;
+}
+@media (min-width: 1000px) {
+  .lab-shop {
+    grid-template-columns: minmax(230px, 270px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "picks scene"
+      "said scene"
+      ". scene";
+    column-gap: 40px;
+    row-gap: 0;
+  }
+  .lab-shop .lab-scene {
+    grid-area: scene;
+  }
+  .lab-picks {
+    grid-area: picks;
+    padding-top: 36px;
+  }
+  .lab-madeup {
+    grid-area: said;
+    margin-top: 20px;
+  }
+}
+.lab-scene {
+  --scn-max: 100%;
+  --scn-ratio: 0.69;
+  --scn-ratio-narrow: 0.84;
+}
+/* the one line that says who you are here, and that all of it is made up */
+.lab-madeup {
+  max-width: 30em;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+/* over your shop: how many chose you on the trip it shows */
+.lab-door {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 15px;
+}
+.lab-door b {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.lab-picks {
+  display: grid;
+  align-content: start;
+}
+.lab-picks-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-2);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.lab-picks-title {
+  max-width: 15em;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.lab-picks-unit {
+  white-space: nowrap;
+}
+.lab-pick {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  min-height: 78px;
+  padding: 12px 0 12px 16px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.lab-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* the trip on the street: an ink bar beside it, its name and count in ink */
+.lab-pick::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  background: transparent;
+}
+.lab-pick.is-on::before {
+  background: var(--ink);
+}
+.lab-pick-name {
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.lab-pick-n {
+  min-width: 2ch;
+  font-family: var(--display);
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--muted);
+}
+.lab-pick.is-on .lab-pick-name {
+  font-weight: 500;
+  color: var(--ink);
+}
+.lab-pick.is-on .lab-pick-n {
+  color: var(--ink);
+}
+.lab-pick:hover .lab-pick-name,
+.lab-pick:hover .lab-pick-n {
+  color: var(--ink);
+}
+.lab-pick input:focus-visible ~ .lab-pick-name {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+/* The settings, after the street: three sentences, each finished by the word you pick, the
+   current one underlined in ink. */
+.lab-panel {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  max-width: 960px;
+  margin-top: 64px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.lab-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 20px;
+  min-height: 44px;
+}
+.lab-set-name {
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lab-opts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+.lab-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  cursor: pointer;
+}
+.lab-opt input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* every word you can pick wears a faint line under it; the picked one, an ink line */
+.lab-opt span {
+  padding: 3px 0 2px;
+  border-bottom: 2px solid var(--line);
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.lab-opt:hover span {
+  color: var(--ink);
+  border-bottom-color: var(--line-2);
+}
+.lab-opt input:checked + span {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+.lab-opt input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+/* what every agent was asked, in its person's words, under the task it was asked for */
+.lab-ask {
+  flex-basis: 100%;
+  margin: -4px 0 8px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+/* which 40 agents shop, after the settings: others, or the first run again */
+.lab-again {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-top: 6px;
+}
+
+/* ---- the agents one by one, three trips each (lab/Trips.tsx) ---- */
+.lab-rows {
+  container: lab-board / inline-size;
+}
+/* A row for each trip: its name, the street with the agents at the shop each one chose (the
+   shops' names under their crowds, on every trip), and its count. Positions are slots across
+   the street (Trips draws a wide plan and a narrow one; the board's width picks), a slot being
+   the street's width over the plan's slots. Narrower than a row with room for its name beside
+   it, the name and the count sit over the street. */
+.lab-trips-rows {
+  display: grid;
+  gap: 30px;
+}
+/* the shops' names stand once, under the last trip */
+.lab-trip:not(:last-child) {
+  --label: 6px;
+}
+/* every agent that went to another shop (its back to you) in the marks' own pale grey, clear of
+   the paper; the ones still deciding paler; yours in ink */
+.lab-street .am-pale.is-out {
+  fill: #98a19c;
+}
+.lab-street .am-pale.is-working {
+  fill: var(--line-2);
+}
+.lab-trip {
+  /* room under the pavement for the shops' names */
+  --label: 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name count"
+    "street street";
+  align-items: end;
+  column-gap: 16px;
+  row-gap: 0;
+}
+.lab-trip-name {
+  grid-area: name;
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.lab-trip .lab-street {
+  grid-area: street;
+}
+/* how many chose you on this trip */
+.lab-trip-count {
+  grid-area: count;
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 6px;
+  gap: 8px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.lab-trip-n {
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.lab-trip-say {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.lab-street {
+  container: lab-street / inline-size;
+  --u: 2;
+  --gap: 3px;
+  --row: calc(11px * var(--u) + var(--gap));
+  /* room over the crowd for what one agent says: two lines on the narrowest phones */
+  --top: 54px;
+  --S: var(--S-narrow);
+  --D: var(--D-narrow);
+  --slot: calc(100cqw / var(--S));
+  --ground: calc(var(--top) + var(--D) * var(--row) + 4px);
+  position: relative;
+  height: calc(var(--ground) + var(--label));
+}
+/* the pavement the agents stand on */
+.lab-street::after {
+  content: "";
+  position: absolute;
+  top: var(--ground);
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line-2);
+}
+/* each shop's name, under its crowd, on every trip; yours in ink */
+.lab-lot-name {
+  --l: var(--l-narrow);
+  position: absolute;
+  top: calc(var(--ground) + 6px);
+  left: calc(var(--l) * var(--slot));
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.lab-lot-name.is-mine {
+  font-weight: 600;
+  color: var(--ink);
+}
+/* On a phone or a narrow tablet yours, always the last shop, is named at the street's end, clear
+   of a long name just before it ("Corriemoor"). */
+.lab-lot-name.is-mine {
+  left: auto;
+  right: 0;
+}
+.lab-agent {
+  --x: var(--x-narrow);
+  --y: var(--y-narrow);
+  --qx: var(--qx-narrow);
+  --qy: var(--qy-narrow);
+  position: absolute;
+  left: calc(var(--x) * var(--slot));
+  top: calc(var(--top) + var(--y) * var(--row));
+  display: grid;
+  place-items: center;
+  width: var(--slot);
+  height: var(--row);
+  padding: 0;
+  border-radius: 2px;
+  isolation: isolate;
+  cursor: pointer;
+  /* the walk to its shop, in steps like a figure in a game */
+  transition: transform var(--walk, 600ms) steps(var(--steps, 8), end);
+}
+/* still deciding: it stands along the street, where it waits on every trip */
+.lab-agent.is-waiting {
+  transform: translate(calc((var(--qx) - var(--x)) * var(--slot)), calc((var(--qy) - var(--y)) * var(--row)));
+  transition: none;
+}
+/* the wash behind an agent your ad won, once it reaches your shop: a tile of its own, so the
+   agents it won stand out one by one and can be counted, never one block like a selection */
+.lab-agent::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: var(--won-wash);
+  opacity: 0;
+  transition: opacity 0s linear var(--walk, 600ms);
+}
+.lab-agent.is-won::before {
+  opacity: 1;
+}
+.lab-agent.is-agent {
+  background: var(--paper-2);
+}
+.lab-agent.is-on {
+  outline: 1px solid var(--ink);
+  outline-offset: -1px;
+}
+.lab-agent.is-open,
+.lab-agent:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+/* Every agent at another shop has its back to you, whether or not it shortlisted you, in the
+   shared mark's faintest grey: the crowds elsewhere stay back, and yours, in ink, carries the rows. */
+.lab-street .am {
+  --u: inherit;
+}
+
+/* What one agent says it decided, over its head, its line down to it. On a phone it runs the
+   width of the street; with room, it opens from the agent toward the wider side. */
+.lab-say {
+  --bx: var(--bx-narrow);
+  --by: var(--by-narrow);
+  --bs: var(--bs-narrow);
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--top) - 9px);
+  left: 0;
+  right: 0;
+  translate: 0 -100%;
+  padding: 5px 10px 6px;
+  background: var(--white);
+  border: 1px solid var(--ink);
+  border-radius: var(--r);
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink);
+  text-wrap: pretty;
+  pointer-events: none;
+  opacity: 0;
+}
+.lab-say::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc((var(--bx) + 0.5) * var(--slot) - 1.5px);
+  width: 1px;
+  height: calc(9px + var(--by) * var(--row));
+  background: currentColor;
+}
+/* it chose you only for your deal: the bubble wears the wash behind it */
+.lab-say.is-won {
+  background: color-mix(in srgb, var(--won-wash) 60%, var(--white));
+  border-color: var(--iris-ink);
+}
+.lab-say.is-won::after {
+  background: var(--iris-ink);
+}
+/* a trip's speaker speaks once it gets to its shop, and holds */
+.lab-say.is-up {
+  animation: lab-say-in 0.24s steps(2, end) var(--delay, 0ms) both;
+}
+.lab-say.is-pointed {
+  opacity: 1;
+}
+.lab-trips-rows.is-pointing .lab-say.is-speaker {
+  visibility: hidden;
+}
+.lab-say.is-wide {
+  display: none;
+}
+/* A trip with two voices (the ad's: one it won, one it lost) on a phone: the street is split
+   halfway between the two speakers and each bubble opens from its agent within its own half
+   (Trips works out the side and the room), with room over the crowd for a few lines. */
+.lab-trip.has-two-narrow .lab-street {
+  --top: 100px;
+}
+.lab-say.is-pair-narrow {
+  right: auto;
+  left: calc((var(--bx) + var(--bs)) * var(--slot) + var(--bs) * 8px - 4px);
+  translate: calc(var(--bs) * -100%) -100%;
+  width: max-content;
+  max-width: calc(var(--room-narrow) * var(--slot) - 6px);
+}
+.lab-say.is-pair-narrow::after {
+  left: calc((1 - var(--bs)) * (var(--slot) / 2 + 2.5px) + var(--bs) * (100% - var(--slot) / 2 - 3.5px));
+}
+/* one set of keyframes for both plans (keyframes don't follow container queries): it fades in
+   and settles the last few pixels, on top of where the plan puts it */
+@keyframes lab-say-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-say.is-up,
+  .lab-agent::before {
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* With room for it, the wide plan: shallower crowds, bigger agents, and what an agent says on
+   one line, opening from it toward the wider side of the street. */
+@container lab-board (min-width: 600px) {
+  .lab-street,
+  .lab-trip.has-two-narrow .lab-street {
+    --S: var(--S-wide);
+    --D: var(--D-wide);
+    --top: 46px;
+  }
+  /* two voices side by side, one of them on two lines (Trips measures it) */
+  .lab-trip.has-two-wide.is-tall .lab-street {
+    --top: 70px;
+  }
+  .lab-lot-name {
+    --l: var(--l-wide);
+  }
+  .lab-agent {
+    --x: var(--x-wide);
+    --y: var(--y-wide);
+    --qx: var(--qx-wide);
+    --qy: var(--qy-wide);
+  }
+  .lab-street .lab-say {
+    --bx: var(--bx-wide);
+    --by: var(--by-wide);
+    --bs: var(--bs-wide);
+    right: auto;
+    left: calc((var(--bx) + var(--bs)) * var(--slot) + var(--bs) * 12px - 6px);
+    translate: calc(var(--bs) * -100%) -100%;
+    width: max-content;
+    max-width: min(440px, 100cqw);
+    font-size: 15px;
+  }
+  .lab-street .lab-say.is-pair-wide {
+    max-width: min(440px, calc(var(--room-wide) * var(--slot) - 8px));
+  }
+  .lab-street .lab-say::after {
+    left: calc((1 - var(--bs)) * (var(--slot) / 2 + 4.5px) + var(--bs) * (100% - var(--slot) / 2 - 5.5px));
+  }
+  .lab-say.is-wide {
+    display: block;
+  }
+  .lab-say.is-narrow {
+    display: none;
+  }
+}
+@container lab-board (min-width: 880px) {
+  .lab-street {
+    --u: 3;
+    --gap: 4px;
+  }
+  .lab-lot-name.is-mine {
+    left: calc(var(--l) * var(--slot));
+    right: auto;
+  }
+}
+/* Wide enough, each row's name stands on its left and its count at its end, both level with
+   the pavement. */
+@container lab-board (min-width: 1100px) {
+  .lab-trip {
+    grid-template-columns: 170px minmax(0, 1fr) 104px;
+    grid-template-areas: "name street count";
+    column-gap: 24px;
+  }
+  .lab-trip-name {
+    margin-bottom: 0;
+    padding-bottom: calc(var(--label) + 2px);
+  }
+  .lab-trip-count {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 0;
+    padding-bottom: calc(var(--label) + 2px);
+  }
+  .lab-trip-n {
+    font-size: 40px;
+  }
+}
+.lab-link {
+  min-height: 40px;
+  font-size: 15px;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+.lab-link:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+}
+.lab-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.lab-trace {
+  margin-top: 40px;
+}
+
+/* ---- each claim, what it did, and its switch ---- */
+.lab-offer {
+  max-width: 960px;
+}
+.lab-offer .oc-aside {
+  max-width: none;
+  padding-top: 0;
+}
+/* the claim and its source stay together however tall the side is */
+.lab-offer .oc-say {
+  align-content: start;
+}
+.lab-side {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+.lab-moved {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.lab-moved-n {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.lab-moved.is-cost .lab-moved-n {
+  color: var(--flag-ink);
+}
+.lab-moved-say {
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.lab-note {
+  display: block;
+}
+.lab-note + .lab-note {
+  margin-top: 4px;
+}
+.lab-src {
+  display: inline-flex;
+  column-gap: 16px;
+}
+.lab-src .lab-opt {
+  min-height: 34px;
+}
+.lab-src .lab-opt span {
+  font-size: 14px;
+}
+.lab-offer .is-off .lab-src .lab-opt input:checked + span {
+  color: var(--flag-ink);
+  border-bottom-color: var(--flag);
+}
+/* the terms: the deal, or none, with what it did beside it */
+.lab-offer .oc-terms > span:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.lab-terms-text.is-none {
+  color: var(--muted);
+}
+
+/* ---- how an agent decides, under the agents: how it chooses, then how it reads an offer ---- */
+.lab-how {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 480px));
+  gap: 24px 56px;
+  margin-top: 56px;
+}
+.lab-how .prose {
+  align-content: start;
+}
+
+/* ---- the result, signed and broken ---- */
+.lab-sign {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 380px);
+  gap: 32px 56px;
+  align-items: start;
+}
+.lab-receipt {
+  margin: 0;
+  padding: 24px 28px 22px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.lab-receipt-head {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ink);
+}
+.lab-receipt-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.lab-receipt-ask {
+  margin-top: 6px;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lab-receipt-sub {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.lab-receipt-lines li {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.lab-receipt-n {
+  font-family: var(--mono);
+  font-size: 24px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.lab-receipt-lines li.is-changed .lab-receipt-n {
+  color: var(--flag-ink);
+}
+.lab-receipt-n s {
+  margin-right: 4px;
+  font-size: 17px;
+  color: var(--muted);
+  text-decoration-color: var(--flag);
+}
+.lab-receipt-foot {
+  padding-top: 18px;
+}
+.lab-receipt-foot .e-error {
+  margin-top: 12px;
+}
+.lab-seal {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  color: var(--ink);
+}
+.lab-seal svg {
+  flex: none;
+}
+.lab-seal-say {
+  display: grid;
+  gap: 2px;
+}
+.lab-seal-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.lab-seal.is-broken .lab-seal-verdict {
+  color: var(--flag-ink);
+}
+.lab-seal.is-broken .lab-seal-verdict svg {
+  color: var(--flag);
+}
+.lab-seal-key {
+  font-size: 14px;
+  color: var(--muted);
+}
+.lab-seal-key .e-mono {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.lab-sign-side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  padding-top: 6px;
+}
+.lab-sign-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.lab-sign-say {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.lab-sign-say a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+.lab-sign-say a:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* ---- narrower screens ---- */
+@media (max-width: 899px) {
+  .lab-panel {
+    margin-top: 40px;
+  }
+  .lab-how,
+  .lab-sign {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* On a phone each sentence's start sits over its choices. */
+@media (max-width: 719px) {
+  .lab-set {
+    row-gap: 0;
+    padding: 6px 0;
+  }
+  .lab-set-name {
+    flex-basis: 100%;
+  }
+  .lab-ask {
+    margin: -2px 0 4px;
+  }
+  .lab-side {
+    justify-items: start;
+    margin-top: 4px;
+  }
+  .lab-receipt {
+    padding: 20px 18px 18px;
+  }
+  .lab-receipt-lines li {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .lab-moved-say {
+    white-space: normal;
+  }
+}

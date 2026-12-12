@@ -1,0 +1,535 @@
+/* Eyeball: one printed sheet. Flat ink on porcelain stock, hairlines, no shadows.
+   Six sizes, two weights, one green that only ever means "a person was there". */
+:root {
+  --paper: #eef0ed;
+  --paper-2: #e5e8e4;
+  --white: #fbfcfa;
+  --ink: #11161a;
+  --ink-2: #343c40;
+  --muted: #646c70;
+  --faint: #666e72;
+  --quiet: #7d8682;
+  --code-ink: #e7ebe8;
+  --line: #d3d8d4;
+  --line-2: #bfc6c1;
+  --iris: #0c9b6b;
+  --iris-ink: #06774f;
+  --iris-wash: #dcefe6;
+  --flag: #e5532d;
+  --flag-ink: #b93a17;
+  --display: "Red Hat Display Variable", "Red Hat Display", system-ui, sans-serif;
+  --text: "Red Hat Text Variable", "Red Hat Text", system-ui, sans-serif;
+  --mono: "Red Hat Mono Variable", "Red Hat Mono", ui-monospace, monospace;
+  --s-display: clamp(52px, 7vw, 100px);
+  --s-title: clamp(26px, 2.6vw, 34px);
+  --s-lead: 17px;
+  --s-body: 15px;
+  --s-small: 13px;
+  --s-label: 11.5px;
+  --r: 3px;
+  --gutter: clamp(20px, 16.6vw, 240px);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 72px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: var(--s-body);
+  line-height: 1.5;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+dl,
+dd,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled {
+  cursor: default;
+}
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Type */
+.e-display {
+  font-family: var(--display);
+  font-size: var(--s-display);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.e-display b {
+  font-weight: inherit;
+  color: var(--iris);
+}
+.e-num {
+  color: var(--iris-ink);
+  font-variant-numeric: tabular-nums;
+}
+.e-display .e-quiet {
+  color: var(--quiet);
+}
+.e-title {
+  font-family: var(--display);
+  font-size: var(--s-title);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+.e-lead {
+  font-size: var(--s-lead);
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.e-small {
+  font-size: var(--s-small);
+  line-height: 1.45;
+}
+.e-muted {
+  color: var(--muted);
+}
+.e-label,
+.e-mono {
+  font-family: var(--mono);
+  font-size: var(--s-label);
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.e-label {
+  color: var(--muted);
+}
+.e-iris {
+  color: var(--iris-ink);
+}
+.e-flag {
+  color: var(--flag-ink);
+}
+
+/* Buttons: one solid, one outlined, one that is only words */
+.e-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r);
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--text);
+  font-size: var(--s-body);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.12s,
+    color 0.12s,
+    border-color 0.12s;
+}
+.e-btn:hover {
+  background: var(--ink-2);
+  border-color: var(--ink-2);
+}
+.e-btn:active {
+  transform: translateY(1px);
+}
+.e-btn[disabled],
+.e-btn[aria-disabled="true"] {
+  opacity: 0.5;
+}
+.e-btn.is-quiet {
+  background: var(--white);
+  color: var(--ink);
+  border-color: var(--line-2);
+}
+.e-btn.is-quiet:hover {
+  border-color: var(--ink);
+  background: var(--white);
+}
+.e-btn.is-large {
+  min-height: 46px;
+  padding: 0 20px;
+  font-size: 16px;
+}
+.e-btn kbd,
+.e-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1;
+}
+.e-btn kbd {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  color: inherit;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.e-link {
+  font-family: var(--mono);
+  font-size: var(--s-label);
+  color: var(--muted);
+  text-decoration: none;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.e-link:hover,
+.e-link[aria-current="page"],
+.e-link.is-on {
+  color: var(--ink);
+}
+.e-link.is-plain {
+  font-family: var(--text);
+  font-size: var(--s-body);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+.e-link.is-plain:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* Fields */
+.e-field {
+  display: grid;
+  gap: 6px;
+  font-size: var(--s-small);
+  color: var(--muted);
+}
+.e-field > span {
+  font-family: var(--mono);
+  font-size: var(--s-label);
+}
+.e-input,
+.e-field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.e-field select,
+.e-field textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: var(--s-body);
+  line-height: 1.35;
+}
+.e-field textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+.e-input:hover,
+.e-field input:hover,
+.e-field select:hover,
+.e-field textarea:hover {
+  border-color: var(--muted);
+}
+.e-input:focus-visible,
+.e-field input:focus-visible,
+.e-field select:focus-visible,
+.e-field textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+  border-color: var(--ink);
+}
+.e-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--s-body);
+  color: var(--ink);
+}
+.e-check input {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--ink);
+  background: var(--white);
+  display: grid;
+  place-items: center;
+}
+.e-check input:checked::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--ink);
+}
+.e-error {
+  color: var(--flag-ink);
+  font-size: var(--s-small);
+}
+
+/* A row with a dotted leader between its name and its value */
+.e-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.e-row:first-child {
+  border-top: 0;
+}
+.e-lead-dots {
+  flex: 1;
+  min-width: 16px;
+  height: 1px;
+  align-self: center;
+  background-image: linear-gradient(90deg, var(--line-2) 1px, transparent 1px);
+  background-size: 4px 1px;
+  transform: translateY(3px);
+}
+.e-rule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+
+/* A boxed figure with its name set into the top edge, like a form field on a printed sheet */
+.e-box {
+  position: relative;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+  padding: 22px 20px 20px;
+}
+.e-box > .e-box-name {
+  position: absolute;
+  top: -8px;
+  left: 14px;
+  padding: 0 6px;
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: var(--s-label);
+  line-height: 16px;
+  color: var(--muted);
+}
+
+/* Tables and code, for the working tools */
+.table-scroll {
+  overflow-x: auto;
+}
+.e-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--s-small);
+  font-variant-numeric: tabular-nums;
+}
+.e-table th,
+.e-table td {
+  padding: 9px 12px 9px 0;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.e-table thead th {
+  border-top: 0;
+  font-family: var(--mono);
+  font-size: var(--s-label);
+  color: var(--muted);
+}
+.e-table th:first-child {
+  text-align: left;
+}
+.e-table tbody th {
+  font-weight: 500;
+}
+.e-table td {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.e-table td.is-strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.code {
+  width: 100%;
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: var(--r);
+  background: var(--ink);
+  color: var(--code-ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+}
+p code {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--white);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- The public site only (everything inside .site) ----
+   Bigger type and more room than the console and /grant, which keep the values above.
+   Overrides use :where(.site) so they weigh no more than the rule they replace: any rule a
+   page writes for its own context still wins. */
+.site {
+  --s-display: clamp(44px, 5.6vw, 84px);
+  /* a section's heading: a plain sentence */
+  --s-head: clamp(32px, 2.8vw, 40px);
+  --s-lead: 20px;
+  --s-body: 17px;
+  --s-small: 14px;
+  --s-label: 14px;
+  /* the space between a page's sections */
+  --s-sec: 160px;
+  /* the wash behind what an offer won: the one green, thinned on the paper */
+  --won-wash: color-mix(in srgb, var(--iris) 24%, var(--paper));
+  font-size: var(--s-body);
+  line-height: 1.6;
+}
+@media (max-width: 899px) {
+  .site {
+    --s-lead: 18px;
+    --s-sec: 96px;
+  }
+}
+/* The headline: the answer in ink, then a second beat in quiet grey. */
+:where(.site) .e-display {
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+:where(.site) .e-title {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+:where(.site) .e-lead {
+  max-width: 34em;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+/* Mono is for code, data values and receipts. A label is words. */
+:where(.site) .e-label {
+  font-family: var(--text);
+  letter-spacing: 0;
+}
+:where(.site) .e-link {
+  font-family: var(--text);
+  font-size: 15px;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+:where(.site) .e-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+:where(.site) .e-btn {
+  font-size: 16px;
+}
+:where(.site) .e-btn.is-large {
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 17px;
+}
+:where(.site) .e-field > span {
+  font-family: var(--text);
+  font-size: 15px;
+  color: var(--ink-2);
+}
+:where(.site) .e-box > .e-box-name {
+  font-family: var(--text);
+}
+:where(.site) .e-table td,
+:where(.site) .code {
+  font-size: var(--s-small);
+}
+/* A plain link sits inside a sentence, so it takes the sentence's size. */
+:where(.site) .e-link.is-plain {
+  font-size: inherit;
+}

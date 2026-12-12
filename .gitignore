@@ -10,9 +10,12 @@ target/
 /audit/
 /nextshot/
 
-# Agent tooling installed per-machine
+# Agent tooling installed per-machine (the skill links point into .agents/, which is per-machine too)
 .agents/
 .impeccable/
+.codex/
+.claude/skills/
+.claude/settings.local.json
 
 # Env files (keep an example if one is added)
 .env

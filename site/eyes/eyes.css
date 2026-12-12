@@ -1,0 +1,169 @@
+/* The crowd: a sheet of marks standing on one baseline. */
+.crowd {
+  position: relative;
+  width: 100%;
+  outline: 0;
+}
+.crowd.is-wide {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.crowd.is-wide::-webkit-scrollbar {
+  display: none;
+}
+.crowd-sheet {
+  position: relative;
+}
+.crowd.is-wide .crowd-sheet {
+  padding-right: 20px;
+  box-sizing: content-box;
+}
+.crowd canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+.crowd.is-open canvas {
+  cursor: pointer;
+}
+.crowd:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+.crowd-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 2px 0;
+  white-space: nowrap;
+  font-family: var(--text);
+  font-size: var(--s-small);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+  transition: transform 0.42s var(--ease);
+}
+.crowd-word {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crowd-count {
+  flex: none;
+}
+button.crowd-name:hover .crowd-word,
+button.crowd-name.is-on .crowd-word {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.crowd-count {
+  font-family: var(--mono);
+  font-size: var(--s-label);
+  font-weight: 400;
+  color: var(--muted);
+}
+.crowd-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  max-width: 260px;
+  padding: 5px 8px;
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: var(--s-label);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.floor {
+  height: 1px;
+  margin-top: 10px;
+  background-image: linear-gradient(90deg, var(--line-2) 2px, transparent 2px);
+  background-size: 6px 1px;
+}
+
+/* Shared by the site and the desk */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.desk-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--line-2);
+  flex: none;
+}
+.answers {
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+.answers > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 11px 0;
+}
+.answers > div + div {
+  border-top: 1px solid var(--line);
+}
+.answers dt {
+  color: var(--muted);
+}
+.answers dd {
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: right;
+}
+.reasons {
+  display: grid;
+  gap: 6px;
+  font-size: var(--s-small);
+  color: var(--ink-2);
+}
+.reasons li {
+  padding-left: 14px;
+  position: relative;
+}
+.reasons li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 6px;
+  height: 1px;
+  background: var(--muted);
+}
+
+/* A sheet wider than the screen fades at its edge and says it can be swiped */
+.crowd.is-wide {
+  -webkit-mask-image: linear-gradient(90deg, black calc(100% - 36px), transparent);
+  mask-image: linear-gradient(90deg, black calc(100% - 36px), transparent);
+}
+.crowd-more {
+  position: sticky;
+  left: 0;
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding-right: 40px;
+  text-align: right;
+  color: var(--muted);
+}

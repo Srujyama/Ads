@@ -1,180 +1,276 @@
 "use client";
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { Odometer } from "@/components/Odometer";
-import { Ticket } from "@/components/Ticket";
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { auditText, createAudit, money, type AgentRow, type Audit } from "@/lib/audit/audit";
+import { reportMarkdown } from "@/lib/audit/report";
 import { sampleLog } from "@/lib/audit/sample";
-import s from "./page.module.css";
-
-const KINDS: { kind: AgentRow["kind"]; words: string }[] = [
-  { kind: "for a person", words: "Came because a person asked" },
-  { kind: "ai search", words: "Crawling for an AI search index" },
-  { kind: "ai training", words: "Crawling to train a model" },
-];
-
-/** A line with no line break in this many characters is not an access log; stop holding on to it. */
-const LINE_MAX = 4 << 20;
-
-const count = (x: number) => x.toLocaleString("en-US");
-const cash = (d: number) => (d > 0 && d < 1 ? `${Math.round(d * 100)}¢` : `$${d.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-const patterns = (text: string) => text.split(/[\s,]+/).filter(Boolean);
-/** "an 8¢ toll", "a 12¢ toll": the article follows how the number is said. */
-const article = (amount: string) => (/^\$?(8|11\b|18\b)/.test(amount) ? "an" : "a");
-
-function typed(text: string): number | null {
-  const t = text.replace(/[$¢,\s]/g, "");
-  if (!t) return null;
-  const v = Number(t);
-  return Number.isFinite(v) && v >= 0 ? v : null;
-}
-
-/** Let the browser draw and take input between chunks. A message is not slowed down in a background tab the way a timer is. */
-const breathe = () =>
-  new Promise<void>((done) => {
-    const c = new MessageChannel();
-    c.port1.onmessage = () => { c.port1.close(); done(); };
-    c.port2.postMessage(null);
-  });
+import type { VisitorKind } from "@/lib/audit/visitors";
+import { known } from "@/lib/doors/agents";
+import EyeMark from "@/site/eyes/EyeMark";
+import { PageHead, Sec } from "@/site/Page";
+import { Arrive } from "@/site/parts/Arrive";
+import { Copy } from "@/site/parts/Copy";
+import type { ActorClass } from "@/site/shared/types";
+import { readLog } from "./read";
+import { article, count, days, patterns, share, slice, toll as tollSaid, typed, usd, visits } from "./say";
 
 /**
- * Read a log of any size as a stream: decode a chunk, feed its whole lines to the audit, keep the
- * unfinished last line for the next chunk. Nothing but the counts stays in memory, and nothing
- * leaves the browser. `tick` is told how far it has got and answers false to stop.
+ * Your logs: the log bench. The page arrives already counted, on a made-up day of one store's
+ * access log; drop, choose or paste your own and the same audit (lib/audit/audit.ts) counts it here,
+ * in the browser, a chunk at a time, with the headline climbing as it reads. Each AI agent found is
+ * a row with its mark (isokra's eye marks: a round lens for an agent a person sent, solid when it
+ * signed its visit; a square lens for a crawler), its share of every visit and the pages it read.
+ * Then what those visits would have paid at your prices, and the one page to forward
+ * (lib/audit/report.ts), the same page `npm run audit-log -- <log> --report out.md` writes.
  */
-async function readLog(file: File, audit: ReturnType<typeof createAudit>, tick: (lines: number) => boolean): Promise<Audit | null> {
-  const raw = file.stream();
-  const bytes = /\.gz$/i.test(file.name) && typeof DecompressionStream !== "undefined" ? raw.pipeThrough(new DecompressionStream("gzip")) : raw;
-  const reader = bytes.pipeThrough(new TextDecoderStream()).getReader();
-  let tail = "";
-  let lines = 0;
-  let paused = performance.now();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const text = tail + value;
-    let from = 0;
-    for (let nl = text.indexOf("\n"); nl !== -1; nl = text.indexOf("\n", from)) {
-      audit.add(text.charCodeAt(nl - 1) === 13 ? text.slice(from, nl - 1) : text.slice(from, nl));
-      lines++;
-      from = nl + 1;
-    }
-    tail = text.slice(from);
-    if (tail.length > LINE_MAX) { audit.add(tail.slice(0, 4096)); lines++; tail = ""; }
-    if (performance.now() - paused > 60) {
-      if (!tick(lines)) { await reader.cancel(); return null; }
-      await breathe();
-      paused = performance.now();
-    }
+
+/** A log someone gave the bench: a file they chose or dropped, or lines they pasted. */
+type Given = { name: string; blob: Blob; gz: boolean; pasted: boolean };
+/** A log being read, with the listing paths its count uses; `show` brings the headline into view when the count lands. */
+type Job = Given & { listing: string[]; show: boolean };
+type Trouble = { name: string; pasted: boolean; lines: number; why: "empty" | "unreadable" | "broken" };
+type Progress = { lines: number; part: number };
+
+const PASTED = "the lines you pasted";
+const REPORT_FILE = "agents-in-your-log.md";
+
+/** Why each kind of agent came, as a group's heading. */
+const GROUPS: { kind: VisitorKind; say: string }[] = [
+  { kind: "for a person", say: "Came because a person asked" },
+  { kind: "ai search", say: "Crawled for AI search" },
+  { kind: "ai training", say: "Crawled to train AI models" },
+];
+
+/** An agent's eye mark: a round lens for one a person sent (its centre solid when it signed the visit), a square lens for a crawler. */
+const markOf = (a: AgentRow): ActorClass => (a.kind === "for a person" ? (a.name.startsWith("signed by ") ? "D1" : "D2") : "A0");
+
+/** "a", "a and b", "a, b and c". */
+function listed(parts: ReactNode[]): ReactNode[] {
+  return parts.flatMap((p, i) => (i === 0 ? [p] : [i === parts.length - 1 ? " and " : ", ", p]));
+}
+
+/** How many lines of which log, as said inside a sentence. */
+function ofLog(lines: number, name: string, pasted: boolean, first: boolean) {
+  const n = `${first ? "the first " : pasted ? "the " : ""}${count(lines)}`;
+  return pasted ? `${n} ${lines === 1 ? "line" : "lines"} you pasted` : `${n} ${lines === 1 ? "line" : "lines"} of ${name}`;
+}
+
+/** The headline and its second beat: the answer for the log on the bench. */
+function headline(a: Audit, mine: boolean): { title: ReactNode; beat: string } {
+  const log = mine ? "your log" : "this log";
+  if (a.forPerson > 0) {
+    return {
+      title: (
+        <>
+          <b>{count(a.forPerson)}</b> {visits(a.forPerson)} in {log} came from an AI agent acting for a person.
+        </>
+      ),
+      beat:
+        a.forPersonListing > 0
+          ? `${count(a.forPersonListing)} of them read a page that carries your sponsored listings.`
+          : "None of them read a page that carries your sponsored listings.",
+    };
   }
-  if (tail) { audit.add(tail.endsWith("\r") ? tail.slice(0, -1) : tail); lines++; }
-  tick(lines);
-  return audit.result();
+  if (a.ai > 0) {
+    return {
+      title: `${count(a.ai)} ${visits(a.ai)} in ${log} came from AI crawlers.`,
+      beat: "None came from an agent acting for a person.",
+    };
+  }
+  return {
+    title: a.read === 1 ? `The one visit in ${log} came from a person or a bot.` : `All ${count(a.read)} visits in ${log} came from people, search engines and other bots.`,
+    beat: "No AI agent sent its name.",
+  };
+}
+
+/** The line under the headline: the share, and whose log it is. The made-up day says so here, once. */
+function leadFor(a: Audit, given: Given | null, reading: boolean): string {
+  const people = a.people + a.forPerson;
+  const part =
+    a.forPerson === 0 || people === 0
+      ? ""
+      : a.forPerson === people
+        ? "That’s every visit made by people or for them"
+        : `That’s ${share(a.forPerson, people)} of the visits made by people or for them`;
+  if (!given) return `${part ? `${part}. ` : ""}This is a made-up day of one store’s log.`;
+  const when = reading ? null : days(a.from, a.to);
+  const where = `${ofLog(a.lines, given.name, given.pasted, reading)}${when ? `, ${when}` : ""}`;
+  if (part) return `${part}, in ${where}.`;
+  const counted = `Counted from ${where}.`;
+  return a.ai > 0
+    ? counted
+    : `${counted} An agent that drives an ordinary browser looks like a person in a log. A longer stretch of days, or your CDN’s log, may show more.`;
+}
+
+/** What went wrong with a log, what is still on the bench, and the next move. */
+function troubleSays(t: Trouble, kept: Given | null): string {
+  const whose = t.pasted ? PASTED : t.name;
+  const still = `The count above is still from ${kept ? (kept.pasted ? PASTED : kept.name) : "the made-up day"}.`;
+  if (t.why === "empty") return `There’s nothing in ${whose}. ${still}`;
+  if (t.why === "broken") return `We couldn’t open ${whose}. If it’s zipped, unzip it and try the plain log. ${still}`;
+  const of = t.pasted ? "you pasted" : `of ${t.name}`;
+  const where = t.lines === 1 ? `the one line ${of}` : `any of the ${count(t.lines)} lines ${of}`;
+  return `We couldn’t find a user agent in ${where}. Try the raw log your web server or CDN writes. ${still}`;
+}
+
+/** If the headline is off the top of the screen, go up to it: the count is the answer. */
+function toHeadline() {
+  const h = document.querySelector("h1");
+  if (!h || h.getBoundingClientRect().top >= 64) return;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+}
+
+/** Save the report as a file the reader can attach. */
+function save(text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = REPORT_FILE;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function Bench({ first, toll, listing }: { first: Audit; toll: number; listing: string[] }) {
+  /** The count on the bench, and whose log it is: null is the made-up day. */
   const [audit, setAudit] = useState(first);
-  /** The count so far, while a file is being read. */
+  const [source, setSource] = useState<Given | null>(null);
+  /** The log being read, how far it has got, and its count so far. */
+  const [job, setJob] = useState<Job | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [live, setLive] = useState<Audit | null>(null);
-  /** The reader's own file, once it has been read; null is the made-up day. */
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [reading, setReading] = useState<number | null>(null);
-  /** The name of the file being read, so the bench says whose count is climbing. */
-  const [opening, setOpening] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [trouble, setTrouble] = useState<Trouble | null>(null);
+  /** A file held over the window, and the paste box. */
   const [over, setOver] = useState(false);
+  const [pasting, setPasting] = useState(false);
+  const [pasted, setPasted] = useState("");
+  /** The reader's own numbers. */
   const [paths, setPaths] = useState(listing.join("  "));
-  const [earn, setEarn] = useState("");
+  const [rate, setRate] = useState("");
   const [tollCents, setTollCents] = useState(String(Math.round(toll * 10000) / 100));
 
-  const file = useRef<File | null>(null);
-  const pending = useRef<File | null>(null);
-  const run = useRef(0);
-  const later = useRef<number | undefined>(undefined);
   const picker = useRef<HTMLInputElement>(null);
-  const top = useRef<HTMLDivElement>(null);
+  const status = useRef<HTMLParagraphElement>(null);
+  const later = useRef<number | undefined>(undefined);
 
-  useEffect(() => () => { run.current++; window.clearTimeout(later.current); }, []);
-
-  async function read(f: File, listingNow: string[]) {
-    const id = ++run.current;
-    pending.current = f;
-    setFailed(false);
+  /** Read a log: the headline climbs as it goes, and the count lands on the bench when it is done. */
+  function start(given: Given, list = patterns(paths), show = true) {
+    setTrouble(null);
     setLive(null);
-    setReading(0);
-    setOpening(f.name);
-    const tally = createAudit({ listing: listingNow });
-    let drawn = 0;
-    let result: Audit | null = null;
-    try {
-      result = await readLog(f, tally, (lines) => {
-        if (run.current !== id) return false;
-        setReading(lines);
-        const now = performance.now();
-        if (now - drawn > 400) { drawn = now; setLive(tally.result()); }
-        return true;
-      });
-    } catch {
-      result = null;
-    }
-    if (run.current !== id) return;
-    pending.current = null;
-    setReading(null);
-    setOpening(null);
-    setLive(null);
-    // Not a log: say so and leave the last count on the bench.
-    if (!result || result.read === 0) { setFailed(true); return; }
-    file.current = f;
-    setFileName(f.name);
-    setAudit(result);
+    setProgress({ lines: 0, part: 0 });
+    setJob({ ...given, listing: list, show });
   }
 
-  /** The reader's own file, from the button or a drop. A drop can land far down the page: go to the headline, where the count climbs. */
-  function openFile(f: File) {
-    const box = top.current?.getBoundingClientRect();
-    if (box && box.top < 0) window.scrollTo({ top: 0, behavior: "auto" });
-    void read(f, patterns(paths));
+  useEffect(() => {
+    if (!job) return;
+    let on = true;
+    const tally = createAudit({ listing: job.listing });
+    let drawn = 0;
+    let lines = 0;
+    readLog(job.blob, job.gz, tally, (p) => {
+      if (!on) return false;
+      lines = p.lines;
+      setProgress(p);
+      const now = performance.now();
+      if (now - drawn > 400) {
+        drawn = now;
+        setLive(tally.result());
+      }
+      return true;
+    }).then(
+      (result) => {
+        if (!on) return;
+        setJob(null);
+        setProgress(null);
+        setLive(null);
+        // Not a log: say so, and leave the last count on the bench.
+        if (!result || result.read === 0) {
+          setTrouble({ name: job.name, pasted: job.pasted, lines, why: lines === 0 ? "empty" : "unreadable" });
+          return;
+        }
+        setAudit(result);
+        setSource(job);
+        if (job.show) toHeadline();
+      },
+      () => {
+        if (!on) return;
+        setJob(null);
+        setProgress(null);
+        setLive(null);
+        setTrouble({ name: job.name, pasted: job.pasted, lines, why: "broken" });
+      },
+    );
+    return () => {
+      on = false;
+    };
+  }, [job]);
+
+  // A log that would not read: make sure its sentence is on screen.
+  useEffect(() => {
+    if (trouble) status.current?.scrollIntoView({ block: "nearest" });
+  }, [trouble]);
+
+  /** A file from the button, or dropped anywhere on the page. A drop can land far down: go up at once, to watch the count climb. */
+  function openFile(f: File, from: "pick" | "drop") {
+    setPasting(false);
+    if (from === "drop") toHeadline();
+    start({ name: f.name, blob: f, gz: /\.gz$/i.test(f.name), pasted: false });
+  }
+
+  function countPasted() {
+    if (!pasted.trim()) return;
+    setPasting(false);
+    start({ name: PASTED, blob: new Blob([pasted], { type: "text/plain" }), gz: false, pasted: true });
+  }
+
+  function stop() {
+    setJob(null);
+    setProgress(null);
+    setLive(null);
   }
 
   function backToSample() {
-    run.current++;
-    window.clearTimeout(later.current);
-    file.current = null;
-    pending.current = null;
-    setFileName(null);
-    setReading(null);
-    setOpening(null);
-    setLive(null);
-    setFailed(false);
+    stop();
+    setTrouble(null);
+    setSource(null);
     setAudit(auditText(sampleLog(), { listing: patterns(paths) }));
   }
 
-  /** New listing paths mean a new count: of the made-up day at once, of the reader's file by reading it again. */
+  /** New listing paths mean a new count: of the made-up day at once, of the reader's log by reading it again. */
   function changePaths(text: string) {
     setPaths(text);
     window.clearTimeout(later.current);
     later.current = window.setTimeout(() => {
       const list = patterns(text);
-      const f = pending.current ?? file.current;
-      if (f) void read(f, list);
-      else setAudit(auditText(sampleLog(), { listing: list }));
+      const again = job ?? source;
+      if (again) start(again, list, false);
+      else {
+        setTrouble(null);
+        setAudit(auditText(sampleLog(), { listing: list }));
+      }
     }, 350);
   }
 
   // A file held anywhere over the window lands on the bench. Without this, a drop that misses by an
   // inch makes the browser leave the page to show the file.
-  const onDrop = useRef(openFile);
-  useEffect(() => { onDrop.current = openFile; });
+  const dropped = useEffectEvent((f: File) => openFile(f, "drop"));
   useEffect(() => {
     const carriesFile = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
-    const hold = (e: DragEvent) => { if (carriesFile(e)) { e.preventDefault(); setOver(true); } };
-    const leave = (e: DragEvent) => { if (e.relatedTarget === null) setOver(false); };
+    const hold = (e: DragEvent) => {
+      if (!carriesFile(e)) return;
+      e.preventDefault();
+      setOver(true);
+    };
+    const leave = (e: DragEvent) => {
+      if (e.relatedTarget === null) setOver(false);
+    };
     const drop = (e: DragEvent) => {
       if (!carriesFile(e)) return;
       e.preventDefault();
       setOver(false);
       const f = e.dataTransfer?.files[0];
-      if (f) onDrop.current(f);
+      if (f) dropped(f);
     };
     window.addEventListener("dragenter", hold);
     window.addEventListener("dragover", hold);
@@ -188,185 +284,342 @@ export function Bench({ first, toll, listing }: { first: Audit; toll: number; li
     };
   }, []);
 
-  const counting = live !== null && live.read > 0;
+  // While a log is read, its count so far is on show once it has understood a line; until then, the last one.
+  const counting = live !== null && live.read > 0 && job !== null;
   const shown = counting ? live : audit;
-  /** Whose log the numbers on screen are: the file being read once it has lines, else the last one read. */
-  const named = counting ? opening : fileName;
-  const n = shown.forPerson;
-  const m = shown.forPersonListing;
-  const capped = shown.forPerson > shown.strip.length;
+  const given = counting ? job : source;
+  const { title, beat } = headline(shown, given !== null);
+  const lead = leadFor(shown, given, counting);
 
-  const drawnFor = new Map<number, number>();
-  for (const i of shown.strip) drawnFor.set(i, (drawnFor.get(i) ?? 0) + 1);
-
-  const earnN = typed(earn);
+  const rateN = typed(rate);
   const tollN = typed(tollCents);
-  const sums = money(shown, earnN ?? 0, (tollN ?? 0) / 100);
-  const tollWords = tollN === null ? "" : tollN < 100 ? `${Math.round(tollN * 100) / 100}¢` : cash(tollN / 100);
-  const floor = "This count is a floor. An agent that drives an ordinary browser looks like a person in a log.";
+  const sums = money(shown, rateN ?? 0, (tollN ?? 0) / 100);
+  const tollWords = tollN === null ? "" : tollSaid(tollN);
+  const report = reportMarkdown(shown, {
+    sample: given === null,
+    perThousand: rateN,
+    toll: tollN === null ? null : tollN / 100,
+  });
+
+  const top = shown.agents[0]?.visits ?? 1;
+  const busiest = shown.agents[0];
+  const key: { mark: ActorClass; n: number; say: string; quiet?: boolean }[] = [
+    { mark: "H1", n: shown.people, say: "People" },
+    { mark: "D2", n: shown.forPerson, say: "AI agents acting for a person" },
+    { mark: "A0", n: shown.byKind["ai search"] + shown.byKind["ai training"], say: "AI crawlers, for search and for training" },
+    { mark: "A0", n: shown.byKind["search engine"] + shown.byKind["other bot"] + shown.byKind.unknown, say: "Search engines and other bots", quiet: true },
+  ];
 
   return (
-    <div className={`${s.bench} ${over ? s.over : ""}`}>
-      <div className="wrap"><div ref={top} className={`pagehead ${s.head}`}>
-        <div>
-          <h1 className={`display ${s.title}`}>
-            <span className="num"><Odometer value={count(n)} /></span> {n === 1 ? "visit" : "visits"} in this log came from an AI agent acting for a person.
-            <span className="beat">
-              {n > 0 ? <><span className="num">{count(m)}</span> of them read a page that carries your sponsored listings.</> : floor}
-            </span>
-          </h1>
-          <p className="lead">
-            {named === null
-              ? "This is a made-up day of logs for Halden Goods. Open your own to see yours."
-              : counting
-                ? <span className={`mono ${s.file}`}>{named}</span>
-                : <><span className={`mono ${s.file}`}>{named}</span>, <span className="num">{count(audit.lines)}</span> lines.</>}
-          </p>
-        </div>
+    <>
+      <Arrive />
+      <PageHead title={title} beat={beat} lead={lead} />
 
-        <div className={s.opener}>
-          <div className={s.open}>
-            <button type="button" className="btn" onClick={() => picker.current?.click()}>Open your access log</button>
-            {(fileName !== null || reading !== null) && (
-              <button type="button" className={`link ${s.back}`} onClick={backToSample}>Back to the made-up day</button>
+      <section className={`wrap au-bench${over ? " is-over" : ""}`} aria-labelledby="au-way-title">
+        <div className={`au-drop${job ? " is-reading" : ""}`}>
+          <h2 className="au-way-say" id="au-way-title">
+            {pasting ? (
+              "Paste lines from your access log."
+            ) : (
+              <>
+                <span className="au-for-mouse">Drop your access log here.</span>
+                <span className="au-for-touch">Choose your access log.</span>
+              </>
             )}
-            <input
-              ref={picker}
-              type="file"
-              hidden
-              aria-label="Open your access log"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (f) openFile(f);
-              }}
-            />
-          </div>
-          <p className={s.private}>It is read here in your browser. Nothing is sent anywhere.</p>
+          </h2>
 
-          <p className={`${s.status} ${failed ? "error" : ""}`} role="status" aria-live="polite" aria-busy={reading !== null}>
-            {reading !== null
-              ? <>Reading… <span className="num">{count(reading)}</span> lines</>
-              : failed
-                ? "Couldn't read this file as an access log. It needs a user agent on every line."
-                : <span className="small">Works with nginx, Apache, Cloudflare, CloudFront, Fastly, Vercel and Google Cloud logs, or a CSV with a user-agent column.</span>}
+          {pasting ? (
+            <div className="au-paste">
+              <textarea
+                className="e-input au-paste-box"
+                aria-labelledby="au-way-title"
+                rows={6}
+                spellCheck={false}
+                autoComplete="off"
+                autoCapitalize="off"
+                autoFocus
+                value={pasted}
+                onChange={(e) => setPasted(e.target.value)}
+              />
+              <div className="au-acts">
+                <button type="button" className="e-btn is-large" disabled={!pasted.trim()} onClick={countPasted}>
+                  Count these lines
+                </button>
+                <button type="button" className="e-btn is-large is-quiet" onClick={() => setPasting(false)}>
+                  Choose a file instead
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="au-acts">
+              <button type="button" className="e-btn is-large" onClick={() => picker.current?.click()}>
+                Choose a file
+              </button>
+              <button type="button" className="e-btn is-large is-quiet" onClick={() => setPasting(true)}>
+                Paste lines
+              </button>
+              {source && !job && (
+                <button type="button" className="e-link is-plain au-back" onClick={backToSample}>
+                  Back to the made-up day
+                </button>
+              )}
+            </div>
+          )}
+          <input
+            ref={picker}
+            type="file"
+            hidden
+            aria-label="Choose your access log"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) openFile(f, "pick");
+            }}
+          />
+
+          {/* Under the buttons, where you acted. A screen reader hears when a log starts, what went wrong and
+              when it is counted; the running count is for the eyes. */}
+          <div className={`au-status${job || trouble ? " is-on" : ""}`}>
+            <p ref={status} className={`au-status-say${trouble && !job ? " is-trouble" : ""}`} role="status">
+              {job && progress ? (
+                <>
+                  Reading {job.pasted ? PASTED : job.name}
+                  <span aria-hidden="true">
+                    : {count(progress.lines)} {progress.lines === 1 ? "line" : "lines"} so far
+                  </span>
+                  .
+                </>
+              ) : trouble ? (
+                troubleSays(trouble, source)
+              ) : source ? (
+                <span className="sr-only">Counted {source.pasted ? PASTED : source.name}.</span>
+              ) : null}
+            </p>
+            {job && (
+              <button type="button" className="e-link is-plain au-stop" onClick={stop}>
+                Stop
+              </button>
+            )}
+          </div>
+
+          <p className="au-private">This page counts it in your browser. Your log never leaves your computer.</p>
+          <p className="au-formats">
+            Works with nginx, Apache, Cloudflare, CloudFront, Fastly, Vercel and Google Cloud logs, or a CSV with a
+            user-agent column. A .gz file works too.
           </p>
+          {job && progress && (
+            <span className="au-bar" style={{ "--part": progress.part } as CSSProperties} aria-hidden="true" />
+          )}
         </div>
-      </div></div>
 
-      {shown.agents.length > 0 && <section className={`sec ${s.whoSec}`}>
-        <div className="wrap chapter">
-          <div>
-            <h2 className="head">Who came</h2>
-            {n > 0 && <p className={s.aside}>{floor}</p>}
+        <div className="au-who">
+          <h3 className="au-who-say">
+            Who made {shown.read === 1 ? "the one visit" : `the ${count(shown.read)} visits`}
+          </h3>
+          <ul className="au-key" aria-live="off">
+            {key.map((k) => (
+              <li key={k.say} className={k.quiet ? "is-quiet" : undefined}>
+                <EyeMark kind={k.mark} u={3} className="au-key-mark" />
+                <b>{count(k.n)}</b>
+                <span>{k.say}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {over && (
+        <div className="au-over" aria-hidden="true">
+          <p>Let go to count it.</p>
+        </div>
+      )}
+
+      {busiest && (
+        <Sec
+          id="agents"
+          title={`${count(shown.agents.length)} AI ${shown.agents.length === 1 ? "agent" : "agents"} came to ${given ? "your" : "this"} store.`}
+        >
+          <div className="prose au-intro">
+            <p>
+              Each is known by the name it sends, the one its maker documents. An agent that drives an ordinary browser
+              looks like a person in a log, so every count here is a floor.
+            </p>
+            {shown.signed > 0 && (
+              <p>
+                {count(shown.signed)} {visits(shown.signed)} carried a signature saying which agent sent{" "}
+                {shown.signed === 1 ? "it" : "them"}.
+              </p>
+            )}
           </div>
-          <div className={s.groups}>
-            {KINDS.map(({ kind, words }) => {
-              const rows = shown.agents.map((a, i) => ({ a, i })).filter(({ a }) => a.kind === kind);
+          <div className="au-groups">
+            {GROUPS.map(({ kind, say }) => {
+              const rows = shown.agents.filter((a) => a.kind === kind);
               if (!rows.length) return null;
-              const tickets = kind === "for a person";
               return (
-                <div key={kind} className={s.group}>
-                  <div className={s.groupHead}>
-                    <h3 className="sub">{words}</h3>
-                    <b className="num">{count(shown.byKind[kind])}</b>
-                  </div>
-                  <ul className={s.rows}>
-                    {rows.map(({ a, i }) => {
-                      const by = a.maker && !a.name.endsWith(a.maker) ? `run by ${a.maker}` : "";
-                      if (!tickets) {
-                        return (
-                          <li key={a.name} className={s.plain}>
-                            <span className={s.plainWho}><b>{a.name}</b>{by && `, ${by}`}</span>
-                            <span className={`num ${s.plainCounts}`}>
-                              {count(a.visits)} {a.visits === 1 ? "visit" : "visits"} · {count(a.listing)} read a listing page
-                              {a.refused > 0 && <> · <span className={s.refused}>{count(a.refused)} turned away</span></>}
-                            </span>
-                          </li>
-                        );
-                      }
-                      const drawn = drawnFor.get(i) ?? 0;
-                      // The log says how many were turned away, not which ticket: the torn ones close the row.
-                      const torn = Math.min(drawn, capped ? Math.round((a.refused * drawn) / a.visits) : a.refused);
-                      return (
-                        <li key={a.name} className={s.row}>
-                          <div className={s.who}>
-                            <p className={s.name}>{a.name}</p>
-                            {by && <p className={s.maker}>{by}</p>}
-                            <p className={`num ${s.visits}`}><b>{count(a.visits)}</b> {a.visits === 1 ? "visit" : "visits"}</p>
-                            <p className={`num ${s.detail}`}>
-                              <span>{count(a.listing)} read a listing page</span>
-                              {a.refused > 0 && <span className={s.refused}>{count(a.refused)} turned away</span>}
-                            </p>
-                          </div>
-                          <div className={s.tickets} role="img" aria-label={`${count(a.visits)} ${a.visits === 1 ? "visit" : "visits"}${a.refused > 0 ? `, ${count(a.refused)} turned away` : ""}`}>
-                            {Array.from({ length: drawn }, (_, j) => <Ticket key={j} state={j >= drawn - torn ? "turned" : "dropped"} size={16} />)}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {tickets && capped && (
-                    <p className={`small num ${s.capped}`}>Showing the first {count(shown.strip.length)} of {count(shown.forPerson)} tickets.</p>
-                  )}
+                <div key={kind} className={`au-group is-${kind === "for a person" ? "person" : "crawler"}`}>
+                  <h3 className="au-group-head">
+                    <span>{say}</span> <b>{count(shown.byKind[kind])}</b>
+                  </h3>
+                  {/* a new log draws its rows afresh, and while it is read each agent steps in as it is found;
+                      a recount for new listing pages changes the numbers in place */}
+                  <ol key={given ? given.name : "made-up"} className={`au-agents${counting && job?.show ? " is-live" : ""}`}>
+                    {rows.map((a) => (
+                      <Agent key={a.name} a={a} top={top} all={shown.read} />
+                    ))}
+                  </ol>
                 </div>
               );
             })}
           </div>
-        </div>
-      </section>}
+        </Sec>
+      )}
 
-      <section className="sec">
-        <div className="wrap chapter">
-          <div>
-            <h2 className="head">What those visits skipped</h2>
-          </div>
-          <div>
-            <div className={s.prices}>
-              <div className={s.price}>
-                <label htmlFor="audit-earn">What your sponsored listings earn per 1,000 listing-page views</label>
-                <div className={s.amount}>
+      {shown.forPerson > 0 && (
+        <Sec id="worth" title="What those visits would have paid you.">
+          <div className="au-worth">
+            <div className="au-prices">
+              <label className="au-price">
+                <span className="au-price-say">What your sponsored listings earn per 1,000 listing-page views</span>
+                <span className="au-amount">
                   <span aria-hidden="true">$</span>
-                  <input id="audit-earn" className={`input num ${s.figure}`} type="text" inputMode="decimal" autoComplete="off" placeholder="Your rate" value={earn} onChange={(e) => setEarn(e.target.value)} />
-                </div>
-              </div>
-              <div className={s.price}>
-                <label htmlFor="audit-toll">A toll to price these visits at</label>
-                <div className={s.amount}>
-                  <input id="audit-toll" className={`input num ${s.figure}`} type="text" inputMode="decimal" autoComplete="off" placeholder="Your toll" value={tollCents} onChange={(e) => setTollCents(e.target.value)} />
+                  <input
+                    className="e-input au-figure"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={rate}
+                    onChange={(e) => setRate(e.target.value)}
+                  />
+                </span>
+              </label>
+              <label className="au-price">
+                <span className="au-price-say">A toll to charge each agent visit</span>
+                <span className="au-amount">
+                  <input
+                    className="e-input au-figure"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={tollCents}
+                    onChange={(e) => setTollCents(e.target.value)}
+                  />
                   <span aria-hidden="true">¢</span>
-                </div>
-              </div>
+                </span>
+              </label>
             </div>
-
-            <div aria-live="polite" aria-busy={reading !== null}>
-              {earnN !== null && (
-                <p className={s.say}>
-                  People making those <span className="num">{count(m)}</span> visits would have earned you <b className="num"><Odometer value={cash(sums.skipped)} /></b> in sponsored listings.
+            <div className="au-sums" aria-live="polite">
+              {rateN !== null && (
+                <p className="au-sum">
+                  People making those {count(shown.forPersonListing)} {visits(shown.forPersonListing)} would have earned
+                  you <b>{usd(sums.skipped)}</b> in sponsored listings. The agents earned you $0.00.
                 </p>
               )}
               {tollN !== null && (
-                <p className={s.say}>
-                  At {article(tollWords)} <span className="num">{tollWords}</span> toll, the <span className="num">{count(n)}</span> agent visits would have paid <b className="num"><Odometer value={cash(sums.atToll)} /></b>.
+                <p className="au-sum">
+                  At {article(tollWords)} {tollWords} toll, the {count(shown.forPerson)} agent {visits(shown.forPerson)}{" "}
+                  would have paid you <b>{usd(sums.atToll)}</b>.
                 </p>
               )}
             </div>
-
-            <div className={`field ${s.paths}`}>
-              <label htmlFor="audit-paths">Pages that carry your sponsored listings</label>
-              <textarea id="audit-paths" className={`input ${s.pathsBox}`} rows={3} spellCheck={false} autoComplete="off" autoCapitalize="off" value={paths} onChange={(e) => changePaths(e.target.value)} aria-describedby="audit-paths-hint" />
-              <p id="audit-paths-hint" className="small">
-                {reading !== null && fileName !== null ? <>Reading… <span className="num">{count(reading)}</span> lines</> : "Change these to your own paths."}
+            <div className="au-paths">
+              <label htmlFor="au-paths" className="au-price-say">
+                Pages that carry your sponsored listings
+              </label>
+              <textarea
+                id="au-paths"
+                className="e-input au-paths-box"
+                rows={3}
+                spellCheck={false}
+                autoComplete="off"
+                autoCapitalize="off"
+                value={paths}
+                onChange={(e) => changePaths(e.target.value)}
+                aria-describedby="au-paths-say"
+              />
+              <p id="au-paths-say" className="au-paths-say">
+                Put the paths of your own search, category and product pages here, and the count above follows them.
               </p>
             </div>
-
-            <div className="acts">
-              <Link className="btn" href="/terms">Set your terms for these visits</Link>
-              <Link className="link" href="/pilot">Run it beside your store for 30 days</Link>
-            </div>
           </div>
-        </div>
-      </section>
-    </div>
+        </Sec>
+      )}
+
+      <Sec id="report" title="One page you can forward.">
+        <figure className="au-sheet">
+          <figcaption className="au-sheet-top">
+            <span id="au-report-name" className="au-sheet-name">
+              {REPORT_FILE}
+            </span>
+            <span className="au-sheet-acts">
+              <Copy text={report} about="au-report-name" />
+              <button type="button" className="e-link au-save" onClick={() => save(report)}>
+                download
+              </button>
+            </span>
+          </figcaption>
+          <pre className="au-sheet-text" tabIndex={0} aria-labelledby="au-report-name">
+            {report}
+          </pre>
+        </figure>
+      </Sec>
+    </>
+  );
+}
+
+/** How many of an agent's visits were to your listing pages, said plainly. */
+function onListing(a: AgentRow): string {
+  if (a.visits === 1) return a.listing === 1 ? "Its one visit was to a listing page." : "Its one visit wasn’t to a listing page.";
+  if (a.listing === a.visits) return "All its visits were to your listing pages.";
+  if (a.listing === 0) return "None of its visits were to your listing pages.";
+  return `${count(a.listing)} of its visits ${a.listing === 1 ? "was" : "were"} to your listing pages.`;
+}
+
+/** One agent found in the log: its mark, its name and maker, the pages it read, its visits and their share of every visit. */
+function Agent({ a, top, all }: { a: AgentRow; top: number; all: number }) {
+  const doc = known(a.name)?.doc ?? null;
+  const by = a.maker && !a.name.endsWith(a.maker) ? a.maker : "";
+  // Its busiest pages: all of them when there are three or fewer, otherwise the three it read most.
+  const paths = a.topPaths.filter((p) => p.path && p.path !== "-");
+  const pages = paths.slice(0, 3).map((p) => (
+    <code key={p.path} className="au-path">
+      {p.path}
+    </code>
+  ));
+  return (
+    <li className="au-agent" style={{ "--w": `${Math.max(1, (a.visits / top) * 100)}%` } as CSSProperties}>
+      <EyeMark kind={markOf(a)} u={2} className="au-agent-mark" />
+      <div className="au-agent-who">
+        <p className="au-agent-name">{a.name}</p>
+        {by && (
+          <p className="au-agent-by">
+            run by{" "}
+            {doc ? (
+              <a href={doc} target="_blank" rel="noopener noreferrer">
+                {by}
+              </a>
+            ) : (
+              by
+            )}
+          </p>
+        )}
+      </div>
+      <div className="au-agent-read">
+        <p>
+          {onListing(a)}
+          {pages.length > 0 && (
+            <>
+              {" "}
+              It read {listed(pages)}
+              {paths.length > 3 ? " most" : ""}.
+            </>
+          )}
+        </p>
+        {a.refused > 0 && <p className="au-agent-away">Your site turned {count(a.refused)} away.</p>}
+      </div>
+      <p className="au-agent-n">
+        <b>{count(a.visits)}</b> {visits(a.visits)}
+        <span>{slice(a.visits, all)} of all visits</span>
+      </p>
+    </li>
   );
 }

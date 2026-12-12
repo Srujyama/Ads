@@ -1,0 +1,241 @@
+/* How it works (HowItWorks.tsx). Owned by the explainers lane. Built on page.css (PageHead,
+   Sec, Closing) and parts.css (the scenes' .scn classes, OfferCard); the receipt slip is in
+   info.css because Security draws one too. Nothing here adds a colour, a size or a radius to
+   tokens.css. */
+
+/* ---- The first screen: the answer across the top, then your door on the street beside the lead ---- */
+.hw .page-head {
+  padding-top: 72px;
+}
+.hw-scene {
+  --scn-max: 720px;
+  --scn-ratio: 0.74;
+  --scn-ratio-narrow: 0.88;
+  margin-top: 36px;
+}
+@media (min-width: 1100px) {
+  /* the answer across the top; under it the lead and the two ways on, beside the street */
+  .hw .page-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 720px);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 48px;
+    align-items: start;
+  }
+  .hw .page-head > h1 {
+    grid-column: 1 / -1;
+  }
+  .hw .page-head > .e-lead {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 40px;
+  }
+  .hw .page-head > .page-acts {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .hw-scene {
+    grid-column: 2;
+    grid-row: 2 / -1;
+    margin-top: 8px;
+  }
+}
+
+/* ---- Who gets your offer: the booth, and two plain lines beside it ---- */
+.hw .page-head + .page-sec {
+  margin-top: 120px;
+}
+.hw-who {
+  display: grid;
+  grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+  gap: 28px 64px;
+  align-items: center;
+}
+.hw-who-say {
+  display: grid;
+  gap: 16px;
+  max-width: 26em;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* ---- What an offer is: the card, and three short notes beside it ---- */
+.hw-offer {
+  display: grid;
+  grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+  gap: 28px 72px;
+  align-items: start;
+}
+.hw-notes {
+  display: grid;
+  gap: 28px;
+  max-width: 30em;
+  padding-top: 8px;
+}
+.hw-notes h3 {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.hw-notes p {
+  margin-top: 6px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* ---- What is worth paying for: the same agents' three trips, each with how many chose you ---- */
+.hw-trips {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  gap: 28px 72px;
+  align-items: start;
+}
+.hw-trips-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.hw-trip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.hw-trip-row dt {
+  max-width: 19em;
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.hw-trip-row dd {
+  font-family: var(--display);
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.hw-trip-row:not(.is-offer) dd {
+  color: var(--ink-2);
+}
+.hw-trips-say {
+  display: grid;
+  gap: 14px;
+  max-width: 28em;
+  padding-top: 4px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.hw-trips-say p:first-child {
+  color: var(--ink);
+}
+.hw-trips-say a,
+.hw-check-say a {
+  font-size: 17px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+}
+.hw-trips-say a:hover,
+.hw-check-say a:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* ---- How anyone can check it: the receipt, and what changing it does ---- */
+.hw-check {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  gap: 40px 72px;
+  align-items: start;
+}
+.hw-check-say {
+  display: grid;
+  gap: 16px;
+  max-width: 28em;
+  padding-top: 4px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* the closing's note carries a link to the publishers' page */
+.hw .close-note a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+.hw .close-note a:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* the agent's trip, one frame in each section: at the booth, at your door, and its choice */
+.hw-notes .hw-trip,
+.hw-check-say .hw-trip {
+  margin: 0 0 12px;
+}
+/* the note columns are grids: keep their one track to the column, so a scene in them shrinks with it */
+.hw-notes,
+.hw-check-say {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hw-trip {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 1099px) {
+  .hw-who,
+  .hw-offer,
+  .hw-trips,
+  .hw-check {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hw-offer .oc,
+  .hw-check .slip,
+  .hw-trips-list {
+    max-width: 620px;
+  }
+}
+@media (max-width: 899px) {
+  /* narrow: the answer, the lead, the two ways on, then your door */
+  .hw .page-head {
+    display: flex;
+    flex-direction: column;
+    padding-top: 40px;
+  }
+  .hw .page-head > .page-acts {
+    order: 3;
+    margin-top: 24px;
+  }
+  .hw-scene {
+    order: 4;
+    margin-top: 28px;
+  }
+  .hw .page-head + .page-sec {
+    margin-top: 80px;
+  }
+  .hw-who-say,
+  .hw-trips-say {
+    font-size: 17px;
+  }
+  .hw-trip-row dt {
+    font-size: 17px;
+  }
+  .hw-trip-row dd {
+    font-size: 38px;
+  }
+}

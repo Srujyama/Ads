@@ -1,0 +1,652 @@
+/* /doors, the robots.txt survey and the record of stores and agents. Classes start with dr-; the shared system is site/eyes/tokens.css and eyes.css.
+   Built on page.css (PageHead, Sec, Closing). Every colour is a token; the one flag colour means a
+   person's agent is told to stay out, on the doors and in the headline's count. */
+
+/* ---- The headline: the count of shut doors in the flag colour, as the doors are drawn ---- */
+.dr-shut {
+  color: var(--flag);
+}
+.dr-beat {
+  display: block;
+}
+/* a recounted number settles into place */
+.dr-tick {
+  display: inline-block;
+  animation: dr-tick 0.4s var(--ease) both;
+}
+@keyframes dr-tick {
+  from {
+    opacity: 0.25;
+    transform: translateY(0.08em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- The door mark (Doors.tsx DoorMark): 9 by 13 squares, its state in its shape ---- */
+.dr-mark {
+  display: block;
+  flex: none;
+}
+.dr-mark-f {
+  fill: var(--ink);
+}
+.dr-mark-w {
+  fill: var(--white);
+}
+.dr-mark-l {
+  fill: var(--ink-2);
+}
+.dr-mark-k {
+  fill: var(--line-2);
+}
+.dr-mark.is-shut .dr-mark-f,
+.dr-mark.is-shut .dr-mark-b {
+  fill: var(--flag);
+}
+.dr-mark.is-shut .dr-mark-l {
+  fill: color-mix(in srgb, var(--flag) 22%, var(--paper));
+}
+.dr-mark.is-unread .dr-mark-f {
+  fill: var(--quiet);
+}
+
+/* ---- Find a site, and the kinds: one ruled row of cells under the head ---- */
+.dr-work {
+  margin-top: 44px;
+}
+.dr-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+.dr-find {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  padding: 16px 24px 18px 0;
+}
+.dr-find label {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+/* the browser's own clear button, in the page's ink rather than its blue */
+.dr-find input::-webkit-search-cancel-button {
+  filter: grayscale(1);
+  cursor: pointer;
+}
+/* every kind's name whole, the room left shared out evenly */
+.dr-kinds {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+}
+.dr-kind {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 16px 10px 14px 14px;
+  border-left: 1px solid var(--line);
+  cursor: pointer;
+}
+/* the radio covers its cell: the whole cell is the target, the keyboard moves between kinds */
+.dr-kind input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dr-kind:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+/* the kind on the street: an ink rule under it, its name and count in ink */
+.dr-kind::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: transparent;
+}
+.dr-kind.is-on::after {
+  background: var(--ink);
+}
+.dr-kind-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--ink-2);
+}
+.dr-kind-n {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.dr-kind.is-on .dr-kind-name,
+.dr-kind:hover .dr-kind-name {
+  color: var(--ink);
+}
+.dr-kind.is-on .dr-kind-name {
+  font-weight: 500;
+}
+.dr-kind.is-on .dr-kind-n,
+.dr-kind:hover .dr-kind-n {
+  color: var(--ink);
+}
+
+/* ---- The street on the left, the door you opened on the right ---- */
+.dr-body {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  gap: 24px 56px;
+  align-items: start;
+}
+.dr-col {
+  min-width: 0;
+}
+
+/* the four states, counted for the kind you picked, each beside its door */
+.dr-key {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 20px;
+  padding: 20px 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.dr-key li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 8px 12px;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+.dr-key li span {
+  grid-column: 1 / -1;
+}
+.dr-key b {
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.dr-street {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  row-gap: 4px;
+  padding-top: 16px;
+}
+.dr-door {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+  padding: 10px 0 9px;
+  border-radius: var(--r);
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--muted);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+/* each door stands on the pavement: one hairline that runs the length of its row */
+.dr-plot {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  width: 100%;
+  height: 34px;
+  border-bottom: 1px solid var(--line-2);
+}
+.dr-door-name {
+  display: block;
+  max-width: 100%;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dr-door:hover {
+  color: var(--ink);
+}
+.dr-door:hover .dr-plot {
+  border-bottom-color: var(--ink-2);
+}
+.dr-door:focus-visible {
+  outline-offset: -2px;
+}
+.dr-door[aria-pressed="true"] {
+  background: var(--white);
+  color: var(--ink);
+  font-weight: 500;
+}
+.dr-door[aria-pressed="true"] .dr-plot {
+  border-bottom-color: var(--ink);
+  box-shadow: inset 0 -1px 0 var(--ink);
+}
+.dr-none {
+  max-width: 24em;
+  padding: 32px 0;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+
+/* ---- The door you opened ---- */
+.dr-panel {
+  position: sticky;
+  top: 88px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  min-width: 0;
+  padding: 26px 0 8px;
+}
+.dr-open {
+  animation: dr-open 0.3s var(--ease) both;
+}
+@keyframes dr-open {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.dr-who {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.dr-name {
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.dr-domain {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.dr-says {
+  margin-top: 20px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.dr-tok {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+.dr-why {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.dr-src {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.dr-src span {
+  font-size: 15px;
+  color: var(--muted);
+}
+.dr-label {
+  margin-top: 24px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.dr-quote {
+  margin-top: 10px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line-2);
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dr-toks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.dr-more {
+  font-family: var(--text);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---- Sections after the street: a line or two, then the list ---- */
+.dr-intro {
+  margin-bottom: 32px;
+}
+
+/* the agents told to stay out most: a ruled list, each rule inked as far as its count */
+.dr-agents {
+  border-top: 1px solid var(--ink);
+}
+.dr-agents li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) auto;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 14px 0 13px;
+  border-bottom: 1px solid var(--line);
+}
+.dr-agents li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: var(--w);
+  height: 2px;
+  background: var(--ink);
+}
+.dr-agent {
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.dr-maker {
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.dr-maker a,
+.dr-said-from a,
+.dr-entry-from a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+.dr-maker a:hover,
+.dr-said-from a:hover,
+.dr-entry-from a:hover {
+  text-decoration-color: var(--ink);
+}
+.dr-n {
+  font-size: 15px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  text-align: right;
+}
+.dr-n b {
+  margin-right: 2px;
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* what the files say: each line as written, then the files that carry it */
+.dr-said {
+  border-top: 1px solid var(--ink);
+}
+.dr-said li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: 8px 40px;
+  align-items: baseline;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dr-said-line {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dr-said-from {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* the record: each day on the left, what happened beside it, each line with its source */
+.dr-days {
+  border-top: 1px solid var(--ink);
+}
+.dr-day {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 10px 56px;
+  padding: 24px 0 28px;
+  border-bottom: 1px solid var(--line);
+}
+.dr-day-date {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.dr-day-body {
+  display: grid;
+  gap: 22px;
+  max-width: 40em;
+}
+.dr-entry p {
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.dr-entry .dr-entry-from {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.dr-entry-from a {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+@media (max-width: 1099px) {
+  .dr-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dr-find {
+    max-width: 420px;
+    padding-right: 0;
+  }
+  .dr-kinds {
+    border-top: 1px solid var(--line);
+  }
+  .dr-kind:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+@media (max-width: 899px) {
+  .dr-work {
+    margin-top: 36px;
+  }
+  /* the door you opened rides the bottom of the screen while the street scrolls under it */
+  .dr-body {
+    display: block;
+  }
+  .dr-panel {
+    top: auto;
+    bottom: 0;
+    z-index: 5;
+    max-height: min(42vh, 360px);
+    margin: 20px -20px 0;
+    padding: 16px 20px 18px;
+    background: var(--white);
+    border-top: 1px solid var(--line-2);
+  }
+  .dr-who {
+    grid-template-columns: 27px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .dr-who svg {
+    width: 27px;
+    height: auto;
+  }
+  .dr-name {
+    font-size: 26px;
+  }
+  .dr-domain {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  .dr-says {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+  .dr-src {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  .dr-label {
+    margin-top: 16px;
+  }
+  .dr-day {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 0 22px;
+  }
+  .dr-day-date {
+    font-size: 21px;
+  }
+}
+@media (max-width: 719px) {
+  /* the eight kinds as two ruled rows of four, each column as wide as its longest name */
+  .dr-kinds {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, auto);
+  }
+  .dr-kind {
+    gap: 4px;
+    padding: 10px 6px 10px 10px;
+  }
+  .dr-kind:nth-child(4n + 1) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .dr-kind:nth-child(-n + 4) {
+    border-bottom: 1px solid var(--line);
+  }
+  .dr-kind-name {
+    font-size: 13px;
+  }
+  .dr-kind-n {
+    font-size: 22px;
+  }
+  /* the four states as two rows of two */
+  .dr-key {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 14px;
+    padding: 20px 0 18px;
+  }
+  .dr-key li {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .dr-key b {
+    font-size: 26px;
+  }
+  /* on a phone the street is a wall of doors; the name is read out in the sheet below */
+  .dr-street {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    padding-top: 10px;
+  }
+  .dr-door {
+    position: relative;
+    min-height: 48px;
+    padding: 10px 0 8px;
+  }
+  .dr-door-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .dr-plot {
+    height: 30px;
+  }
+  .dr-agents li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .dr-maker {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 15px;
+  }
+  .dr-n {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  .dr-said li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 0;
+  }
+  .dr-said-line {
+    font-size: 13.5px;
+  }
+}
+@media (max-width: 359px) {
+  /* too narrow for every name whole: four even columns, a long name cut short */
+  .dr-kinds {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

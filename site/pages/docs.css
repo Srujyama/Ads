@@ -1,0 +1,1262 @@
+/* Developers, Start a pilot (Partners), Privacy, Network and Changelog. Owned by the docs + forms
+   lane; nothing else uses these classes. The column and lists every reference page shares (.doc,
+   Rows, Lines) live in page.css and parts.css, and are only adjusted here under a page's own class.
+   Nothing here adds a colour, a size or a radius to tokens.css. */
+
+/* ================================================================ shared by these pages */
+
+.doc-verb {
+  display: inline-block;
+  width: 8ch;
+  color: var(--muted);
+}
+
+/* ---- Code: a sheet of paper with its name and a copy word on the top edge ---- */
+.doc-code {
+  min-width: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.doc-code-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.doc-code-top .e-label {
+  color: var(--ink-2);
+}
+.doc-code .code {
+  padding: 16px 18px 18px;
+  background: none;
+  color: var(--ink);
+}
+.doc-code .code:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.doc-code .doc-copy-word:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ================================================================ Developers */
+
+/* ---- The first call: who is asking, the request with Eyeball's checks on the lines they read,
+   and the answer beside it ---- */
+.dev-call {
+  display: grid;
+  grid-template-columns: minmax(0, 620px) minmax(0, 1fr);
+  gap: 36px 56px;
+  align-items: start;
+  margin-top: 44px;
+}
+.dev-ask,
+.dev-reply {
+  min-width: 0;
+}
+.dev-col-name {
+  min-height: 24px;
+  margin-bottom: 10px;
+  font-weight: 500;
+  color: var(--ink);
+}
+/* The request: one sheet, with the switch for who is asking along its top edge. */
+.dev-sheet {
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.dev-who {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line-2);
+  background: var(--paper);
+}
+.dev-who button {
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 0;
+  border-left: 1px solid var(--line-2);
+  background: none;
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.dev-who button:first-child {
+  border-left: 0;
+}
+.dev-who button:hover {
+  color: var(--ink);
+}
+.dev-who button[aria-pressed="true"] {
+  background: var(--white);
+  box-shadow: inset 0 -2px 0 var(--ink);
+  font-weight: 500;
+  color: var(--ink);
+}
+.dev-who button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.dev-lines {
+  padding: 14px 0 16px;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.dev-lines:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.dev-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 16px 0 20px;
+}
+.dev-code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  white-space: pre;
+}
+.dev-line.is-quiet .dev-code {
+  color: var(--muted);
+}
+/* A line Eyeball reads: a band across the sheet, and what the check found at its end. */
+.dev-line.is-checked {
+  background: var(--paper);
+}
+.dev-check {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--text);
+  font-size: 15px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.dev-check svg {
+  flex: none;
+  align-self: center;
+  color: var(--ink);
+}
+.dev-line.is-bad .dev-check {
+  color: var(--flag-ink);
+}
+.dev-line.is-bad .dev-check svg {
+  color: var(--flag);
+}
+/* The checks play in the order they run, each band and its finding together, then the answer
+   comes. The page opens on the first caller playing; picking another plays its own. */
+.dev-line.is-checked {
+  animation: dev-band 0.24s var(--ease) both;
+  animation-delay: calc(var(--n) * 0.34s + 0.4s);
+}
+.dev-line.is-checked .dev-check {
+  animation: dev-tick 0.24s var(--ease) both;
+  animation-delay: calc(var(--n) * 0.34s + 0.4s);
+}
+.dev-call-answer > .dev-answer:not(.is-off) {
+  animation: dev-come 0.32s var(--ease) both;
+  animation-delay: 1.45s;
+}
+@keyframes dev-band {
+  from {
+    background-color: var(--white);
+  }
+}
+@keyframes dev-tick {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes dev-come {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dev-line.is-checked,
+  .dev-line.is-checked .dev-check,
+  .dev-call-answer > .dev-answer:not(.is-off) {
+    animation: none;
+  }
+}
+/* The answer: every caller's answer is in place, one shown, so picking another never moves
+   the page. Each starts with the eye mark of who Eyeball took the caller for. */
+.dev-call-answer {
+  display: grid;
+  min-width: 0;
+}
+.dev-call-answer > .dev-answer {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.dev-answer.is-off {
+  visibility: hidden;
+}
+.dev-verdict {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.dev-verdict svg {
+  flex: none;
+}
+.dev-verdict p {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.dev-verdict p span {
+  display: block;
+}
+.dev-verdict p span + span {
+  color: var(--ink-2);
+}
+.dev-refused {
+  padding: 14px 18px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+/* one line of the answer a line, carrying on under itself if it must */
+.dev-refused .dev-code {
+  display: block;
+  padding-left: 6ch;
+  text-indent: -6ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dev-answer-say {
+  margin-top: 16px;
+  color: var(--ink-2);
+}
+.dev-receipt {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.dev-receipt svg {
+  flex: none;
+  color: var(--ink);
+  transform: translateY(2px);
+}
+/* The two things to do next, under the call. */
+.dev .page-acts {
+  margin-top: 40px;
+}
+
+/* ---- The reference: a plain index beside it, then one part after another ---- */
+.dev-body {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  column-gap: 72px;
+  align-items: start;
+  margin-top: var(--s-sec);
+}
+.dev-index {
+  position: sticky;
+  top: 88px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-bottom: 16px;
+}
+.dev-index summary {
+  display: none;
+}
+.dev-index-group + .dev-index-group {
+  margin-top: 22px;
+}
+.dev-index-name {
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.dev-index ul {
+  border-left: 1px solid var(--line);
+}
+.dev-index a {
+  display: block;
+  margin-left: -1px;
+  padding: 4px 0 4px 13px;
+  border-left: 2px solid transparent;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.dev-index a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+}
+.dev-index a[aria-current] {
+  border-left-color: var(--ink);
+  color: var(--ink);
+  font-weight: 500;
+}
+.dev-docs {
+  min-width: 0;
+}
+.dev-part {
+  scroll-margin-top: 12px;
+}
+.dev-part + .dev-part {
+  margin-top: 144px;
+}
+/* Field lists here are read as reference: no leaders, a narrower name column. */
+.dev .doc-rows {
+  --name: 336px;
+}
+.dev .doc-row dt .e-lead-dots {
+  display: none;
+}
+.dev .doc-after a,
+.dev .e-lead a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+
+/* ---- Two signatures: the person's and the agent's ---- */
+.dev-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.dev-sig {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 26px 26px 28px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.dev-sig svg {
+  margin-bottom: 6px;
+}
+.dev-sig h3 {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.dev-sig p {
+  color: var(--ink-2);
+}
+.dev-sig a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+.dev-sig a:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* ---- The four files ---- */
+.dev-files {
+  border-top: 1px solid var(--ink);
+}
+.dev-files li {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 4px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dev-files a {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+}
+.dev-files a:hover {
+  text-decoration-color: var(--ink);
+}
+.dev-files span {
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+@media (max-width: 1179px) {
+  .dev-call {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 40px;
+  }
+}
+@media (max-width: 899px) {
+  .dev-call {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    margin-top: 36px;
+  }
+  .dev-body {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 72px;
+  }
+  /* On a phone the index folds into one line above the reference. */
+  .dev-index {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--line);
+  }
+  .dev-index summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    list-style: none;
+  }
+  .dev-index summary::-webkit-details-marker {
+    display: none;
+  }
+  .dev-index summary::after {
+    content: "+";
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .dev-index details[open] summary::after {
+    content: "\2212";
+  }
+  .dev-index details[open] {
+    padding-bottom: 20px;
+  }
+  .dev-index a {
+    padding-block: 7px;
+  }
+  .dev-docs {
+    margin-top: 72px;
+  }
+  .dev-part + .dev-part {
+    margin-top: 104px;
+  }
+  .dev-two,
+  .dev-files li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dev-sig {
+    padding: 22px 20px 24px;
+  }
+}
+
+/* ================================================================ Start a pilot (Partners) */
+
+/* The first screen: what a pilot finds out, said as the test's own answer across the top; under it
+   the sentence and the way to the form on one line; then the street at your door across the whole
+   width (the page's own shot, through pages/StreetScene.tsx), wide enough for the street to thin
+   into the paper at both ends. The form has a section of its own just below. */
+.pilot-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "head"
+    "side"
+    "say";
+  padding-top: 44px;
+}
+.pilot-h1 {
+  grid-area: head;
+  max-width: 18em;
+  font-size: clamp(40px, 4.2vw, 62px);
+  text-wrap: balance;
+}
+.pilot-side {
+  grid-area: side;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 48px;
+  min-width: 0;
+  padding-top: 24px;
+}
+.pilot-side .e-lead {
+  flex: 1 1 520px;
+  max-width: 38em;
+  font-size: 19px;
+}
+.pilot-side .page-acts {
+  margin-top: 0;
+}
+.pilot-say {
+  grid-area: say;
+  min-width: 0;
+  margin-top: 4px;
+}
+/* an agent maker's or a publisher's scene keeps its own size, in the middle */
+.pilot-say > .scn:not(.pilot-street) {
+  margin-inline: auto;
+}
+/* The street at your door: your shop and Tarnside's, the line your ad won, the one it lost. It
+   takes what is left of the first screen. */
+.pilot .pilot-street {
+  width: 100%;
+}
+.pilot .pilot-street .scn-box {
+  aspect-ratio: auto;
+  height: clamp(400px, calc(100svh - 404px), 560px);
+}
+/* the count before your door, in ink, the way the home's street counts your shop */
+.pilot-street .scn-tag.pilot-count {
+  grid-auto-flow: column;
+  align-items: baseline;
+  gap: 7px;
+  max-width: none;
+  white-space: nowrap;
+  padding: 3px 12px 6px;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+  font-size: 15px;
+}
+.pilot-street .pilot-count b {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--white);
+}
+.pilot-street .pilot-count::after {
+  background: var(--ink);
+}
+
+/* The brief: what a pilot is for whoever is asking on the left, the form on the right. */
+.pilot-apply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 600px);
+  gap: 32px 72px;
+  align-items: start;
+  margin-top: var(--s-sec);
+  scroll-margin-top: 24px;
+}
+.pilot-about {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  max-width: 30em;
+}
+.pilot-about .page-sec-title {
+  margin-bottom: 4px;
+}
+.pilot-what {
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.pilot-status {
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.pilot-form {
+  display: grid;
+  gap: 24px;
+  padding: 28px 28px 28px;
+}
+/* You are: five plain choices that wrap like words; the one picked is in ink. */
+.pilot-who {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pilot-who legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.pilot-who-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.pilot-who-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.pilot-who-opt:hover,
+.pilot-who-opt.is-on {
+  color: var(--ink);
+}
+.pilot-who-opt input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.pilot-who-opt input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.pilot-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px 16px;
+}
+.pilot-form textarea {
+  min-height: 88px;
+}
+.pilot-ask {
+  display: grid;
+  gap: 8px;
+}
+.pilot-hint {
+  font-size: var(--s-small);
+  line-height: 1.45;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.pilot-consent {
+  align-items: flex-start;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.pilot-consent input {
+  flex: none;
+  margin-top: 3px;
+}
+.pilot-consent a {
+  color: var(--ink);
+}
+.pilot-send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+}
+.pilot-send-note {
+  flex: 1 1 220px;
+  font-size: var(--s-small);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+/* A field people never see. Whatever fills it in is a script. */
+.doc-pot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.pilot-saved {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  padding: 32px 28px 28px;
+}
+.pilot-saved-say {
+  font-family: var(--display);
+  font-size: var(--s-head);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.pilot-saved-say:focus {
+  outline: 0;
+}
+.pilot-ref {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 0 16px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+.pilot-ref > p:first-child {
+  font-weight: 500;
+}
+.pilot-ref-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.pilot-ref code {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--white);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.pilot-saved-note {
+  color: var(--ink-2);
+}
+
+/* The five files: each name, then what it is for. */
+.pilot-kit {
+  border-top: 1px solid var(--ink);
+}
+.pilot-kit li {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 4px 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pilot-kit a {
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+}
+.pilot-kit a:hover {
+  text-decoration-color: var(--ink);
+}
+.pilot-kit span {
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+@media (max-width: 1179px) {
+  .pilot-apply {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+    column-gap: 48px;
+  }
+}
+@media (max-width: 899px) {
+  .pilot-top {
+    padding-top: 32px;
+  }
+  .pilot-side {
+    padding-top: 20px;
+  }
+  .pilot-say {
+    margin-top: 28px;
+  }
+  .pilot .pilot-street .scn-box {
+    height: auto;
+    aspect-ratio: 1 / 0.84;
+  }
+  .pilot-apply {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .pilot-what {
+    font-size: 18px;
+  }
+  .pilot-kit li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 719px) {
+  .pilot-street .scn-tag.pilot-count {
+    font-size: 14px;
+  }
+  .pilot-street .pilot-count b {
+    font-size: 22px;
+  }
+  .pilot-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pilot-form,
+  .pilot-saved {
+    padding: 22px 18px 22px;
+  }
+}
+
+@media (max-width: 719px) {
+  .dev-who button {
+    min-height: 52px;
+    padding: 8px 6px;
+    font-size: 15px;
+  }
+  .dev-lines {
+    font-size: 14px;
+  }
+  /* No room beside a line for what the check found: it goes under the line, inside its band. */
+  .dev-line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0 14px;
+  }
+  .dev-line.is-checked {
+    padding-block: 3px 4px;
+  }
+  .dev-check {
+    padding-left: 2ch;
+    font-size: 14px;
+    white-space: normal;
+  }
+  /* a line too long for a phone carries on under itself, indented, never back at the margin */
+  .dev-code {
+    padding-left: 6ch;
+    text-indent: -6ch;
+  }
+  .dev-verdict {
+    gap: 16px;
+  }
+  .dev-verdict p {
+    font-size: 22px;
+  }
+  .dev-refused {
+    font-size: 14px;
+  }
+}
+
+/* ================================================================ Privacy */
+
+/* An offer request on the way in, beside the record we keep of it. */
+.pv-kept {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.pv-in,
+.pv-out {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  padding: 26px 28px 28px;
+}
+.pv-box-say {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+/* One line on a wide screen, as many as the words need on a phone. */
+.pv-words textarea {
+  min-height: 48px;
+  font-size: 17px;
+  line-height: 1.45;
+  resize: none;
+  field-sizing: content;
+}
+.pv-kept-list dt {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+/* What we keep: each thing named, its value under its name, so the fingerprint gets a full line. */
+.pv-kept-list > div {
+  padding: 12px 0 13px;
+  border-top: 1px solid var(--line);
+}
+.pv-kept-list > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+/* A thing kept with nothing more to say about it reads as the thing itself. */
+.pv-kept-list dt:only-child {
+  font-size: 17px;
+  color: var(--ink);
+}
+.pv-kept-list dd {
+  margin-top: 2px;
+  font-size: 17px;
+  color: var(--ink);
+}
+.pv-kept-list .pv-hash {
+  justify-self: start;
+  margin-top: 6px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.pv-kept-list .pv-hash.is-new {
+  animation: pv-new 0.7s var(--ease);
+}
+/* A new code each time the words change. */
+@keyframes pv-new {
+  from {
+    background: var(--line);
+  }
+}
+.pv-kept-list .pv-gloss {
+  max-width: 30em;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+/* What the agent sends with the words, and what becomes of it. */
+.pv-dropped {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.pv-group + .pv-group {
+  margin-top: 56px;
+}
+.pv-group-say {
+  margin-bottom: 14px;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+/* What is never seen: said large, one thing a line. */
+.pv-never {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 32px;
+  border-top: 1px solid var(--ink);
+}
+.pv-never li {
+  padding: 16px 0 17px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.pv-instead {
+  margin-top: 64px;
+}
+.pv-instead-say {
+  margin-bottom: 14px;
+  color: var(--ink-2);
+}
+.pv-say {
+  max-width: 40em;
+  color: var(--ink-2);
+}
+.privacy .doc-rows {
+  --name: 300px;
+}
+.privacy .doc-row dt .e-lead-dots {
+  display: none;
+}
+.privacy .doc-after a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+@media (max-width: 899px) {
+  .pv-kept {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 40px;
+  }
+  .pv-in,
+  .pv-out {
+    gap: 16px;
+    padding: 22px 20px 24px;
+  }
+  .pv-never {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pv-never li {
+    font-size: 24px;
+  }
+  .pv-words textarea {
+    min-height: 76px;
+  }
+}
+
+/* ================================================================ Network */
+
+/* The booth playing the sorting, beside the list it sorts into: the one kind that can get
+   offers, then the four that never do. */
+.nw-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 40px 64px;
+  align-items: start;
+  margin-top: 48px;
+}
+/* the booth stays beside the list while it is read */
+.nw-scene {
+  position: sticky;
+  top: 96px;
+}
+.nw-count {
+  display: grid;
+  gap: 40px;
+  min-width: 0;
+}
+.nw-group {
+  min-width: 0;
+  border-top: 1px solid var(--ink);
+}
+.nw-group-say {
+  padding-top: 14px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.nw-group:not(.is-got) .nw-group-say {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.nw-group li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 16px 0 17px;
+}
+.nw-group li + li {
+  border-top: 1px solid var(--line);
+}
+/* A counted kind: its number at the left, big, and its name and words beside it. */
+.nw-group li.is-counted {
+  grid-template-columns: 96px minmax(0, 1fr);
+  column-gap: 16px;
+}
+.nw-group li.is-counted .nw-n {
+  grid-row: 1 / span 2;
+}
+.nw-group li.is-counted .nw-name,
+.nw-group li.is-counted .nw-who {
+  grid-column: 2;
+}
+.nw-n {
+  font-family: var(--display);
+  font-size: 56px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.nw-name {
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.nw-group.is-got .nw-name {
+  font-size: 26px;
+}
+.nw-who {
+  max-width: 30em;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.nw-delivered {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.nw-delivered strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.nw-none {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.nw-after {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 28px 24px;
+  padding-top: 28px;
+  border-top: 1px solid var(--ink);
+}
+.nw-after li {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  color: var(--ink-2);
+}
+.nw-after-n {
+  font-family: var(--display);
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1179px) {
+  .nw-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 40px;
+  }
+}
+@media (max-width: 899px) {
+  .nw-top {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 32px;
+    margin-top: 32px;
+  }
+  .nw-scene {
+    position: static;
+  }
+  .nw-group li.is-counted {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .nw-n {
+    font-size: 44px;
+  }
+  .nw-name {
+    font-size: 20px;
+  }
+  .nw-group.is-got .nw-name {
+    font-size: 22px;
+  }
+}
+
+/* ================================================================ Changelog */
+
+.cl-days {
+  margin-top: 88px;
+}
+.cl-day {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 8px 48px;
+  padding: 32px 0 36px;
+  border-top: 1px solid var(--line);
+}
+.cl-day:first-child {
+  border-top-color: var(--ink);
+}
+.cl-date {
+  padding-top: 7px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.cl-what {
+  min-width: 0;
+}
+.cl-say {
+  max-width: 26em;
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.cl-what ul {
+  display: grid;
+  gap: 10px;
+  max-width: 44em;
+  margin-top: 16px;
+}
+.cl-what ul:empty {
+  display: none;
+}
+.cl-what li {
+  position: relative;
+  padding-left: 20px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.cl-see {
+  display: inline-block;
+  margin-top: 18px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+}
+.cl-see:hover {
+  text-decoration-color: var(--ink);
+}
+.cl-what li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.8em;
+  width: 8px;
+  height: 1px;
+  background: var(--ink-2);
+}
+@media (max-width: 899px) {
+  .cl-days {
+    margin-top: 56px;
+  }
+  .cl-day {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 0 28px;
+  }
+  .cl-date {
+    padding-top: 0;
+  }
+  .cl-say {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 719px) {
+  /* A phone can't show a long line, and a code block that scrolls sideways shows no sign
+     that it does. Wrap it so every character is on screen. */
+  .doc-code .code,
+  .dev-code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,7 +1,14 @@
 "use client";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Door, StoreKind } from "@/lib/doors/survey";
-import s from "./page.module.css";
+import { PageHead } from "@/site/Page";
+import { Arrive } from "@/site/parts/Arrive";
+
+/**
+ * The door survey's working part: the answer as the headline, recounted for the kind of site you
+ * pick; a street of doors, one per site, each drawn in its state; and the door you open, read out
+ * in its own file's words. Observed data: real robots.txt files, read on the date the page states.
+ */
 
 /** One site's door, with only what the street and an opened door need. */
 export type Site = {
@@ -30,6 +37,7 @@ export type Site = {
   lines: string[];
 };
 
+/** The headline's second beat: publishers and forums against stores and marketplaces, counted once. */
 export type Beat = { publishShut: number; publishRead: number; shopShut: number; shopRead: number };
 
 type Pick = StoreKind | "all";
@@ -47,41 +55,75 @@ const KINDS: { id: Pick; label: string; noun: string }[] = [
 
 const ORDER: Door[] = ["shut", "ajar", "open", "unread"];
 
-export const DOOR_WORDS: Record<Door, string> = {
-  shut: "Shut to a person's agent",
+const DOOR_WORDS: Record<Door, string> = {
+  shut: "Shut to a person’s agent",
   ajar: "Shut to crawlers only",
   open: "Open",
   unread: "Would not show its file",
 };
 
-/** One site's door. Warm light means it is open; a leaf across half means crawlers only; a red bar means a person's agent is told to stay out. */
-export function DoorMark({ door, size = 18, step = false, className }: { door: Door; size?: number; step?: boolean; className?: string }) {
-  const h = Math.round((size * 26) / 18);
-  const sw = Math.min(1.5, Math.max(0.75, 21.6 / size));
-  const frame = "M3 26V2.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1V26";
-  const line = door === "shut" ? "var(--bad)" : door === "unread" ? "var(--muted)" : "var(--ink)";
+/* ---------- the door mark ---------- */
+
+/**
+ * One site's door on the eye marks' pixel grid, 9 by 13 squares, its state in its shape:
+ *   open    an empty doorway, lit
+ *   ajar    a leaf across most of the doorway: crawlers are shut out, a person's agent is not
+ *   shut    a closed door with a bar across it, in the flag colour: a person's agent is told to stay out
+ *   unread  a dashed outline: the site would not give our reader its robots.txt
+ * f the frame, w the lit doorway, l the leaf, k its knob, b the bar. Colours are in doors.css.
+ */
+const DRAWN: Record<Door, string[]> = {
+  open: [".fffffff.", ...Array.from({ length: 12 }, () => ".fwwwwwf.")],
+  ajar: [".fffffff.", ...Array.from({ length: 12 }, (_, y) => (y === 6 ? ".flklwwf." : ".flllwwf."))],
+  shut: [".fffffff.", ...Array.from({ length: 12 }, (_, y) => (y === 5 ? "bbbbbbbbb" : ".flllllf."))],
+  unread: [".f.f.f.f.", ...Array.from({ length: 12 }, (_, y) => (y % 2 === 1 ? ".f.....f." : "........."))],
+};
+
+type Paint = "f" | "w" | "l" | "k" | "b";
+type Run = { x: number; y: number; w: number; paint: Paint };
+
+/** Runs of one paint along each row, so a door is a handful of rects. */
+function runs(rows: string[]): Run[] {
+  const out: Run[] = [];
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      const paint = row[x];
+      if (paint === ".") {
+        x += 1;
+        continue;
+      }
+      let w = 1;
+      while (x + w < row.length && row[x + w] === paint) w += 1;
+      out.push({ x, y, w, paint: paint as Paint });
+      x += w;
+    }
+  });
+  return out;
+}
+
+const MARKS = Object.fromEntries(ORDER.map((d) => [d, runs(DRAWN[d])])) as Record<Door, Run[]>;
+
+/** `u` is the size of one square in px: 2 on the street, 4 on the door you opened. */
+function DoorMark({ door, u = 2 }: { door: Door; u?: number }) {
   return (
-    <svg className={className} width={size} height={h} viewBox="0 0 18 26" preserveAspectRatio="xMidYMax meet" aria-hidden="true" fill="none" strokeWidth={sw} strokeLinejoin="round">
-      {door === "open" && <path d={`${frame}z`} fill="var(--warm)" stroke="var(--warm)" />}
-      {door === "ajar" && (
-        <>
-          <path d="M3.4 26V2.5a.6.6 0 0 1 .6-.6h5V26z" fill="var(--warm)" />
-          <path d={frame} stroke="var(--ink)" />
-          <path d="M9 1.5V26" stroke="var(--ink)" />
-          <circle cx="11.3" cy="14.2" r="0.9" fill="var(--ink)" />
-        </>
-      )}
-      {door === "shut" && (
-        <>
-          <path d={frame} stroke="var(--bad)" />
-          <path d="M1 12.8h16" stroke="var(--bad)" strokeWidth={sw * 2} strokeLinecap="round" />
-        </>
-      )}
-      {door === "unread" && <path d={frame} fill="var(--hole)" stroke="var(--muted)" strokeDasharray="2 1.8" />}
-      {step && <path d="M0.7 25.3h16.6" stroke={line} strokeLinecap="round" />}
+    <svg
+      className={`dr-mark is-${door}`}
+      width={9 * u}
+      height={13 * u}
+      viewBox="0 0 9 13"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {MARKS[door].map((r) => (
+        <rect key={`${r.x}.${r.y}`} x={r.x} y={r.y} width={r.w} height={1} className={`dr-mark-${r.paint}`} />
+      ))}
     </svg>
   );
 }
+
+/* ---------- what an opened door says ---------- */
 
 function matches(d: Site, q: string) {
   return d.name.toLowerCase().includes(q) || d.domain.toLowerCase().includes(q);
@@ -96,13 +138,27 @@ function says(d: Site): ReactNode {
   if (d.door === "unread") return <>{d.name} would not give our reader its robots.txt.</>;
   if (d.door === "open") {
     // The short sentence is only said where the file bears it out; otherwise say exactly what was measured.
-    return d.bare ? <>{d.name} names no AI agent to shut out.</> : <>{d.name} tells no AI agent this page can name to stay out of the whole site.</>;
+    return d.bare ? (
+      <>{d.name} names no AI agent to shut out.</>
+    ) : (
+      <>{d.name} tells no AI agent we can name to stay out of the whole site.</>
+    );
   }
   if (d.door === "ajar") return <>{d.name} shuts out AI crawlers, but no agent that comes for a person.</>;
-  const who: ReactNode[] = d.person.map((t) => <span key={t} className={s.tok}>{t}</span>);
+  const who: ReactNode[] = d.person.map((t) => (
+    <span key={t} className="dr-tok">
+      {t}
+    </span>
+  ));
   if (d.blanket) who.push("every agent it does not name");
-  return <>{d.name} tells {listed(who)} to stay out of the whole site.</>;
+  return (
+    <>
+      {d.name} tells {listed(who)} to stay out of the whole site.
+    </>
+  );
 }
+
+/* ---------- the head and the street ---------- */
 
 export function Doors({ sites, first, date, beat }: { sites: Site[]; first: string; date: string; beat: Beat }) {
   const [kind, setKind] = useState<Pick>("all");
@@ -121,6 +177,7 @@ export function Doors({ sites, first, date, beat }: { sites: Site[]; first: stri
   const noun = KINDS.find((k) => k.id === kind)?.noun ?? KINDS[0].noun;
 
   const open = sites.find((d) => d.domain === openId) ?? sites[0];
+  // One door on the street takes Tab: the open one when it is shown, else the first.
   const tabId = shown.some((d) => d.domain === openId) ? openId : shown[0]?.domain;
 
   const pickKind = (k: Pick) => {
@@ -142,137 +199,166 @@ export function Doors({ sites, first, date, beat }: { sites: Site[]; first: stri
     if (hit) setOpenId(hit.domain);
   };
 
+  // Arrow keys walk the street as it is laid out, row by row; Home and End go to its ends.
   const onDoorKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const doors = Array.from(e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("button") ?? []);
     const i = doors.indexOf(e.currentTarget);
     if (i < 0) return;
     const across = doors.filter((b) => b.offsetTop === doors[0].offsetTop).length || 1;
-    const moves: Record<string, number> = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + across, ArrowUp: i - across, Home: 0, End: doors.length - 1 };
+    const moves: Record<string, number> = {
+      ArrowRight: i + 1,
+      ArrowLeft: i - 1,
+      ArrowDown: i + across,
+      ArrowUp: i - across,
+      Home: 0,
+      End: doors.length - 1,
+    };
     if (!(e.key in moves)) return;
     e.preventDefault();
     doors[Math.min(doors.length - 1, Math.max(0, moves[e.key]))]?.focus();
   };
 
-  const onKindKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
-    const to = e.key === "ArrowRight" || e.key === "ArrowDown" ? (i + 1) % KINDS.length : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (i + KINDS.length - 1) % KINDS.length : -1;
-    if (to < 0) return;
-    e.preventDefault();
-    pickKind(KINDS[to].id);
-    (e.currentTarget.parentElement?.children[to] as HTMLElement | undefined)?.focus();
-  };
-
   return (
     <>
-      <div className="wrap"><div className={`pagehead ${s.head}`}>
-        <h1 className="display" aria-live="polite">
-          <span key={`shut-${shut}`} className={`${s.count} ${moved ? s.tick : ""}`}>{shut}</span> of <span key={`read-${read}`} className={moved ? s.tick : undefined}>{read}</span> {noun} {shut === 1 ? "tells" : "tell"} a person&rsquo;s AI agent to stay out.
-          <span className="beat">
-            <span className="num">{beat.publishShut}</span> of <span className="num">{beat.publishRead}</span> publishers and forums. <span className="num">{beat.shopShut}</span> of <span className="num">{beat.shopRead}</span> stores and marketplaces.
+      <Arrive />
+      <PageHead
+        title={
+          <span aria-live="polite">
+            <span key={`shut-${shut}`} className={`dr-shut${moved ? " dr-tick" : ""}`}>
+              {shut}
+            </span>{" "}
+            of{" "}
+            <span key={`read-${read}`} className={moved ? "dr-tick" : undefined}>
+              {read}
+            </span>{" "}
+            {noun} {shut === 1 ? "tells" : "tell"} a person’s AI agent to stay out.
           </span>
-        </h1>
-        <p className="lead">
-          Read from each site&rsquo;s own robots.txt on {date}. A robots.txt is a request, not a lock, so this is what sites say, not what they enforce.
-        </p>
-      </div></div>
+        }
+        beat={
+          // one sentence to a line, and a count never parted from what it counts
+          <>
+            <span className="dr-beat">
+              {beat.publishShut}&nbsp;of&nbsp;{beat.publishRead} publishers and forums.
+            </span>{" "}
+            <span className="dr-beat">
+              {beat.shopShut}&nbsp;of&nbsp;{beat.shopRead} stores and marketplaces.
+            </span>
+          </>
+        }
+        lead={`Read from each site’s own robots.txt on ${date}. A robots.txt is a request, not a lock, so this is what sites say, not what they enforce.`}
+      />
 
-      <section className={`sec ${s.streetSec}`}>
-        <div className="wrap">
-          <h2 className="sr-only">The street: one door for each site</h2>
-          <div className={s.tools}>
-            <div className={s.find}>
-              <label htmlFor="find-site">Find a site</label>
-              <input id="find-site" className="input" type="search" autoComplete="off" spellCheck={false} value={query} onChange={(e) => find(e.target.value)} />
-            </div>
-            <div className={s.kinds} role="radiogroup" aria-label="Kind of site">
-              {KINDS.map((k, i) => (
-                <button
-                  key={k.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={k.id === kind}
-                  className={k.id === kind ? s.on : undefined}
-                  tabIndex={k.id === kind ? 0 : -1}
-                  onClick={() => pickKind(k.id)}
-                  onKeyDown={(e) => onKindKey(e, i)}
-                >
-                  <span className={s.kindWord}>{k.label}</span>
-                  <b className="num">{of(k.id).length}</b>
-                </button>
+      <section className="wrap dr-work" aria-labelledby="dr-work-title">
+        <h2 className="sr-only" id="dr-work-title">
+          One door for each site
+        </h2>
+        <div className="dr-tools">
+          <div className="dr-find">
+            <label htmlFor="dr-find">Find a site</label>
+            <input
+              id="dr-find"
+              className="e-input"
+              type="search"
+              autoComplete="off"
+              spellCheck={false}
+              value={query}
+              onChange={(e) => find(e.target.value)}
+            />
+          </div>
+          <div className="dr-kinds" role="radiogroup" aria-label="Kind of site">
+            {KINDS.map((k) => (
+              <label key={k.id} className={`dr-kind${k.id === kind ? " is-on" : ""}`}>
+                <input type="radio" name="dr-kind" checked={k.id === kind} onChange={() => pickKind(k.id)} />
+                <span className="dr-kind-name">{k.label}</span>{" "}
+                <span className="dr-kind-n">{of(k.id).length}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="dr-body">
+          <div className="dr-col">
+            <ul className="dr-key" aria-live="polite">
+              {ORDER.map((door) => (
+                <li key={door}>
+                  <DoorMark door={door} />
+                  <b>{count(door)}</b>
+                  <span>{DOOR_WORDS[door]}</span>
+                </li>
               ))}
-            </div>
+            </ul>
+
+            {shown.length > 0 ? (
+              <div className="dr-street" role="group" aria-label="Doors, one for each site">
+                {shown.map((d) => (
+                  <button
+                    key={d.domain}
+                    type="button"
+                    className="dr-door"
+                    aria-pressed={d.domain === openId}
+                    aria-label={`${d.name}. ${DOOR_WORDS[d.door]}`}
+                    title={d.name}
+                    tabIndex={d.domain === tabId ? 0 : -1}
+                    onClick={() => setOpenId(d.domain)}
+                    onKeyDown={onDoorKey}
+                  >
+                    <span className="dr-plot">
+                      <DoorMark door={d.door} />
+                    </span>
+                    <span className="dr-door-name" aria-hidden="true">
+                      {d.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="dr-none" role="status">
+                Try the name the way the site writes it, or its web address. This street has {inKind.length}{" "}
+                {inKind.length === 1 ? "door" : "doors"}.
+              </p>
+            )}
           </div>
 
-          <div className={s.body}>
-            <div className={s.streetCol}>
-              <ul className={s.key} aria-live="polite">
-                {ORDER.map((door) => (
-                  <li key={door}>
-                    <DoorMark door={door} step />
-                    <b className="num">{count(door)}</b>
-                    <span>{DOOR_WORDS[door]}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {shown.length > 0 ? (
-                <div className={s.street} role="group" aria-label="Doors, one for each site">
-                  {shown.map((d) => (
-                    <button
-                      key={d.domain}
-                      type="button"
-                      className={`${s.door} ${d.domain === openId ? s.isOpen : ""}`}
-                      aria-pressed={d.domain === openId}
-                      aria-label={`${d.name}. ${DOOR_WORDS[d.door]}`}
-                      title={d.name}
-                      tabIndex={d.domain === tabId ? 0 : -1}
-                      onClick={() => setOpenId(d.domain)}
-                      onKeyDown={onDoorKey}
-                    >
-                      <span className={s.plot}><DoorMark door={d.door} size={22} /></span>
-                      <span className={s.doorName} aria-hidden="true">{d.name}</span>
-                    </button>
-                  ))}
+          <aside className="dr-panel" aria-live="polite" aria-label="The door you opened">
+            <div key={open.domain} className="dr-open">
+              <div className="dr-who">
+                <DoorMark door={open.door} u={4} />
+                <div>
+                  <h3 className="dr-name">{open.name}</h3>
+                  <p className="dr-domain">{open.domain}</p>
                 </div>
-              ) : (
-                <p className={s.none} role="status">
-                  Try the name the way the site writes it, or its web address. This street has {inKind.length} {inKind.length === 1 ? "door" : "doors"}.
-                </p>
+              </div>
+              <p className="dr-says">{says(open)}</p>
+              {open.why && <p className="dr-why">{open.why}</p>}
+              <p className="dr-src">
+                <a className="e-link is-plain" href={open.url} target="_blank" rel="noopener noreferrer">
+                  Its robots.txt
+                </a>
+                <span>Read {open.read}</span>
+              </p>
+              {open.lines.length > 0 && (
+                <>
+                  <h4 className="dr-label">In its own words</h4>
+                  {open.lines.map((l, i) => (
+                    <p key={i} className="dr-quote">
+                      {l}
+                    </p>
+                  ))}
+                </>
+              )}
+              {open.tokens.length > 0 && (
+                <>
+                  <h4 className="dr-label">Told to stay out of the whole site</h4>
+                  <p className="dr-toks">
+                    {open.tokens.map((t, i) => (
+                      <span key={i}>{t}</span>
+                    ))}
+                    {open.more > 0 && <span className="dr-more">and {open.more} more</span>}
+                  </p>
+                </>
               )}
             </div>
-
-            <aside className={s.panel} aria-live="polite" aria-label="The door you opened">
-              <div key={open.domain} className={s.arrive}>
-                <div className={s.who}>
-                  <DoorMark door={open.door} size={44} step />
-                  <div>
-                    <h3 className={s.name}>{open.name}</h3>
-                    <p className={s.domain}>{open.domain}</p>
-                  </div>
-                </div>
-                <p className={s.says}>{says(open)}</p>
-                {open.why && <p className={s.why}>{open.why}</p>}
-                {open.lines.length > 0 && (
-                  <>
-                    <h4 className={s.label}>In its own words</h4>
-                    {open.lines.map((l, i) => <p key={i} className={s.quote}>{l}</p>)}
-                  </>
-                )}
-                {open.tokens.length > 0 && (
-                  <>
-                    <h4 className={s.label}>Told to stay out of the whole site</h4>
-                    <p className={s.toks}>
-                      {open.tokens.map((t, i) => <span key={i}>{t}</span>)}
-                      {open.more > 0 && <span className={`num ${s.more}`}>and {open.more} more</span>}
-                    </p>
-                  </>
-                )}
-                <p className={s.src}>
-                  <a className="link" href={open.url} target="_blank" rel="noopener noreferrer">Its robots.txt</a>
-                  <span>Read {open.read}</span>
-                </p>
-              </div>
-            </aside>
-          </div>
+          </aside>
         </div>
       </section>
     </>

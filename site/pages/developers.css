@@ -1,0 +1,394 @@
+/* /developers, this repo's door API. Classes start with dv-. The page's isokra parts (.dev-*,
+   .doc-*) are in docs.css and the shared system in site/eyes/tokens.css and eyes.css; nothing here
+   adds a colour, a size or a radius to tokens.css. */
+
+/* ================================================================ the live visit */
+
+/* ---- The store's answer, beside the request ---- */
+.dv-wait {
+  padding-top: 4px;
+  color: var(--muted);
+}
+.dv-fail {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--flag-ink);
+  text-wrap: pretty;
+}
+.dv-fail svg {
+  flex: none;
+  color: var(--flag);
+  transform: translateY(2px);
+}
+/* a call that failed after the slate came back: under the slate */
+.dv-fail-late {
+  margin-top: 24px;
+}
+
+/* The slate as your agent receives it: what someone paid for, labelled, over a rule in ink, then
+   what nobody paid for. */
+.dv-slate {
+  padding: 2px 20px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.dv-item {
+  padding: 14px 0 13px;
+}
+.dv-item + .dv-item {
+  border-top: 1px solid var(--line);
+}
+.dv-item.is-sponsored + .dv-item:not(.is-sponsored) {
+  border-top-color: var(--ink);
+}
+.dv-item-paid {
+  font-size: var(--s-small);
+  font-weight: 500;
+  color: var(--ink);
+}
+.dv-item-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 18px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.dv-item-price {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.dv-item-more {
+  margin-top: 2px;
+  font-size: var(--s-small);
+  color: var(--muted);
+}
+.dv-item-shown {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* ---- The settlement, under the slate ---- */
+.dv-settle {
+  margin-top: 32px;
+}
+.dv-settle-say {
+  margin-bottom: 12px;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.dv-sums dd {
+  font-variant-numeric: tabular-nums;
+}
+.dv-settle .dev-receipt.is-bad {
+  color: var(--flag-ink);
+}
+.dv-settle .dev-receipt.is-bad svg {
+  color: var(--flag);
+}
+
+/* ---- The button, and what is happening now ---- */
+.dv-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: 40px;
+}
+/* "Sending…" and "Send another visit" are different lengths: the button keeps one width */
+.dv-run .e-btn {
+  min-width: 13em;
+}
+.dv-run-say {
+  flex: 1 1 24em;
+  max-width: 44em;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* ---- Every step, as it ran: what it did, what it found, the request and the answer ---- */
+.dv-steps {
+  margin-top: 44px;
+  border-top: 1px solid var(--ink);
+}
+.dv-step {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  column-gap: 14px;
+  padding: 14px 0 15px;
+  border-bottom: 1px solid var(--line);
+  animation: dv-step-in 0.28s var(--ease) both;
+}
+@keyframes dv-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.dv-step-n {
+  font-family: var(--mono);
+  font-size: var(--s-small);
+  line-height: 1.9;
+  color: var(--muted);
+}
+.dv-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 24px;
+}
+.dv-step-title {
+  font-weight: 500;
+  color: var(--ink);
+}
+.dv-step-call {
+  font-family: var(--mono);
+  font-size: var(--s-small);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.dv-step-status {
+  margin-left: 12px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.dv-step-said {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 3px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.dv-step-mark {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  color: var(--ink);
+  transform: translateY(2px);
+}
+.dv-step.is-doing .dv-step-said {
+  color: var(--muted);
+}
+.dv-step.is-failed .dv-step-said {
+  color: var(--flag-ink);
+}
+.dv-step.is-failed .dv-step-mark {
+  color: var(--flag);
+}
+.dv-step-more {
+  margin-top: 8px;
+}
+.dv-step-more summary {
+  width: fit-content;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.dv-step-more summary:hover {
+  text-decoration-color: var(--ink);
+}
+.dv-step-more[open] summary {
+  margin-bottom: 14px;
+}
+.dv-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+/* Long hashes and signatures wrap inside the panel, so it only ever scrolls one way. Copying
+   still copies the lines as they are. */
+.dv-pair .code {
+  max-height: 440px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ================================================================ a receipt you can break */
+
+.dv-break-lead {
+  margin-bottom: 40px;
+}
+.dv-break {
+  display: grid;
+  grid-template-columns: minmax(0, 620px) minmax(0, 1fr);
+  gap: 32px 56px;
+  align-items: start;
+}
+/* one tab for each signed message this visit has: two or three */
+.dv-break-sheet .dev-who {
+  grid-template-columns: repeat(var(--tabs, 3), minmax(0, 1fr));
+}
+.dv-break-sheet {
+  transition: border-color 0.15s;
+}
+.dv-break.is-broken .dv-break-sheet {
+  border-color: var(--flag);
+}
+.dv-break-wait {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 18px 20px 22px;
+  color: var(--muted);
+}
+/* The message itself, to edit: the same type as the request above it on the page. */
+.dv-edit {
+  display: block;
+  width: 100%;
+  min-height: 10em;
+  padding: 14px 20px 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.65;
+  tab-size: 2;
+  resize: vertical;
+  field-sizing: content;
+  overflow-wrap: anywhere;
+}
+.dv-edit:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.dv-signed {
+  display: grid;
+  gap: 6px;
+  padding: 12px 20px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  font-size: var(--s-small);
+}
+.dv-signed > div {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  gap: 12px;
+}
+.dv-signed dt {
+  color: var(--ink-2);
+}
+.dv-signed dd {
+  font-family: var(--mono);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* Beside it: how many of the visit's signatures still match, then this message's own check. */
+.dv-count {
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.dv-count.is-broken {
+  color: var(--flag-ink);
+}
+.dv-said-box {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.dv-said {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: var(--s-lead);
+  line-height: 1.45;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.dv-said svg {
+  flex: none;
+  transform: translateY(2px);
+}
+.dv-said.is-bad {
+  color: var(--flag-ink);
+}
+.dv-said.is-bad svg {
+  color: var(--flag);
+}
+.dv-what {
+  padding-left: 24px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.dv-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.dv-key {
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: var(--s-small);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.dv-key .e-mono {
+  color: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv-step {
+    animation: none;
+  }
+}
+
+@media (max-width: 1179px) {
+  .dv-break {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 40px;
+  }
+}
+@media (max-width: 899px) {
+  .dv-break,
+  .dv-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dv-run {
+    margin-top: 32px;
+  }
+}
+@media (max-width: 719px) {
+  .dv-slate {
+    padding-inline: 16px;
+  }
+  .dv-settle-say {
+    font-size: 22px;
+  }
+  .dv-run .e-btn {
+    width: 100%;
+  }
+  .dv-edit {
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+  .dv-signed {
+    padding-inline: 14px;
+  }
+  .dv-signed > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .dv-count {
+    font-size: 24px;
+  }
+}

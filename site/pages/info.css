@@ -1,0 +1,481 @@
+/* Security, Questions and Sources, and the receipt slip How it works shares. Owned by the
+   explainers lane. Built on page.css (PageHead, Sec, Closing) and parts.css (Lines). Nothing
+   here adds a colour, a size or a radius to tokens.css. */
+
+/* ---- A receipt, drawn as the slip it is (How it works, Security) ---- */
+.slip {
+  margin: 0;
+  padding: 24px 28px 22px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.slip-title {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.slip-line {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 14px;
+  row-gap: 4px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.slip-k {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+/* a bent line: what was signed, struck through, and what the bend says, under it */
+.slip-bent {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.slip-line s {
+  color: var(--muted);
+  text-decoration-color: var(--flag);
+  text-decoration-thickness: 2px;
+}
+.slip-new {
+  color: var(--flag-ink);
+}
+.slip-input {
+  width: 100%;
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 16px;
+}
+.slip-input:hover {
+  border-color: var(--muted);
+}
+.slip-input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+  border-color: var(--ink);
+}
+.slip-input.is-changed {
+  border-color: var(--flag);
+  color: var(--flag-ink);
+}
+/* the verdict: what the check says about the receipt as it stands now */
+.slip-foot {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  align-content: start;
+  min-height: 76px;
+  padding-top: 18px;
+}
+.slip-wait {
+  font-size: 16px;
+  color: var(--muted);
+}
+.slip-yes,
+.slip-no {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.slip-no {
+  color: var(--flag-ink);
+}
+
+/* ---- Security: one receipt, checked as signed and bent four ways ---- */
+.sc-first {
+  margin-top: 56px;
+}
+/* the receipt on the left; what was done to it, and every answer, beside it */
+.sc-try {
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 22px 56px;
+  align-items: start;
+}
+.sc-slip {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.sc-try-say {
+  grid-column: 2;
+  grid-row: 1;
+  max-width: 30em;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+/* each check: the button, and what the verifier said */
+.sc-bend-list {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+.sc-bend-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: 20px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sc-bend {
+  justify-content: flex-start;
+  min-height: 44px;
+  text-align: left;
+}
+.sc-bend[aria-pressed="true"] {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.sc-bend-said {
+  min-height: 1.4em;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.sc-bend-said.is-in {
+  animation: sc-said 0.3s var(--ease) both;
+}
+.sc-bend-said.is-no {
+  color: var(--flag-ink);
+}
+/* each answer steps in whole, never half-faded, so it is always read at full contrast */
+@keyframes sc-said {
+  from {
+    visibility: hidden;
+    transform: translateY(3px);
+  }
+  to {
+    visibility: visible;
+    transform: none;
+  }
+}
+
+/* ---- Security: what each receipt says, and two ways to check one ---- */
+.sc-says,
+.sc-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px 64px;
+}
+.sc-say,
+.sc-way {
+  padding-top: 18px;
+  border-top: 1px solid var(--ink);
+}
+.sc-say h3,
+.sc-way h3 {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.sc-say-when,
+.sc-way p {
+  margin-top: 8px;
+  max-width: 30em;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.sc-say ul {
+  margin-top: 16px;
+}
+.sc-say li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+.sc-say li svg {
+  margin-top: 7px;
+}
+.sc-way .sc-code {
+  margin-top: 14px;
+}
+.sc-code code {
+  display: inline-block;
+  padding: 6px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.sc-after {
+  max-width: 44em;
+  margin-top: 28px;
+  color: var(--ink-2);
+}
+.sc-after a,
+.sc-say a,
+.sc-way a,
+.sc #limits .doc-lines a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+.sc-report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+  max-width: 940px;
+  margin-top: 32px;
+  padding: 20px 24px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+}
+.sc-report p {
+  max-width: 36em;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* ---- Questions: every answer open, the question beside it ---- */
+.qa .page-sec {
+  margin-top: 128px;
+}
+.qa .page-head + .page-sec {
+  margin-top: 80px;
+}
+.qa-list {
+  border-top: 1px solid var(--ink);
+}
+.qa-one {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 8px 56px;
+  padding: 22px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.qa-one dt {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.qa-one dd {
+  max-width: 36em;
+  padding-top: 2px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.qa-one dd a,
+.qa .page-head a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+.qa-one dd a:hover,
+.qa .page-head a:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* ---- Sources: what each outside source shaped, then what nobody has measured ---- */
+.so .page-head + .page-sec {
+  margin-top: 72px;
+}
+.so-list {
+  border-top: 1px solid var(--ink);
+}
+.so-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 12px 56px;
+  padding: 26px 0 30px;
+  border-bottom: 1px solid var(--line);
+}
+.so-title {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.so-body {
+  display: grid;
+  gap: 10px;
+  max-width: 36em;
+  padding-top: 3px;
+}
+.so-said {
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.so-use {
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.so-from {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.so-from a {
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+.so-from a:hover,
+.so-belief a:hover,
+#untested .doc-lines a:hover {
+  text-decoration-color: var(--ink);
+}
+#untested .doc-lines {
+  border-top: 1px solid var(--ink);
+}
+#untested .doc-lines li {
+  padding-top: 14px;
+  padding-bottom: 14px;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+#untested .doc-lines a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+.so-belief {
+  max-width: 38em;
+  margin-top: 40px;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.so-belief a {
+  font-family: var(--text);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+
+@media (max-width: 1099px) {
+  /* one column: what was done to it, the receipt, then the checks */
+  .sc-try {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .sc-slip,
+  .sc-try-say,
+  .sc-bend-list {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .sc-slip,
+  .sc-bend-list {
+    max-width: 620px;
+  }
+}
+@media (max-width: 899px) {
+  .sc-first {
+    margin-top: 40px;
+  }
+  .sc-says,
+  .sc-ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qa .page-sec {
+    margin-top: 88px;
+  }
+  .qa .page-head + .page-sec {
+    margin-top: 56px;
+  }
+  .qa-one,
+  .so-list > li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 0 22px;
+  }
+  .qa-one dt {
+    font-size: 20px;
+  }
+  .so-title {
+    font-size: 24px;
+  }
+  .so .page-head + .page-sec {
+    margin-top: 48px;
+  }
+  #untested .doc-lines li {
+    font-size: 18px;
+  }
+  .so-belief {
+    font-size: 22px;
+  }
+}
+@media (max-width: 719px) {
+  .slip {
+    padding: 18px 16px;
+  }
+  /* the name beside its value, so the receipt stays short enough to see whole */
+  .slip-line {
+    grid-template-columns: 92px minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 10px 0;
+    font-size: 16px;
+  }
+  .slip-k {
+    font-size: 14px;
+  }
+  .slip-title {
+    font-size: 21px;
+  }
+  .slip-yes,
+  .slip-no {
+    font-size: 19px;
+  }
+  .slip-foot {
+    min-height: 80px;
+  }
+  /* each try's answer under its button */
+  .sc-bend-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sc-bend-row {
+    row-gap: 8px;
+  }
+  .sc-bend-said:empty {
+    display: none;
+  }
+  .sc-report {
+    padding: 18px;
+  }
+}

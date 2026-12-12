@@ -1,20 +1,31 @@
 import type { CSSProperties } from "react";
-import type { Metadata } from "next";
-import Link from "next/link";
 import survey from "@/data/door-survey/latest.json";
+import { FOR_A_PERSON, KNOWN_AGENTS, known, type AgentKind } from "@/lib/doors/agents";
+import { CHECKED_ON, RECORD } from "@/lib/doors/standoff";
 import { doorOf, summariseSurvey, type DoorRecord, type StoreKind } from "@/lib/doors/survey";
-import { FOR_A_PERSON, KNOWN_AGENTS, known } from "@/lib/doors/agents";
+import { pageMeta } from "@/site/meta";
+import { Closing, Sec } from "@/site/Page";
 import { Doors, type Site } from "./Doors";
-import s from "./page.module.css";
 
-/** Observed data: real robots.txt files, read on the date the survey states. Nothing here comes from the made-up day. */
+/**
+ * Doors: what 175 big sites' robots.txt files tell AI agents, read on the date the survey states,
+ * and the dated record of what stores, publishers and agent makers have done at the door. Both are
+ * observed; nothing here comes from the made-up day. Real companies appear on this page only, each
+ * with its file or its source.
+ */
 const records = survey.records as unknown as DoorRecord[];
 const sum = summariseSurvey(records);
 
-export const metadata: Metadata = {
-  title: "Doors",
-  description: `${sum.shut} of ${sum.read} big sites tell a person's AI agent to stay out, in the words of their own robots.txt.`,
-};
+/** A day written out the way the page says it: "December 9, 2026". */
+const longDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
+
+const READ_ON = longDate(survey.capturedOn);
+
+export const metadata = pageMeta(
+  "Doors — Eyeball",
+  `${sum.shut} of ${sum.read} big sites tell a person’s AI agent to stay out, in their own robots.txt, read on ${READ_ON}. With the dated record of what stores and agent makers have done at the door.`,
+);
 
 const PUBLISH: StoreKind[] = ["publisher", "forum"];
 const SHOP: StoreKind[] = ["store", "grocery", "delivery", "marketplace", "travel"];
@@ -31,7 +42,14 @@ function tally(kinds: StoreKind[]) {
 
 function readAt(iso: string) {
   // Pacific time, the zone the survey's own date (capturedOn) is in, so a door never shows a different day from the page's lead.
-  const at = new Date(iso).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const at = new Date(iso).toLocaleString("en-US", {
+    timeZone: "America/Los_Angeles",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
   return `${at} Pacific`;
 }
 
@@ -65,6 +83,16 @@ function site(r: DoorRecord): Site {
   };
 }
 
+/** Why each agent we can name comes, from its maker's own page (lib/doors/agents.ts). */
+const COMES: Record<AgentKind, string> = {
+  "for a person": "when a person asks",
+  search: "for AI search",
+  training: "to train AI models",
+};
+
+/** The agents that come for a person, among every name the files shut out, most named first. */
+const forPerson = sum.byToken.filter((t) => known(t.token)?.kind === "for a person");
+
 /* A comment line is quoted under "What the files say about AI" when it is a sentence's worth of words,
    is not a section heading, and speaks of AI, models or agents by name ("user agent" does not count). */
 const SPEAKS = /\b(a\.?i\.?|artificial intelligence|llms?|large language|machine learning|generative|gen-?ai|models?|agents?|agentic)\b/i;
@@ -94,81 +122,152 @@ function quoted(): Quoted[] {
   return [...byLine.values()];
 }
 
+/** "a", "a and b", "a, b and c". */
+const and = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
+/** A small count in words, as it is said: "two". */
+const count = (n: number) => ["no", "one", "two", "three", "four", "five", "six", "seven"][n] ?? String(n);
+
+/** The record runs oldest first; the page reads it newest first. */
+const DAYS = [...RECORD].reverse();
+/** The month the record starts in, from its oldest day. */
+const SINCE = new Date(`${RECORD[0].iso.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long" });
+
 export default function DoorsPage() {
   const sites = records.map(site);
   const first = (sites.find((d) => d.door === "shut") ?? sites[0]).domain;
   const publish = tally(PUBLISH);
   const shop = tally(SHOP);
-  const date = new Date(`${survey.capturedOn}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 
   const most = sum.byToken.slice(0, AGENT_ROWS);
   const top = most[0]?.shut ?? 1;
+  // Said only while no agent that comes for a person is among the rows: then it is news.
+  const personMost = forPerson.filter((t) => t.shut === forPerson[0]?.shut);
+  const personBelow = personMost.length > 0 && !most.some((t) => known(t.token)?.kind === "for a person");
   const lines = quoted();
 
   return (
-    <>
-      <Doors sites={sites} first={first} date={date} beat={{ publishShut: publish.shut, publishRead: publish.read, shopShut: shop.shut, shopRead: shop.read }} />
+    <div className="dr">
+      <Doors
+        sites={sites}
+        first={first}
+        date={READ_ON}
+        beat={{ publishShut: publish.shut, publishRead: publish.read, shopShut: shop.shut, shopRead: shop.read }}
+      />
 
-      <section className="sec">
-        <div className="wrap chapter">
-          <div>
-            <h2 className="head">The agents told to stay out most</h2>
-            <p className="prose">
-              Counted across the {sum.read} files that came back. Between them they tell {sum.byToken.length} names to stay out of a whole site; these are the {most.length} that the most sites name. A name with no maker beside it is shown the way the files spell it.
+      <Sec id="agents" title="The agents told to stay out most.">
+        <div className="prose dr-intro">
+          <p>
+            Counted across the {sum.read} files that came back. Between them, they tell {sum.byToken.length} names to
+            stay out of the whole site. These {most.length} are named by the most sites.
+          </p>
+          {personBelow && (
+            <p>
+              Fewer sites name the agents that come because a person asked.{" "}
+              {personMost.length === 1 ? (
+                <>
+                  The one named most, {personMost[0].token}, is told to stay out by {personMost[0].shut} sites.
+                </>
+              ) : (
+                <>
+                  The {count(personMost.length)} named most, {and(personMost.map((t) => t.token))}, are each told to stay
+                  out by {personMost[0].shut} sites.
+                </>
+              )}
             </p>
-          </div>
-          <ol className={s.agents}>
-            {most.map((t) => {
-              const a = known(t.token);
-              return (
-                <li key={t.token} style={{ "--w": `${(t.shut / top) * 100}%` } as CSSProperties}>
-                  <span className={s.agentTok}>{t.token}</span>
-                  <span className={s.maker}>
-                    {a && (a.doc ? <>run by <a className="link" href={a.doc} target="_blank" rel="noopener noreferrer">{a.maker}</a></> : <>run by {a.maker}</>)}
-                  </span>
-                  <span className={s.sites}><b>{t.shut}</b>{t.shut === 1 ? "site" : "sites"}</span>
-                </li>
-              );
-            })}
-          </ol>
+          )}
         </div>
-      </section>
+        <ol className="dr-agents">
+          {most.map((t) => {
+            const a = known(t.token);
+            return (
+              <li key={t.token} style={{ "--w": `${(t.shut / top) * 100}%` } as CSSProperties}>
+                <span className="dr-agent">{t.token}</span>
+                <span className="dr-maker">
+                  {a && (
+                    <>
+                      run by{" "}
+                      {a.doc ? (
+                        <a href={a.doc} target="_blank" rel="noopener noreferrer">
+                          {a.maker}
+                        </a>
+                      ) : (
+                        a.maker
+                      )}
+                      , {COMES[a.kind]}
+                    </>
+                  )}
+                </span>
+                <span className="dr-n">
+                  <b>{t.shut}</b> {t.shut === 1 ? "site" : "sites"}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </Sec>
 
       {lines.length > 0 && (
-        <section className="sec">
-          <div className="wrap chapter">
-            <div>
-              <h2 className="head">What the files say about AI</h2>
-              <p className="prose">Comment lines, quoted as they are written. Each one links to the file it came from.</p>
-            </div>
-            <ul className={s.lines}>
-              {lines.map((q) => (
-                <li key={q.line}>
-                  <p className={s.line}>{q.line}</p>
-                  <p className={s.from}>
-                    {q.from.map((f, i) => (
-                      <span key={f.url}>
-                        {i > 0 && ", "}
-                        <a className="link" href={f.url} target="_blank" rel="noopener noreferrer">{f.name}</a>
-                      </span>
-                    ))}
-                  </p>
-                </li>
-              ))}
-            </ul>
+        <Sec id="said" title="What the files say about AI.">
+          <div className="prose dr-intro">
+            <p>Comment lines, quoted as they are written, each with the file it came from.</p>
           </div>
-        </section>
+          <ul className="dr-said">
+            {lines.map((q) => (
+              <li key={q.line}>
+                <p className="dr-said-line">{q.line}</p>
+                <p className="dr-said-from">
+                  {q.from.map((f, i) => (
+                    <span key={f.url}>
+                      {i > 0 && ", "}
+                      <a href={f.url} target="_blank" rel="noopener noreferrer">
+                        {f.name}
+                      </a>
+                    </span>
+                  ))}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Sec>
       )}
 
-      <section className="sec">
-        <div className="wrap">
-          <h2 className={`head ${s.close}`}>An open door earns nothing from an agent that skips the sponsored listings.</h2>
-          <div className="acts">
-            <Link className="btn" href="/audit">Count the agents in your own logs</Link>
-            <Link className="link" href="/standoff">Read why now</Link>
-          </div>
+      <Sec id="record" title={`What stores, publishers and agent makers have done at the door since ${SINCE}.`}>
+        <div className="prose dr-intro">
+          <p>Each line is real news, and says only what its source says. Checked on {longDate(CHECKED_ON)}.</p>
         </div>
-      </section>
-    </>
+        <ol className="dr-days">
+          {DAYS.map((d) => (
+            <li key={d.iso} className="dr-day">
+              <time className="dr-day-date" dateTime={d.iso}>
+                {d.date}
+              </time>
+              <div className="dr-day-body">
+                {d.entries.map((e) => (
+                  <div key={e.text} className="dr-entry">
+                    <p>{e.text}</p>
+                    <p className="dr-entry-from">
+                      {e.sources.map((src, j) => (
+                        <span key={src.href + j}>
+                          {j > 0 && ", "}
+                          <a href={src.href} target="_blank" rel="noopener noreferrer">
+                            {src.name}
+                          </a>
+                        </span>
+                      ))}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Sec>
+
+      <Closing
+        title="An open door earns nothing from an agent that skips your sponsored listings."
+        href="/audit"
+        action="Count the agents in your own logs"
+      />
+    </div>
   );
 }

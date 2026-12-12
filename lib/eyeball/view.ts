@@ -1,7 +1,9 @@
 /** Shapes the day for the components. Pure functions: safe on the server and in the browser. */
 import { clock, type Visit, type State } from "./sim";
 import { agent, CATALOGUE } from "./world";
-import type { TallyVisit } from "@/components/Tally";
+
+/** One visit as a row of the day: its id, what happened, and the words for it. */
+export type TallyVisit = { id: string; state: State; label: string };
 
 const STATE_LABEL: Record<State, string> = {
   bought: "bought a sponsored listing",

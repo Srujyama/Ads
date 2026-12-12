@@ -1,0 +1,6 @@
+reference,source,type,activeMs,interactionCount,visibility,automationDeclared,delegationClaimed
+example-lead-001,Synthetic example form,lead,32000,4,0.95,false,false
+example-lead-002,Synthetic example agent,lead,0,0,0,true,true
+example-review-001,Synthetic example review,review,19000,3,0.8,false,false
+example-page-001,Synthetic example page,pageview,3000,0,0.4,false,false
+example-purchase-001,Synthetic example checkout,purchase,0,0,0,true,false

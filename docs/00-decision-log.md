@@ -2,6 +2,42 @@
 
 This is the living thinkpad. Product decisions belong here before they disappear into code.
 
+## 2026-12-12 — isokra.ai's site on the store's door, and the repo goes public
+
+Owner: "make this repo public, make the UI back this version, but keep the backend, and adjust to
+make it meet", with a picture of isokra.ai. Chosen from three options each: isokra.ai's site with
+this repo's tools; push without the private docs; rewrite the commit email to GitHub's noreply
+address. The pass's THINKPAD is retired; its decisions are here.
+
+- **The night street is retired**, tagged `night-street`. The site is isokra.ai's (its Version 26,
+  from `../eyeball` at commit `08ac86b`), ported page for page into `site/`. `../eyeball` was only
+  read; isokra.ai itself was not touched.
+- **Left out of the port:** sign-in and the console, the sandbox, the live network stats, the SDK
+  download and the Network page. Links that led there go to the pilot, the Decision Lab or the door.
+  Every "Start a pilot" goes to `/pilot`.
+- **Five pages are this repo's own**, in isokra.ai's look: `/developers` (a real visit sent from
+  your browser through this repo's door, and a receipt you can break), `/pricing` (your toll, floor
+  and slots rerun the made-up day; Eyeball's 12%), `/audit`, `/doors` and `/pilot`. `/pilot` and
+  `/pricing` compute from the same made-up day, so they agree: 240 visits, $36.15 brought, $31.81
+  kept. `/doors` keeps the survey and the dated record; the night street's list of ways out was not
+  carried over.
+- **A page that states a fact about this code says what this code does.** `/privacy` was rewritten
+  whole (isokra.ai's described passkeys, a console, cookies and a database this code does not
+  have). So were the FAQ's "What works today", Company's "Works today", the key route on
+  `/security`, and the changelog's three newest dates. The brand-side story on the other pages
+  (offers, passkeys, the Decision Lab) keeps isokra.ai's words, as chosen.
+- **Old addresses redirect (307):** `/partners` to `/pilot`, `/terms` to `/retailers`,
+  `/advertisers` to `/brands`, `/protocol` to `/developers`, `/standoff` to `/doors#record`, and
+  `/visits/:id` to `/developers?visit=:id#check`, where that visit's receipt is checked.
+- **Lint:** the React Compiler's advisory rules are off for `site/**` only, because that code came
+  over as it was. Everything else keeps the full rules.
+- **The repository is public.** `docs/07` to `09`, `data/accounts.csv` and `docs/research/03` and
+  `04` are git-ignored and stay on the founders' disks. Before the push, every commit's author and
+  committer email was rewritten to GitHub's noreply address, so every commit id changed; `main`
+  now points at this work.
+- **Checks:** `node design/routes.mjs` asks every page for a 200, a headline and no dead link;
+  `craft drive design/drive.mjs` uses every page's controls in a real browser (44 checks).
+
 ## 2026-12-09 — The plan, and the first observed data
 
 Owner: "want all fo the GTM, PMF, Everything to be built out in full". One pass, 23:30 to 01:00.

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -p 3100",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "agent": "node examples/agent.mjs",
     "audit-log": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/agent-audit.ts",

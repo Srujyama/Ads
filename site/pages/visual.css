@@ -1,0 +1,333 @@
+/* Company (Company.tsx) and the 404 (NotFound.tsx). Owned by the explainers lane. Built on
+   page.css (PageHead, Sec, Closing) and parts.css (AgentMark, the scenes' .scn classes). Nothing
+   here adds a colour, a size or a radius to tokens.css. */
+
+/* ---- Company: what we believe across the top, the street where you watch it beside the lead ---- */
+.co .page-head {
+  padding-top: 72px;
+}
+.co-scene {
+  --scn-max: 720px;
+  --scn-ratio: 0.66;
+  --scn-ratio-narrow: 0.95;
+  margin-top: 36px;
+}
+@media (min-width: 1100px) {
+  .co .page-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 720px);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 48px;
+    align-items: start;
+  }
+  .co .page-head > h1 {
+    grid-column: 1 / -1;
+  }
+  .co .page-head > .e-lead {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 40px;
+  }
+  .co .page-head > .page-acts {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .co-scene {
+    grid-column: 2;
+    grid-row: 2 / -1;
+    margin-top: 8px;
+  }
+}
+.co .page-head + .page-sec {
+  margin-top: 128px;
+}
+.co-px-ink {
+  fill: var(--ink);
+}
+.co-px-pale {
+  fill: var(--line-2);
+}
+.co-px-white {
+  fill: var(--white);
+}
+/* The steps rise left to right: each one's tread is a line, a riser joins it to the next, and
+   the drawing for each level stands on its tread. They sit under the lead, on the first screen. */
+.co-steps {
+  --co-rise: 40px;
+  --co-art: 108px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  margin-top: 40px;
+  padding-top: var(--co-art);
+}
+.co-step {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px 32px 0 0;
+  border-top: 2px solid var(--line-2);
+}
+.co-step:nth-child(1) {
+  margin-top: calc(var(--co-rise) * 2);
+}
+.co-step:nth-child(2) {
+  margin-top: var(--co-rise);
+}
+/* the riser up to each step, from the tread before it */
+.co-step + .co-step::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  height: calc(var(--co-rise) + 2px);
+  border-left: 2px solid var(--line-2);
+}
+.co-step.is-ours {
+  border-top: 3px solid var(--ink);
+}
+.co-step.is-ours::before {
+  top: -3px;
+  border-left: 3px solid var(--ink);
+}
+.co-step-art {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 2px);
+  display: flex;
+  align-items: flex-end;
+  height: var(--co-art);
+  padding-bottom: 10px;
+}
+.co-step + .co-step .co-step-art {
+  left: 28px;
+}
+.co-step h3 {
+  max-width: 15em;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.co-step:not(.is-ours) h3 {
+  color: var(--ink-2);
+}
+.co-step.is-ours h3 {
+  font-size: 26px;
+}
+.co-step p {
+  max-width: 24em;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.co-step + .co-step h3,
+.co-step + .co-step p {
+  margin-left: 28px;
+}
+.co-step .co-here {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+/* the eye hands the offer to an agent a person sent, and the agent chooses: it turns to ink */
+.co-hand {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+}
+.co-hand > svg:first-child {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.co-card {
+  display: block;
+  margin-left: 64px;
+  margin-bottom: 12px;
+  transform: translateX(-60px);
+  transition: transform 0.9s var(--ease) 0.8s;
+}
+.co-card svg {
+  display: block;
+}
+.co-hand.is-given .co-card {
+  transform: none;
+}
+/* the agent walks up to ask, is handed the offer, then chooses */
+.co-hand .co-agent {
+  --u: 5;
+  display: block;
+  margin-left: 4px;
+  transform: translateX(36px);
+  transition: transform 0.7s steps(5, end);
+}
+.co-hand.is-given .co-agent {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .co-card {
+    transition-delay: 0s;
+  }
+}
+/* the exchange that comes later: many brands' offers, drawn pale */
+.co-fan {
+  display: flex;
+  align-items: flex-end;
+}
+.co-fan svg + svg {
+  margin-left: -18px;
+  margin-bottom: 10px;
+}
+.co-fan svg:nth-child(3) {
+  margin-bottom: 20px;
+}
+.co-fan .co-px-ink {
+  fill: var(--line-2);
+}
+
+/* ---- Company: works today, and not yet ---- */
+.co-today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px 64px;
+  align-items: start;
+}
+.co-col h3 {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.co-list li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 13px 0 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.co-col.is-not .co-list li {
+  color: var(--ink-2);
+}
+.co-mark {
+  padding-top: 7px;
+}
+.co-mark svg {
+  display: block;
+}
+.co-dash {
+  width: 12px;
+  height: 2px;
+  margin-top: 13px;
+  padding: 0;
+  background: var(--muted);
+}
+.co-go {
+  font-size: 15px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+.co-go:hover,
+.co-after a:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+}
+.co-after {
+  margin-top: 20px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.co-after a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+
+/* ---- 404 ---- */
+.nf {
+  display: grid;
+  justify-items: start;
+  padding-top: 80px;
+}
+.nf svg {
+  max-width: 100%;
+  height: auto;
+  margin-bottom: 36px;
+}
+.nf-where {
+  margin-top: 22px;
+}
+.nf-where code {
+  overflow-wrap: anywhere;
+}
+
+/* Narrower, the steps stand one under the other in order, each tread with its drawing on it. */
+@media (max-width: 899px) {
+  /* narrow: what we believe, the lead, the two ways on, then the street */
+  .co .page-head {
+    display: flex;
+    flex-direction: column;
+    padding-top: 40px;
+  }
+  .co .page-head > .page-acts {
+    order: 3;
+    margin-top: 24px;
+  }
+  .co-scene {
+    order: 4;
+    margin-top: 28px;
+  }
+  .co .page-head + .page-sec {
+    margin-top: 88px;
+  }
+  .co-steps {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 32px;
+  }
+  .co-step,
+  .co-step:nth-child(1),
+  .co-step:nth-child(2) {
+    margin-top: 0;
+    padding: 16px 0 0;
+  }
+  .co-step + .co-step {
+    margin-top: calc(var(--co-art) + 36px);
+  }
+  .co-step + .co-step::before {
+    display: none;
+  }
+  .co-step + .co-step .co-step-art {
+    left: 0;
+  }
+  .co-step + .co-step h3,
+  .co-step + .co-step p {
+    margin-left: 0;
+  }
+  .co-step h3,
+  .co-col h3 {
+    font-size: 21px;
+  }
+  .co-step.is-ours h3 {
+    font-size: 23px;
+  }
+  .co-today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nf {
+    padding-top: 40px;
+  }
+  .nf svg {
+    width: 220px;
+    margin-bottom: 28px;
+  }
+}

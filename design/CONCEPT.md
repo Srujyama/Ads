@@ -1,250 +1,144 @@
 # Concept
 
+This site is isokra.ai's, taken page for page on 2026-12-12. The owner, 2026-12-11, with a
+screenshot of isokra.ai: "make this repo public, make the UI back this version, but keep the
+backend, and adjust to make it meet". Their choice among three: isokra.ai's public pages and words
+as they are, every API route, tool and doc here kept, the log audit, the door survey and the pilot
+added in the same look, and Developers and Pricing pointed at this repo's API and its 12% fee.
+
+The concept every page was built from is isokra.ai's own ("Eyeball, rebuilt: the concept every
+builder builds", written 2026-11-12, `.craft/b2a/CONCEPT.md` in `../eyeball` at `08ac86b`). This
+file records what that concept says, what this repo changed, and every page's answer. The night
+street this repo had before is under the tag `night-street`.
+
 ## 1. What it does, in one sentence
 
-Eyeball lets a store open its door to AI shopping agents again, because every agent pays its way:
-it carries the store's sponsored listings to its person, or it pays a small toll, and both sides
-sign a receipt for what happened.
+Eyeball hands a brand's offer to the AI shopping agents people send, labelled as paid, with a
+source for every claim, and shows whether it changed what they chose; at a store's door, each agent
+carries those labelled listings to its person or pays a toll, and both sides sign the receipt.
 
 ## 2. Who is looking, and what they came to do
 
-The head of retail media at a large store or marketplace. Agents now do their customers' shopping,
-read the page as data and skip every sponsored listing, so the store blocks them, the way Amazon has
-blocked Meta's Muse since September. They came to see whether letting agents in can pay.
+Four readers came to isokra.ai, and they still come here: a brand deciding whether its offer will
+reach the agents people send, a retail platform that sells its advertisers' listings, an agent maker
+deciding whether the offers are safe to carry, and a publisher whose pages agents read. This repo
+adds the reader its plan is for (`docs/04-gtm.md`): the head of retail media at a store or
+marketplace, who wants to know how many agents already shop the store, whether stores like theirs
+let them in, what the door would earn, and what a pilot asks of them.
 
-The feeling: a door that is open but not free. Calm control. The moment it shows: an agent arrives,
-shows its signature, takes the listings that fit its person, and its ticket is punched. A bot with no
-signature is turned away at the same door. The store decides the price; the agent decides what fits
-its person. Neither can lie about it afterwards.
+What they feel: a street where they can watch the product happen, then plain pages that give the
+answer first and let them check it with their own hands.
 
 ## 3. The real nouns and verbs, and the one result
 
-- nouns: the store, its door, an agent (and who runs it), the person who sent it, the errand
-  (what the person asked for, with a price cap and a size), sponsored listings, plain results, the
-  toll, the floor price, a visit, a ticket, a receipt, a signature, the advertiser.
-- verbs: arrive, sign, admit, turn away, fill the slots, carry, leave out, pay the toll, buy,
-  countersign, settle, tamper.
-- the one result: one made-up day at Halden Goods, a made-up outdoor store. 240 agent visits.
-  157 paid their way: 90 carried sponsored listings to a person (28 of those people bought one),
-  67 paid the 8¢ toll. 57 came in, found nothing sponsored that fit, and paid nothing. 26 bots
-  without a signature were turned away. The store earned $36.15 and keeps $31.81.
-  All of it computed on the page by `lib/eyeball/sim.ts`; the API runs the same rules.
-- say / never say: say "157 paid their way", "90 carried your listings", "28 bought". Never call the
-  57 "lost": they are visits that found no sponsored fit. Never present the day as observed: it is a
-  made-up day at a made-up store, said once, in the first section. Real companies (Amazon, Meta,
-  Reddit, TIME, Perplexity) appear only on The standoff page, with sources, as news.
+- nouns: shopping agent, the person who sent it, offer (its label, its claims, each claim's
+  source, the deal), brand, shop, booth, receipt, signature, public key; and at the door: store,
+  terms (toll, floor, sponsored slots), visit, slate, report, settlement, access log, robots.txt.
+- verbs: sends, asks, gets the offer, checks a source, chooses a shop, signs, breaks a receipt,
+  carries a listing, pays the toll, settles, counts the agents in a log, reads a robots.txt.
+- the one result (isokra.ai's, computed by `site/home/run.ts` from the made-up street): 24 of 40
+  shopping agents chose your shoes, and your offer won 6 of them.
 
 ## 4. Three ways to show it at work
 
-| | What the first screen shows | What the form makes possible or costs the visitor |
-|---|---|---|
-| A | A drawn harbour: agents as boats arriving at the store's dock, each with a manifest of listings it carries out | Strong story, but heavy art, and boats hide the one thing that matters: did this visit pay |
-| B | The door and the ticket roll: a turnstile at the store's agent door; each visit gets a ticket punched by how it paid; the day's 240 tickets lie below as a tally you can count and open | The ticket is the receipt and the mark at once. Countable. Costs some charm of a place |
-| C | A switchboard: lines from agents to stores, lit when money flows | Shows the network, but a diagram of lines reads as a slide, and no one record is held |
+isokra.ai's lead built three sketches and had them judged: the street (0.72), one agent's desk
+(0.51) and the lift rows (0.48). The street won, and the best parts of the other two moved to the
+pages where they belong: the desk became the offer card and the booth, the rows became the
+Decision Lab's three trips.
 
-## 5. The one I chose, and why (revised 2026-12-06)
+## 5. The one chosen, and why
 
-2026-12-05 the owner: "UI is not dynamic, no animations ... make me something great, also name it
-eyeball." 2026-12-06, on the first night version: "make it the design less cartoonish, make the
-partions better, make it feel more put together, there is a lot of polish needed".
-
-So Eyeball is a store front at night drawn as an architect's elevation: hairlines on deep ink, lit
-only by the agent door and two windows. A precise lens over the lintel reads every agent. Agents are
-slim faceless figures, each told apart by the mark it carries (Lark a dot, Orbit a ring, Basil a
-triangle, Ferry a square, Quill a diamond, an unsigned bot a red cross on a dashed outline). No faces,
-no antennae, no speech bubbles with tails, no glossy highlights. Type is Instrument Serif for answers,
-Geist for reading, Geist Mono for receipts and labels drawn in a scene. Every page sits on one
-12-column grid; sections are separated by 1px rules; a section header sits in the left 4 columns
-(sticky on desktop) and its working object in the right 8 (`.chapter`). Surfaces are flat ink with a
-1px line, radius 4px; buttons radius 6px. The ticket stays the mark (section 6).
-
-Then: "like more pixels and stuff, u can keep that ui work sometimes too." So the scenes became
-pixel art: the home street, the day story's tickets and lens, the Why now door, and the agent figure.
-They are night pixel streets with brick, warm dithered windows and a pixel lens, scaled by whole
-numbers (`components/street/pixel.ts`). The page around them keeps the elevation's discipline (the
-serif, the rules, the grid). Diagrams, receipts and controls stay drawn UI.
+The street, because you watch the product happen there: agents a person sent pass Eyeball's booth,
+only they get the labelled offer, and each walks into the shop it chose. Everything after the
+street is the plain system, so the answer and its object carry each page. This repo did not redraw
+any of it: the owner pointed at isokra.ai and asked for it back, and `craft/HOUSE.md` names that
+street as the bar.
 
 ## 6. The mark, and what the colours mean
 
-| A record is | Its states | Each state's shape |
-|---|---|---|
-| one agent visit (a ticket) | bought | ticket filled solid cream, round punch hole ringed in brass |
-| | carried | outline ticket, round punch hole ringed in brass |
-| | toll | outline ticket, top-right corner clipped, the cut drawn in brass |
-| | came free | outline ticket in grey, unpunched |
-| | turned away | ticket torn in two, in red |
-
-Brass (`--brass`, `.paid`): money changed hands. Mint (`--iris`, the eye's colour): a signature
-checked out. Red (`--bad`): refused or broken. Night blue everywhere else.
+One pixel agent per shopping agent, coloured by the shop it chose; the ones your offer won stand on
+a green rule. Green (`--iris`, #0c9b6b) means one thing: an agent a person sent got the offer, chose
+you, or its receipt checks out. Flag red (`--flag`, #e5532d) means refused or broken. Paper
+#eef0ed, ink #11161a, hairlines #d3d8d4, Red Hat Display, Text and Mono. `design/identity.json`.
 
 ## 7. First screen, and every other page's answer
 
-First screen: the night street, full width. The headline on the left; the store, the eye, the queue
-and the person's window on the right. Your toll sits in the bar at the bottom; change it and the
-agents still in line re-decide, the headline's numbers roll. Then a scroll story replays the whole day:
-240 tickets pass the eye and land in five stacks. Then the 240 tickets, each openable.
+First screen: the street. Left: "24 of 40 shopping agents chose your shoes. Your offer won 6 of
+them." with "Start a pilot" and "Run the test yourself". Right: the voxel street, the offer card
+over the booth, the agents' speech bubbles. Along its bottom edge every agent is counted: 18 chose
+you on your facts alone, 6 won by your offer, then Tarnside, Lowtide and Corriemoor.
 
-| Page | Its payoff | What leads | The moving working object |
-|---|---|---|---|
-| Today `/` | agents can pay | "240 agents came to shop today. 157 paid their way." | the night street; the day as a scroll story; the tally |
-| Your terms `/terms` | you set the price | "At these terms, 157 of 240 pay their way." / "You keep $31.81." (live, rolling digits) | three physical controls; the 240 tickets fly to their new stacks when you change one |
-| A visit `/visits/[id]` | the receipt can't lie | "Lark showed one person your Trailmark Ridge boots." / "You both signed it." | the ticket opens and two receipts print out; change a word and the seal visibly cracks (real check) |
-| Agents `/agents` | your agent can shop here today | "Your agent can shop Halden Goods in two calls." | the live console: each signed message is seen travelling between your agent and the store |
-| Advertisers `/advertisers` | your listings reach people | "Agents showed your Trailmark boots to 25 people today." / "6 bought them." | your listing card, and every errand it met, appearing as the day plays |
-| Pricing `/pricing` | you keep most of it | "You keep 88¢ of every agent dollar." | the till: coins of one visit fall and split into yours and Eyeball's |
-| Protocol `/protocol` | four small messages | "Four messages. Two signatures." | a scroll story: each message is built, signed (the seal stamps), and checked live |
-| Why now `/standoff` | why now | "Amazon has kept Meta's shopping agent out since September." | a dated timeline that draws itself as you scroll, each entry sourced |
+| Page | What leads | Its working object |
+|---|---|---|
+| `/` | "24 of 40 shopping agents chose your shoes. Your offer won 6 of them." | the street and its tally |
+| `/lab` | "24 of 40 agents chose you with your offer. On the same facts without it, 19 did." | the three trips; the street re-sorts |
+| `/brands` | "Your 4.7 rating turned away 6 shopping agents." | your offer card, claim by claim, and the rules |
+| `/retailers` | "Your advertiser's offer won 6 of 40 shopping agents." | the street with your own assistant in it |
+| `/publishers` | "You earn half of what brands pay. Your readers see nothing new." | your page, with the offer only agents see |
+| `/agents` | "Your agent reads the offer, then decides. 16 of 40 read it and chose another shop." | the booth; the rules judging a sentence; the door's four requests |
+| `/how-it-works` | "Your offer won 6 agents. 18 would have chosen you without it." | the receipt you change by one character |
+| `/security` | "Every offer gets a receipt. Change anything and it fails." | the receipt bench and its five checks |
+| `/faq` | "Questions." | the answers, grouped by who asks |
+| `/company` | "A $20 deal won 8 agents. A paid label alone lost 3." | three ways to reach a shopping agent |
+| `/privacy` | "This site keeps nothing about you." / "Your log stays in your browser, and the door forgets every visit." | what happens to each thing you can do here; what a visit carries beside what the door keeps (nothing); the pilot's data, from docs/06 |
+| `/sources` | "Three public sources shaped our offer rules." | each source and what it does not show |
+| `/changelog` | "Agents can now walk through a store's door." / "They sign the visit, and the store signs its answer." | what changed, newest first: the door's three dates, then isokra.ai's releases |
+| `/developers` | "Two signed calls get your agent through the door." / "It carries up to 2 sponsored listings, or pays the 8¢ toll." (from the store's terms) | a real visit sent from your browser (carry, toll or unsigned), each request and signed answer shown as it happens; v005's receipt, which fails when you change one character; the five routes |
+| `/pricing` | "Agents brought you $36.15. You keep $31.81." / "Eyeball takes 12%, and only when a visit pays." (the made-up day) | the till (three agents tagged 62¢, 25¢ and 8¢, the bots told "Nothing for you."); your toll, floor and slots, which rerun the same day; one visit's receipt with the 12% |
+| `/audit` | "319 visits in this log came from an AI agent acting for a person." / "280 of them read a page that carries your sponsored listings." (the made-up log, until you add yours) | the bench: drop, choose or paste your access log and it is counted in your browser; who made the visits; each agent with its maker and what it read; the toll sum; one page you can forward |
+| `/doors` | "30 of 140 big sites tell a person's AI agent to stay out." / "27 of 41 publishers and forums. 3 of 99 stores and marketplaces." (observed, read 2026-12-09) | a door mark for each of the 175 sites, filtered by kind, each opening to what its robots.txt says; the agents told to stay out most; the dated record of stores and agent makers |
+| `/pilot` | "Shopping agents read your listing pages 280 times in one day." / "Find out what they'd pay you." (the made-up log) | the thirty days as thirty cells, beside your site and then on it; each stage's give and get; the request you write, then copy or mail |
 
 ## 8. Every string a visitor reads
 
-Brand: Eyeball. Nav: Today · Your terms · Agents · Advertisers · Pricing · Protocol · Why now.
+isokra.ai's words, as published, in `site/`. What this repo changed, and why:
 
-Today
-- 240 agents came to shop today. 157 paid their way.
-- 90 carried your sponsored listings to a person. 67 paid the toll.
-- This is a made-up day at Halden Goods, a made-up outdoor store. The rules are the real ones.
-- Section: Every visit today. Open any ticket to read its receipt.
-- Key under the tally, as words beside each mark: Bought it · Carried your listing · Paid the toll · Came free · Turned away
-- Section: Agents skip the ads, so their visits earn you nothing. An agent reads your page as data. It never sees a sponsored listing, so its visit earns you nothing. Some stores block them: Amazon has kept Meta's Muse out since September. Most let every agent in and go unpaid. Eyeball gives every agent a fair way in: carry your listings, or pay the toll. Links: Count the agents in your own logs · Read why now (reworded 2026-12-09, after the door survey found 3 of 99 stores and marketplaces shutting a person's agent out)
-- Closing: Set your own terms (button)
+- **Gone, because nothing here answers them:** Sign in and every link into the console, the
+  sandbox, the live network count and its page, `/grant`, and the agent SDK downloads.
+- **"Working today."** on the home lists what works in this repo: the door API, receipts anyone can
+  check, the log audit and the Decision Lab.
+- **Agent makers:** the four calls are the door's four requests, the top button sends a visit from
+  your browser, and "It all works today." lists the example agent, the door API and the receipts.
+- **Questions, "What works today":** the door works; there is no MCP server. A receipt is "signed",
+  with no algorithm named (the door signs with Ed25519; isokra.ai's demos with ES256).
+- **Company, "Works today":** what works here: the door, labelled listings, receipts, the store's
+  terms and the 12%, the Decision Lab and the log audit.
+- **Security, "Check one without asking us.":** the keys are at `/api/v1/keys`, and the second way
+  is watching the developer page check a real receipt from the door.
+- **Changelog:** the door's three dated entries come first (2026-12-05, 12-09, 12-12), so the
+  headline names the newest; isokra.ai's releases follow as they were, without "See how bids work".
+- **Privacy, the whole page:** isokra.ai's described a hosted service (passkeys, a console, sign-in
+  cookies, a database, stored pilot messages) that this code does not have. A privacy page has to be
+  true of the code it ships with, so it now says what this site and door do, and the pilot's data
+  table from docs/06. The look and the parts are isokra.ai's.
+- **Brands, Publishers, Security:** the links that led into the console or the sandbox lead to the
+  pilot, the Decision Lab and the door's receipt instead.
+- **Every "Start a pilot"** goes to `/pilot`, some with `?interest=` to say who is asking.
+- **Developers, Pricing, Your logs, Doors, Pilot** are this repo's own pages, written to
+  isokra.ai's rules: the answer as the headline with a real number, said to you, made-up data said
+  to be made up once.
 
-Your terms
-- At these terms, 157 of 240 pay their way. You keep $31.81.
-- Toll for an agent that carries nothing · Lowest price a sponsored listing sells for · Sponsored slots per visit
-- Fill sponsored slots: With listings that fit the errand · By bid alone
-- By bid alone, agents leave out listings that break their person's limits, and nobody pays for those.
-- Reset to today's terms
-
-A visit
-- Lark showed one person your Trailmark Ridge boots. You both signed it.
-- What the person asked for · What your store offered · What Lark showed · The receipts
-- Change a word in the receipt. · The signature still matches. / The signature no longer matches this receipt.
-- Put it back
-
-Agents
-- Your agent can shop Halden Goods in two calls. Sign the visit. Sign what you showed.
-- Your errand · Send the visit · What the store sent back · Show to your person · Sign and settle
-- Your agent's key was made in this browser and never leaves it.
-- Errors: The store refused this visit: {reason}. · Couldn't reach the store. Try again.
-
-Advertisers
-- Agents showed your Trailmark boots to 25 people today. 6 bought them. (computed)
-- Your listing, as an agent reads it · Every errand it met today · Shown · Left out: {reason}
-
-Pricing
-- You keep 88¢ of every agent dollar. Eyeball takes 12¢ for the door and the receipts.
-- No fee on a visit that pays nothing. Turned-away bots cost you nothing.
-
-Protocol
-- Four messages. Two signatures. One more from the store when it settles.
-- 1 The store's terms · 2 The agent's visit · 3 The store's slate · 4 The agent's report · Settlement
-- Check the signature · Checks out · Does not check out
-
-The standoff
-- Amazon has kept Meta's shopping agent out since September. The fight is over who sees the ads.
-- Dated entries with sources (see app/standoff/page.tsx).
-- Closing: What a fair exchange looks like (link to Your terms)
+`craft words site app` checks every string a visitor reads.
 
 ## 9. What a visitor can do with their hands
 
-- Today: pause, play or speed up the street; change the toll and watch the line re-decide; click an agent to open its visit; open any ticket in the tally (link to its
-  visit); keyboard reaches every ticket.
-- Your terms: three sliders and one switch re-run the day instantly; the headline and the tally
-  update; reset.
-- A visit: edit a field in the receipt and watch the real signature check fail; put it back.
-- Agents: edit the errand; send (real POST); tick listings to show; sign and settle (real POST); see
-  the settlement verified.
-- Protocol: check each signature in the browser.
-- Reduced motion: every scene shows a still frame with a Next visit button; scroll stories show their end state.
+- The street plays by itself; "Run the test yourself" opens the Decision Lab.
+- The Decision Lab: pick one of three trips and the street shows it; change the test; start over.
+- Brands: put the deal and the claims in your offer and see who it turns away.
+- Agent makers: pick or write a sentence and the offer rules refuse it, hold it for review, or pass it.
+- How it works and Security: change one character of a signed receipt and it fails; put it back.
+- Developers: send a real visit to the door from your browser; break a real receipt.
+- Your logs: drop or paste an access log, or use the sample, and see each agent in it.
+- Doors: filter the 175 sites by kind and door.
+- Pilot: say who you are and write the request; copy it, or mail it.
+- The phone: Menu opens the sheet, Escape closes it.
+
+`design/drive.mjs` clicks through every one of these in a real browser.
 
 ## 10. The boring screens
 
-- Agents before the first send: the errand form is filled with a real example and the Send button is
-  the first step.
-- Loading: the button reads "Sending…". Failed: the error in plain words beside the button.
-- A visit id that does not exist: "There was no visit {id} today." with a link to today's tickets.
-- Phone: headline, then the street, then the toll; the tally wraps; controls full width.
-
-## 11. The three pages a buyer acts on (added 2026-12-09)
-
-The first eight pages show the idea working at a made-up store. These three are where a real buyer
-does something: looks up their own door, counts the agents in their own logs, asks for a pilot.
-
-| Page | Who it is for | Its payoff | What leads | Its one working object |
-|---|---|---|---|---|
-| Doors `/doors` | a head of retail media or monetisation | where your door stands next to everyone else's | "{shut} of {read} big sites tell a person's AI agent to stay out." / "{a} of {b} publishers and forums. {c} of {d} stores and marketplaces." (counted from the survey file) | a street of doors, one per site: find yours, open it, read what its robots.txt says in its own words |
-| Your logs `/audit` | the same person, or the engineer they forward it to | the agents already in your own log, without sending it anywhere | "{n} visits in this log came from an AI agent acting for a person." / "{m} of them read a page that carries your sponsored listings." | the log bench: open a log file, and every agent visit becomes an unpunched ticket in its agent's row; two prices you set turn the count into money |
-| Pilot `/pilot` | the same person, deciding | what trying costs and gives | "Run Eyeball beside your store for 30 days." / "You change nothing on your site until day 16, and you pay nothing until an agent does." | the 30 days as a strip you step through (day 1, days 2 to 15, days 16 to 30), each step showing what you give, what you get, and what that step said at the made-up store; then the request, written as you fill it in |
-
-**Observed, not made up.** Doors is real: 175 sites' robots.txt files read on the date the page
-states, each row linked to the file. It is the only page besides Why now that names real companies,
-and it says only what a file says. A robots.txt is a request, not a lock; the page says so once.
-Your logs starts on a made-up day of logs for Halden Goods (said once) and switches to the reader's
-own file, which never leaves the browser.
-
-**The door mark** (one per site, about 18 by 26 px, drawn like the ticket: 1.2px strokes, flat):
-
-| A site's door is | Shape |
-|---|---|
-| open: its file shuts out no AI agent this project can name | an open doorway filled with warm light (`--warm`), no leaf |
-| shut to crawlers only: it shuts out a named AI crawler, but none that comes for a person | a doorway half lit, a door leaf drawn across the other half |
-| shut: it tells at least one agent that comes for a person to stay out of the whole site | a closed door, outlined, with a bar across it, in red (`--bad`) |
-| unread: the site would not give our reader its robots.txt | a dashed outline, dark inside |
-
-**Your logs uses the ticket**, the mark this product already has for one agent visit: grey outline,
-unpunched (came free) for a visit that was let in, torn and red for one answered 401, 403 or 429.
-A log is a page of unpunched tickets. That is the picture.
-
-### Strings
-
-Nav, in this order: Today · Your terms · Your logs · Doors · Agents · Advertisers · Pricing · Pilot · Protocol · Why now.
-
-Doors
-- {shut} of {read} big sites tell a person's AI agent to stay out.
-- {a} of {b} publishers and forums. {c} of {d} stores and marketplaces.
-- Read from each site's own robots.txt on {date}. A robots.txt is a request, not a lock, so this is what sites say, not what they enforce.
-- Find a site · All · Stores · Marketplaces · Grocery · Delivery · Travel · Forums · Publishers
-- {name} tells {agents} to stay out of the whole site. / {name} shuts out AI crawlers, but no agent that comes for a person. / {name} names no AI agent to shut out. / {name} would not give our reader its robots.txt.
-- In its own words · Its robots.txt · Read {time}
-- Key, as words beside each mark: Shut to a person's agent · Shut to crawlers only · Open · Would not show its file
-- Section: The agents told to stay out most. {agent} · run by {maker} · {n} sites
-- Section: What the files say about AI. (lines quoted from the files, each with its source)
-- Closing: An open door earns nothing from an agent that skips the sponsored listings. Count the agents in your own logs (button) · Read why now
-
-Your logs
-- {n} visits in this log came from an AI agent acting for a person.
-- {m} of them read a page that carries your sponsored listings.
-- This is a made-up day of logs for Halden Goods. Open your own to see yours.
-- Open your access log (button) · It is read here in your browser. Nothing is sent anywhere.
-- Works with nginx, Apache, Cloudflare, CloudFront, Fastly, Vercel and Google Cloud logs, or a CSV with a user-agent column.
-- Reading… {n} lines · Couldn't read this file as an access log. It needs a user agent on every line. · Back to the made-up day
-- Section: Who came. {agent}, run by {maker} · {visits} visits · {listing} read a listing page · {refused} turned away
-- Came because a person asked · Crawling for an AI search index · Crawling to train a model
-- Showing the first {k} of {n} tickets. (only when capped)
-- Section: What those visits skipped. What your sponsored listings earn per 1,000 listing-page views · A toll to price these visits at
-- People making those {m} visits would have earned you {skipped} in sponsored listings. · At a {toll} toll, the {n} agent visits would have paid {atToll}.
-- Pages that carry your sponsored listings · Change these to your own paths.
-- This count is a floor. An agent that drives an ordinary browser looks like a person in a log.
-- Closing: Set your terms for these visits (button) · Run it beside your store for 30 days
-
-Pilot
-- Run Eyeball beside your store for 30 days.
-- You change nothing on your site until day 16, and you pay nothing until an agent does.
-- Day 1: the audit. You give one day of access logs. You get a count of the agents already visiting, and what their visits skipped.
-- Days 2 to 15: the shadow door. Eyeball prices each agent visit at your terms, beside your site. Nothing is served to an agent. You get the tally every morning.
-- Days 16 to 30: the live door. One category. Signed agents get your labelled sponsored listings, or pay your toll. You get every receipt.
-- You give · You get · At Halden Goods, the made-up store, this step said:
-- Section: What it costs. Nothing for the 30 days. After that, 12¢ of every dollar agents bring you. Nothing on a visit that pays nothing.
-- Section: When it stops. Any day you say.
-- Section: Ask for a pilot. Your store · Who sells your sponsored listings today · Agent visits a day, if you know · Where you want to start: The audit / The shadow door / The live door
-- Email this request (when a contact address is set) / Copy this request · Copied. Send it to the person who showed you this page.
-
-### What a visitor can do with their hands
-
-- Doors: type a site's name to find its door; filter by kind and the headline recounts; open a door
-  (click or Enter) to read its lines and follow the link to the file; arrow keys move between doors.
-- Your logs: open a file (button or drop), watch the tickets fill in as it reads; change the two
-  prices and the listing paths and the money recounts; go back to the made-up day.
-- Pilot: step through the three stages (buttons or arrow keys); fill in the request and watch it
-  written; copy it or email it.
-- Reduced motion: nothing flies; counts change in place.
+- An address that is not a page: isokra.ai's "Nothing here. We looked." with the way back.
+- Old addresses from the night street (`/terms`, `/advertisers`, `/protocol`, `/standoff`,
+  `/visits/[id]`) and isokra.ai's `/partners` redirect to the page that now answers them.
+- Signing a receipt shows "Signing it…"; a request the door refuses says why, in words.
+- Your logs, before a file: it leads with what to drop in.

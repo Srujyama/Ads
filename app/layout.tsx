@@ -1,36 +1,57 @@
 import type { Metadata, Viewport } from "next";
-import "./globals.css";
-import { display, mono, text } from "./fonts";
-import Link from "next/link";
-import { Top } from "@/components/Top";
-import { NAV } from "@/components/nav";
+import type { ReactNode } from "react";
+// The type and the stylesheets in the order isokra.ai loads them (src/main.tsx at 08ac86b).
+import "@fontsource-variable/red-hat-display/wght.css";
+import "@fontsource-variable/red-hat-text/wght.css";
+import "@fontsource-variable/red-hat-mono/wght.css";
+import "@/site/eyes/tokens.css";
+import "@/site/eyes/eyes.css";
+import "@/site/shell.css";
+import "@/site/page.css";
+import "@/site/parts/parts.css";
+import "@/site/home.css";
+import "@/site/pages/visual.css";
+import "@/site/pages/docs.css";
+import "@/site/pages/info.css";
+import "@/site/pages/explain.css";
+import "@/site/pages/lab.css";
+import "@/site/pages/brands.css";
+import "@/site/pages/retailers.css";
+import "@/site/pages/agents.css";
+import "@/site/pages/money.css";
+import "@/site/pages/developers.css";
+import "@/site/pages/audit.css";
+import "@/site/pages/doors.css";
+import "@/site/pages/pilot.css";
+import Frame from "@/site/Frame";
+import { pageMeta } from "@/site/meta";
+
+const origin = process.env.NEXT_PUBLIC_SITE_URL;
 
 export const metadata: Metadata = {
-  title: { default: "Eyeball: let AI agents shop your store, and pay their way", template: "%s · Eyeball" },
-  description:
-    "Agents skip your sponsored listings, so stores shut them out. Eyeball lets them in on fair terms: carry your listings to the person, or pay a toll. Both sides sign the receipt.",
+  ...pageMeta(
+    "Eyeball — Advertising for AI shopping agents",
+    "Eyeball hands a brand's offer to the AI shopping agents people send, labelled as paid, with a source for every claim. Then it shows whether the offer changed what the agent chose.",
+  ),
+  ...(origin ? { metadataBase: new URL(origin) } : {}),
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
 };
 
-export const viewport: Viewport = { themeColor: "#0a0d14" };
+export const viewport: Viewport = { themeColor: "#eef0ed" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable} ${mono.variable}`}>
+    <html lang="en">
       <body>
-        <a className="skip" href="#main">Skip to the page</a>
-        <Top />
-        <main id="main">{children}</main>
-        <footer className="foot">
-          <div className="wrap foot-in">
-            <div>
-              <p className="foot-brand">Eyeball</p>
-              <p>Halden Goods, its agents and its advertisers are made up. The rules and the signatures are real, and so is every robots.txt on Doors.</p>
-            </div>
-            <nav aria-label="All pages">
-              {NAV.map((n) => <Link key={n.href} href={n.href}>{n.label}</Link>)}
-            </nav>
-          </div>
-        </footer>
+        <div id="root">
+          <Frame>{children}</Frame>
+        </div>
       </body>
     </html>
   );

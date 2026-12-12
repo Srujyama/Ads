@@ -1,0 +1,1396 @@
+/* The shared parts (src/site/parts/* and platform.tsx). Owned by the system lane; every page may
+   use these classes, so a page never restyles them in its own sheet without a page-scoped selector. */
+
+/* ---- Token, Screen and Step (platform.tsx) ---- */
+/* A compact signed token: header, claims, signature */
+.tok {
+  font-family: var(--mono);
+  font-size: var(--s-label);
+  line-height: 1.55;
+  word-break: break-all;
+  color: var(--ink);
+  max-height: calc(1.55em * 5);
+  overflow: hidden;
+  mask-image: linear-gradient(180deg, var(--ink) 70%, transparent);
+}
+.tok-h {
+  color: var(--muted);
+}
+.tok-s {
+  color: var(--quiet);
+}
+
+/* The workspace, drawn small: same bar, same question, the answer as its headline */
+.scr {
+  margin: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--paper);
+  overflow: hidden;
+}
+.scr-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.scr-brand {
+  font-family: var(--display);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.scr-tab {
+  margin-left: 4px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.scr-body {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 18px;
+  padding: 16px 16px 18px;
+}
+.scr.is-bare .scr-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.scr-rail {
+  display: grid;
+  gap: 7px;
+  align-content: center;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+}
+.scr-rail li {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scr-rail li::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 1px;
+  margin-right: 5px;
+  vertical-align: middle;
+  background: var(--line-2);
+}
+.scr-rail li.is-on {
+  color: var(--ink);
+  font-weight: 600;
+}
+.scr-rail li.is-on::before {
+  width: 14px;
+  background: var(--ink);
+}
+.scr-main {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+.scr-ask {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.scr-ask .e-mono {
+  font-size: 9px;
+  color: var(--muted);
+}
+.scr-answer {
+  font-family: var(--display);
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.scr-quiet {
+  color: var(--quiet);
+}
+.scr-under {
+  font-size: 11px;
+  color: var(--muted);
+}
+.scr-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--ink);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--ink-2);
+}
+.scr-row + .scr-row {
+  border-top-color: var(--line);
+}
+.scr-row-name {
+  flex: 1;
+  font-family: var(--text);
+  font-size: 11.5px;
+  color: var(--ink);
+}
+.scr-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--ink);
+}
+.scr-dot.is-hollow {
+  background: none;
+  border: 1px solid var(--ink);
+}
+.scr-fake-btn {
+  justify-self: start;
+  padding: 7px 11px;
+  border-radius: var(--r);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 11px;
+}
+.scr-fake-btn.is-quiet {
+  background: var(--white);
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+}
+.scr-field {
+  display: grid;
+  gap: 3px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+}
+.scr-field .scr-val {
+  padding: 6px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+  font-family: var(--text);
+  font-size: 11px;
+  color: var(--ink);
+}
+.scr-field.is-flag .scr-val {
+  border-color: var(--flag);
+}
+.scr-field .scr-why {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--flag-ink);
+}
+.scr-cap {
+  padding: 6px 10px;
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+/* Onboarding: numbered steps, words beside the screen they happen on */
+.steps {
+  border-top: 1px solid var(--ink);
+}
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px 64px;
+  align-items: start;
+  padding: 44px 0 52px;
+  border-bottom: 1px solid var(--line);
+}
+.step-say {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  position: sticky;
+  top: 96px;
+}
+.step-n {
+  color: var(--muted);
+}
+.step-n span {
+  color: var(--faint);
+}
+.step-body {
+  display: grid;
+  gap: 12px;
+  max-width: 460px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.step-body .e-link.is-plain {
+  justify-self: start;
+}
+.step-art {
+  min-width: 0;
+}
+.onb {
+  margin-top: 72px;
+}
+@media (max-width: 899px) {
+  .step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding: 32px 0 36px;
+  }
+  .step-say {
+    position: static;
+  }
+  .scr-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scr-rail {
+    display: none;
+  }
+}
+
+/* ---- Pick (parts/Pick.tsx) ---- */
+.b2a-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+.b2a-pick > .e-label {
+  color: var(--faint);
+}
+.b2a-pick .e-link {
+  min-height: 32px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.b2a-pick .e-link.is-on {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--iris);
+  text-decoration-thickness: 2px;
+}
+.b2a-pick .e-link:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---- The made-up dishwasher offer's claims and terms (parts/sampleOffer.ts; Replay, Agents) ---- */
+.b2a-claims {
+  border-top: 1px solid var(--ink);
+}
+.b2a-claims li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.b2a-claim {
+  font-weight: 500;
+}
+.b2a-source {
+  font-family: var(--mono);
+  font-size: var(--s-label);
+  color: var(--muted);
+}
+.b2a-claims li.is-weak .b2a-claim {
+  color: var(--muted);
+}
+.b2a-claims li.is-weak .b2a-source,
+.b2a-claims li.is-struck .b2a-source {
+  color: var(--flag-ink);
+}
+.b2a-claims li.is-struck .b2a-claim {
+  color: var(--flag-ink);
+  text-decoration: line-through;
+  text-decoration-color: var(--flag);
+}
+.b2a-terms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: var(--s-small);
+}
+
+/* ---- Receipt rows (Replay, Agents) ---- */
+.rp-rows .e-row {
+  font-size: var(--s-small);
+  color: var(--muted);
+}
+.rp-rows .e-row strong {
+  font-weight: 500;
+  color: var(--ink);
+  text-align: right;
+}
+
+/* ---- Rows: a name on a leader, the value beside it, a note under the value ----
+   Every list on these pages runs to the end of its section's rule, and every value starts
+   at the same place, so the eye finds the values in one column all the way down a page. */
+.doc-rows {
+  --name: 348px;
+}
+.doc-row {
+  display: grid;
+  grid-template-columns: var(--name) minmax(0, 1fr);
+  column-gap: 14px;
+  padding: 10px 0;
+}
+.doc-row + .doc-row {
+  border-top: 1px solid var(--line);
+}
+.doc-rows.is-major > .doc-row:first-child {
+  border-top: 1px solid var(--ink);
+}
+.doc-row dt {
+  display: flex;
+  align-items: baseline;
+  align-self: start;
+  gap: 10px;
+  min-width: 0;
+  font-weight: 500;
+}
+.doc-row dt > span:first-child {
+  min-width: 0;
+}
+.doc-row dd {
+  min-width: 0;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.doc-row dd .e-mono,
+.doc-row dt .e-mono {
+  font-size: var(--s-small);
+  font-weight: 400;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.doc-note {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--s-small);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* ---- Lines: one plain sentence a row ----
+   The rule runs the full width; the sentence stops short of it so a line stays readable. */
+.doc-lines li {
+  padding: 10px max(0px, calc(100% - 720px)) 10px 0;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.doc-lines li + li {
+  border-top: 1px solid var(--line);
+}
+.doc-lines a,
+.doc-row dd a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+}
+.doc-lines a:hover,
+.doc-row dd a:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* ---- Copy (parts/Copy.tsx) ---- */
+.doc-copy {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: none;
+}
+.doc-copy-word {
+  padding: 2px 0;
+}
+.doc-copy-said {
+  font-family: var(--mono);
+  font-size: var(--s-label);
+  color: var(--ink);
+}
+
+@media (max-width: 719px) {
+  .doc-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .doc-row dt .e-lead-dots {
+    display: none;
+  }
+}
+
+/* ---- AgentMark (parts/AgentMark.tsx): one made-up agent, its result for the brand ----
+   The street's agent, front on: solid ink when it chose the brand, pale when it chose another,
+   pale with its back turned when the brand never made its shortlist, an ink outline when the
+   paid label lost it. 7 by 11 squares of --u px. */
+.am {
+  --u: 2;
+  display: block;
+  flex: none;
+  width: calc(7px * var(--u));
+  height: calc(11px * var(--u));
+}
+.am-ink {
+  fill: var(--ink);
+}
+.am-pale {
+  fill: var(--line-2);
+}
+/* its back turned is the faintest: the brand never made its shortlist */
+.am-pale.is-out {
+  fill: var(--line);
+}
+.am .am-face {
+  fill: var(--white);
+}
+.am .am-line {
+  fill: var(--ink);
+}
+/* drawn as the street's own agent (AgentMark `look`): its colours are its own, 7 by 14 squares;
+   one that chose another shop is its colour faded */
+.am.has-look {
+  height: calc(14px * var(--u));
+}
+.am .am-lens {
+  fill: var(--ink);
+}
+.am.has-look.is-pale {
+  opacity: 0.4;
+}
+/* still deciding: its lens looks left, ahead, right, ahead */
+.am-look {
+  fill: var(--ink-2);
+  opacity: 0;
+  animation: am-look-side 1.2s steps(1, end) infinite;
+}
+.am-look-2 {
+  animation-name: am-look-mid;
+}
+.am-look-3 {
+  animation-delay: -0.6s;
+}
+@keyframes am-look-side {
+  0% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes am-look-mid {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .am-look {
+    animation: none;
+  }
+  .am-look-2 {
+    opacity: 1;
+  }
+}
+
+/* ---- AgentRows (parts/AgentRows.tsx): the same agents three ways, a count at the end ---- */
+.ar {
+  container: ar / inline-size;
+  /* the room after every fifth agent: the rows read as a tally */
+  --ar-five: 10px;
+}
+.ar.is-compact {
+  --ar-five: 7px;
+}
+.ar-rows {
+  display: grid;
+  gap: 22px;
+}
+.ar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  grid-template-areas:
+    "name count"
+    "marks count";
+  column-gap: 20px;
+  row-gap: 6px;
+  align-items: end;
+}
+.ar-name {
+  grid-area: name;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.ar-name b {
+  font-weight: 600;
+}
+.ar-what {
+  color: var(--muted);
+}
+.ar-marks {
+  grid-area: marks;
+  display: grid;
+  grid-template-columns: var(--ar-tracks, repeat(var(--n, 40), minmax(0, 1fr)));
+}
+.ar-m {
+  grid-column: var(--ar-col, auto);
+  display: grid;
+  place-items: center;
+  padding: 5px 0;
+  border-radius: 2px;
+  cursor: default;
+}
+.ar.is-open .ar-m {
+  cursor: pointer;
+}
+.ar-m:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.ar-m.is-agent {
+  background: var(--paper-2);
+}
+/* what the offer won: a green wash behind the mark, never a recoloured mark */
+.ar-m.is-won {
+  background: var(--won-wash);
+}
+/* the wash carries on over the room between two groups of five when both sides were won */
+.ar-m.is-bridged {
+  position: relative;
+}
+.ar-m.is-bridged::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: var(--ar-five);
+  background: var(--won-wash);
+}
+.ar-m.is-on {
+  outline: 1px solid var(--ink);
+  outline-offset: -1px;
+}
+.ar-m.is-open {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.ar-count {
+  grid-area: count;
+  display: grid;
+  gap: 6px;
+  padding-bottom: 4px;
+  line-height: 1;
+}
+.ar-num {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ar-n {
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.ar-word {
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+/* what the offer added over better facts: the payoff, in the one green */
+.ar-gain,
+.ar-loss {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.ar-gain {
+  color: var(--iris-ink);
+}
+.ar-loss {
+  color: var(--ink-2);
+}
+.ar-readout {
+  max-width: 52em;
+  min-height: 3em;
+  margin-top: 18px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+/* With `tally`: the agents the offer won and lost, named under their own marks in the offer's
+   row. Each one it lost is drawn as an outline (AgentMark `lost`). */
+.ar-tally {
+  grid-area: tally;
+  display: grid;
+  grid-template-columns: var(--ar-tracks, repeat(var(--n, 40), minmax(0, 1fr)));
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--ink-2);
+}
+.ar-tally > span {
+  white-space: nowrap;
+}
+.ar-tally-lost {
+  padding-right: 4px;
+}
+.ar-tally-won {
+  padding-left: 4px;
+  color: var(--iris-ink);
+}
+@container ar (min-width: 760px) {
+  .ar-row.has-tally {
+    grid-template-areas:
+      "name count"
+      "marks count"
+      "tally .";
+  }
+}
+@container ar (min-width: 1000px) {
+  .ar:not(.is-compact) .ar-m .am {
+    --u: 3;
+  }
+}
+.ar.is-compact .ar-rows {
+  gap: 16px;
+}
+.ar.is-compact .ar-n {
+  font-size: 32px;
+}
+/* Under 760px of room the rows stand side by side as stacks of four across. */
+@container ar (max-width: 759px) {
+  .ar-rows {
+    grid-template-columns: repeat(var(--rows, 3), minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    gap: 10px 14px;
+  }
+  /* each stack takes the three shared rows, so names, marks and counts line up across */
+  .ar-row {
+    grid-row: span 3;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-template-areas:
+      "name"
+      "marks"
+      "count";
+    row-gap: 10px;
+    align-items: start;
+  }
+  .ar-name {
+    align-self: end;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .ar-what {
+    display: none;
+  }
+  .ar-marks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 2px;
+  }
+  .ar-m {
+    grid-column: auto;
+    padding: 2px 0;
+  }
+  .ar-m.is-bridged::after {
+    display: none;
+  }
+  .ar .ar-m .am {
+    --u: 3;
+  }
+  .ar-count {
+    padding-bottom: 0;
+  }
+  .ar-n,
+  .ar.is-compact .ar-n {
+    font-size: 30px;
+  }
+  .ar-gain,
+  .ar-loss {
+    font-size: 18px;
+  }
+  .ar-readout {
+    font-size: 15px;
+  }
+  /* four across, the columns no longer line up with one row: the readout says it instead */
+  .ar-tally {
+    display: none;
+  }
+}
+
+/* ---- OfferCard (parts/OfferCard.tsx): the offer as the agent receives it ---- */
+.oc {
+  margin: 0;
+  padding: 24px 28px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.oc-head {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ink);
+}
+.oc-paid {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.oc-product {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  margin-top: 4px;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.oc-price {
+  font-variant-numeric: tabular-nums;
+}
+.oc-claims li,
+.at-claims li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  padding: 14px 0 15px;
+  border-bottom: 1px solid var(--line);
+}
+.oc-mark {
+  padding-top: 6px;
+  color: var(--ink);
+}
+.oc-mark svg {
+  display: block;
+}
+.oc-say {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.oc-claim {
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.oc-source {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.oc-verdict {
+  color: var(--ink-2);
+}
+/* orange only for a source that doesn't check out, or a line the rules refused */
+:is(.oc-claims, .at-claims) li.is-off .oc-mark,
+.oc-claims li.is-struck .oc-mark {
+  color: var(--flag);
+}
+:is(.oc-claims, .at-claims) li.is-off .oc-verdict,
+.oc-claims li.is-struck .oc-verdict {
+  color: var(--flag-ink);
+}
+.oc-claims li.is-struck .oc-claim {
+  color: var(--ink-2);
+  text-decoration: line-through;
+  text-decoration-color: var(--flag);
+}
+.oc-aside {
+  align-self: start;
+  max-width: 13em;
+  padding-top: 2px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  text-align: right;
+}
+.oc-terms {
+  display: grid;
+  gap: 2px;
+  padding: 14px 0 16px 32px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.oc-terms-name {
+  font-size: 14px;
+  color: var(--muted);
+}
+.oc-terms.is-none span:last-child {
+  color: var(--muted);
+}
+.oc-note {
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.oc.is-compact {
+  padding: 18px 20px 4px;
+}
+.oc.is-compact .oc-product {
+  font-size: 19px;
+}
+.oc.is-compact .oc-claims li {
+  padding: 11px 0 12px;
+}
+.oc.is-compact .oc-claim {
+  font-size: 16px;
+}
+
+/* ---- AgentTrace (parts/AgentTrace.tsx): one agent's decision ---- */
+.at {
+  container: at / inline-size;
+  padding: 28px 32px 32px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.at:focus {
+  outline: 0;
+}
+.at:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.at-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 20px;
+  align-items: start;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--ink);
+}
+.at-mark {
+  --u: 6;
+  margin-top: 6px;
+}
+.at-who {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.at-chose {
+  margin-top: 4px;
+  font-family: var(--display);
+  font-size: clamp(26px, 2.4vw, 32px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.at-why {
+  max-width: 40em;
+  margin-top: 8px;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.at-close {
+  padding: 4px 0;
+  font-size: 15px;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+}
+.at-close:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+}
+.at-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 48px;
+}
+.at-label {
+  margin: 26px 0 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.at-ask {
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.at-shelf li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  padding: 9px 0 10px;
+  border-top: 1px solid var(--line);
+}
+.at-shelf li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.at-shelf li.is-brand {
+  background: var(--paper);
+}
+.at-place {
+  padding-left: 4px;
+  font-family: var(--display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.at-name b {
+  font-weight: 600;
+}
+.at-price {
+  padding-right: 4px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.at-price s {
+  margin-right: 6px;
+  color: var(--muted);
+}
+.at-note {
+  grid-column: 2 / 4;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.at-shelf li.is-out .at-name,
+.at-shelf li.is-out .at-price {
+  color: var(--muted);
+}
+.at-shelf li.is-out .at-name {
+  text-decoration: line-through;
+  text-decoration-color: var(--line-2);
+}
+.at-claims li {
+  grid-template-columns: 22px minmax(0, 1fr);
+  padding: 12px 0 13px;
+}
+.at-claims li:first-child {
+  border-top: 1px solid var(--line);
+}
+.at-plain {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.at-ways li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  color: var(--muted);
+}
+.at-ways li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.at-ways li.is-here {
+  color: var(--ink);
+}
+.at-ways b {
+  font-weight: 600;
+  color: var(--ink);
+}
+@container at (max-width: 719px) {
+  .at-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .at-mark {
+    --u: 4;
+  }
+  .at-close {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 14px;
+  }
+  .at-parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 719px) {
+  .oc {
+    padding: 20px 18px 4px;
+  }
+  .oc-claims li {
+    grid-template-columns: 22px minmax(0, 1fr);
+  }
+  .oc-aside {
+    grid-column: 2;
+    max-width: none;
+    padding-top: 6px;
+    text-align: left;
+  }
+  .at {
+    padding: 22px 18px 24px;
+  }
+}
+
+/* ---- Scene (parts/Scene.tsx): a small piece of the street, playing one thing once ----
+   No frame round it: the stretch of street thins out into the paper at both ends, the way the
+   home's street does. Its words are pinned over the figures they are about (parts/scenes.ts). */
+.scn {
+  /* a definite width of its own, so it holds its size in a shrink-to-fit column too */
+  width: var(--scn-max, 680px);
+  max-width: 100%;
+  margin: 0;
+}
+.scn-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / var(--scn-ratio, 0.62);
+  overflow: hidden;
+  background: var(--paper);
+}
+.scn-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.scn-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scn-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  max-width: min(250px, 70%);
+  padding: 6px 10px 7px;
+  background: var(--white);
+  border: 1px solid var(--ink);
+  border-radius: var(--r);
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink-2);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.24s steps(3),
+    visibility 0s 0.24s;
+  will-change: transform;
+}
+.scn-tag b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.scn-tag.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.24s steps(3);
+}
+/* a line from the words to the figure they are about, on whichever side they landed */
+.scn-tag::after {
+  content: "";
+  position: absolute;
+  left: var(--scn-tick, 50%);
+  top: 100%;
+  width: 1px;
+  height: var(--scn-len, 13px);
+  background: var(--ink);
+}
+.scn-tag[data-side="below"]::after {
+  top: auto;
+  bottom: 100%;
+}
+.scn-tag[data-side="right"]::after,
+.scn-tag[data-side="left"]::after {
+  top: var(--scn-tick, 50%);
+  width: var(--scn-len, 13px);
+  height: 1px;
+}
+.scn-tag[data-side="right"]::after {
+  left: auto;
+  right: 100%;
+}
+.scn-tag[data-side="left"]::after {
+  left: 100%;
+}
+/* the store's own assistant, in the store's colours */
+.scn-tag.is-store {
+  border-color: var(--ink-2);
+}
+.scn-cap {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* shop: the offer the agent reads at the door, a tick and a cross landing as it reads */
+.scn-card {
+  gap: 6px;
+  max-width: min(268px, 76%);
+  padding: 9px 12px 10px;
+  border-color: var(--line-2);
+  border-top: 3px solid var(--ink);
+}
+.scn-card::after {
+  background: var(--line-2);
+}
+.scn-card-who {
+  font-weight: 600;
+  color: var(--ink);
+}
+.scn-claim {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  color: var(--ink);
+}
+.scn-mark {
+  padding-top: 4px;
+  color: var(--ink);
+  visibility: hidden;
+}
+.scn-mark.is-shown {
+  visibility: visible;
+}
+.scn-claim.is-off .scn-mark {
+  color: var(--flag);
+}
+
+/* refused: the offer as the brand sent it, the line that gives an order struck and stamped */
+.scn-sheet {
+  gap: 4px;
+  max-width: min(300px, 86%);
+  padding: 9px 12px 11px;
+  border-color: var(--line-2);
+  border-top: 3px solid var(--ink);
+}
+
+.scn-sheet-who {
+  font-weight: 600;
+  color: var(--ink);
+}
+.scn-sheet-line {
+  color: var(--ink);
+}
+.scn-sheet-line + .scn-sheet-line {
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+/* room at the line's end for the stamp, so the stamp never hides the words it refuses */
+.scn-order {
+  position: relative;
+  padding-right: 64px;
+}
+.scn-order.is-struck {
+  color: var(--flag-ink);
+  text-decoration: line-through;
+  text-decoration-color: var(--flag);
+  text-decoration-thickness: 2px;
+}
+.scn-stamp {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  padding: 1px 7px 2px;
+  border: 2px solid var(--flag);
+  border-radius: 2px;
+  background: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--flag-ink);
+  transform: rotate(-7deg) scale(1.6);
+  opacity: 0;
+  transition:
+    transform 0.18s steps(3),
+    opacity 0.18s steps(3);
+}
+.scn-stamp.is-shown {
+  transform: rotate(-7deg) scale(1);
+  opacity: 1;
+}
+
+/* What an agent (or the eye) says: a speech bubble over its head, its tail at the one speaking
+   (parts/scenes.ts makes them; --scn-tick is where the tail leaves the bubble, --scn-len how far
+   it reaches). A tick or a cross opens a claim it read; the one green is for what the offer won. */
+.scn-say {
+  --say-bg: var(--white);
+  --say-ink: var(--ink);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  width: max-content;
+  max-width: min(272px, 74%);
+  margin: 0;
+  padding: 6px 11px 7px;
+  background: var(--say-bg);
+  border: 1px solid var(--say-ink);
+  border-radius: var(--r);
+  font-size: 15px;
+  line-height: 1.32;
+  color: var(--ink);
+  text-wrap: balance;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s steps(3),
+    visibility 0s 0.2s;
+  will-change: transform;
+}
+.scn-say.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.2s steps(3);
+}
+/* a word with no room to be read clear of the others waits, faded out (parts/scenes.ts) */
+.scn-tag.is-crowded,
+.scn-say.is-crowded {
+  opacity: 0;
+}
+.scn-say.is-won {
+  --say-bg: color-mix(in srgb, var(--won-wash) 70%, var(--white));
+  --say-ink: var(--iris-ink);
+}
+.scn-say-who {
+  display: block;
+  font-weight: 600;
+}
+.scn-say-mark {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  color: var(--ink);
+}
+.scn-say-mark.is-cross {
+  color: var(--flag);
+}
+/* the tail: a wedge in the bubble's edge colour, and one in its paper inside it, opening the edge */
+.scn-say::before,
+.scn-say::after {
+  content: "";
+  position: absolute;
+  border-style: solid;
+  border-color: transparent;
+}
+.scn-say[data-side="above"]::before {
+  top: 100%;
+  left: calc(var(--scn-tick, 50%) - 6px);
+  border-width: max(6px, var(--scn-len, 8px)) 6px 0;
+  border-top-color: var(--say-ink);
+}
+.scn-say[data-side="above"]::after {
+  top: calc(100% - 1px);
+  left: calc(var(--scn-tick, 50%) - 4.5px);
+  border-width: max(4px, calc(var(--scn-len, 8px) - 3px)) 4.5px 0;
+  border-top-color: var(--say-bg);
+}
+.scn-say[data-side="below"]::before {
+  bottom: 100%;
+  left: calc(var(--scn-tick, 50%) - 6px);
+  border-width: 0 6px max(6px, var(--scn-len, 8px));
+  border-bottom-color: var(--say-ink);
+}
+.scn-say[data-side="below"]::after {
+  bottom: calc(100% - 1px);
+  left: calc(var(--scn-tick, 50%) - 4.5px);
+  border-width: 0 4.5px max(4px, calc(var(--scn-len, 8px) - 3px));
+  border-bottom-color: var(--say-bg);
+}
+.scn-say[data-side="right"]::before {
+  right: 100%;
+  top: calc(var(--scn-tick, 50%) - 6px);
+  border-width: 6px max(6px, var(--scn-len, 8px)) 6px 0;
+  border-right-color: var(--say-ink);
+}
+.scn-say[data-side="right"]::after {
+  right: calc(100% - 1px);
+  top: calc(var(--scn-tick, 50%) - 4.5px);
+  border-width: 4.5px max(4px, calc(var(--scn-len, 8px) - 3px)) 4.5px 0;
+  border-right-color: var(--say-bg);
+}
+.scn-say[data-side="left"]::before {
+  left: 100%;
+  top: calc(var(--scn-tick, 50%) - 6px);
+  border-width: 6px 0 6px max(6px, var(--scn-len, 8px));
+  border-left-color: var(--say-ink);
+}
+.scn-say[data-side="left"]::after {
+  left: calc(100% - 1px);
+  top: calc(var(--scn-tick, 50%) - 4.5px);
+  border-width: 4.5px 0 4.5px max(4px, calc(var(--scn-len, 8px) - 3px));
+  border-left-color: var(--say-bg);
+}
+
+/* In the street's light (parts/light.ts sets [data-light]): at dusk and at night the picture has a
+   sky. Bubbles and tags stay on their paper; the line that joins a tag to its figure stays seen
+   against the dark. */
+:is([data-light="dusk"], [data-light="night"]) .scn-tag::after {
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+@media (max-width: 719px) {
+  .scn-box {
+    aspect-ratio: 1 / var(--scn-ratio-narrow, 0.86);
+  }
+  .scn-tag {
+    font-size: 14px;
+    max-width: min(210px, 64%);
+  }
+  .scn-say {
+    max-width: min(224px, 72%);
+    padding: 5px 9px 6px;
+    font-size: 14px;
+  }
+  .scn-card {
+    max-width: min(240px, 78%);
+  }
+  .scn-sheet {
+    max-width: min(270px, 92%);
+  }
+}

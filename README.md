@@ -33,12 +33,14 @@ agent makers, and they are the ones losing money to agents today.
 
 ## What runs
 
-- **Site** (Next.js 16, `app/`): Today `/`, Your terms `/terms`, a visit's receipts `/visits/[id]`,
-  Your logs `/audit` (count the AI agents in a day of your own access logs, in your browser),
-  Doors `/doors` (what 175 real sites' robots.txt files tell AI agents), Agents `/agents` (a live
-  console that signs real requests from your browser), Advertisers `/advertisers`, Pricing
-  `/pricing`, Pilot `/pilot` (the 30-day offer), Protocol `/protocol`, Why now `/standoff` (real,
-  sourced news).
+- **Site** (Next.js 16): the pages and words of [isokra.ai](https://isokra.ai), Eyeball's
+  brand-side site, ported page for page into `site/` (the street `/`, the Decision Lab `/lab`,
+  Brands, Retailers, Publishers, Agent makers, How it works, Security, Questions, Company, Privacy,
+  Sources, Changelog). Five pages are this repo's own, in the same look: Developers `/developers`
+  (the door API, with a visit you send from your browser and a receipt you can break), Pricing
+  `/pricing` (the store's terms and the 12%), Your logs `/audit` (count the AI agents in your own
+  access log, in your browser), Doors `/doors` (what 175 real sites' robots.txt files tell AI agents,
+  and the dated record of stores and agent makers), and Pilot `/pilot` (the 30-day offer).
 - **API**: `GET /.well-known/eyeball.json`, `POST /api/v1/visit`, `POST /api/v1/report`,
   `GET /api/v1/visits/[id]`, `GET /api/v1/keys`.
 - **Example agent**: `npm run agent -- http://127.0.0.1:3100` signs a visit, takes a listing,
@@ -65,11 +67,12 @@ agent makers, and they are the ones losing money to agents today.
   `docs/research/05-door-survey.md`.
 
 **Two kinds of number, kept apart.** The demo is made up: Halden Goods, its agents and its
-advertisers are invented; one deterministic day (`lib/eyeball/sim.ts`) drives every number on the
-demo pages, the API applies the same rules, and the audit's sample log (`lib/audit/sample.ts`) is
-invented too. The door survey is observed: real files from real sites, read on the date shown. The
-signatures are real Ed25519 (WebCrypto), but the demo keys are derived from public seeds and must
-never guard anything real.
+advertisers are invented; one deterministic day (`lib/eyeball/sim.ts`) drives the numbers on
+Pricing and Pilot, the API applies the same rules, and the audit's sample log (`lib/audit/sample.ts`)
+is invented too. So are the street and the Decision Lab that isokra.ai's pages run in your browser
+(Fennick and its neighbours, `site/lab/`). The door survey is observed: real files from real
+sites, read on the date shown. The signatures are real Ed25519 (WebCrypto), but the demo keys are
+derived from public seeds and must never guard anything real.
 
 ## The plan
 
@@ -81,18 +84,25 @@ never guard anything real.
 | [`docs/04-gtm.md`](docs/04-gtm.md) | Who we sell to first, the offer, the words, the channels, the calendar to May 2027 |
 | [`docs/05-pmf.md`](docs/05-pmf.md) | The six things that must be true, the tests, dated gates and stop rules |
 | [`docs/06-pilot.md`](docs/06-pilot.md) | The 30-day pilot, what data moves, the letter a store signs |
-| [`docs/07-accounts.md`](docs/07-accounts.md) | Named accounts joined to their own robots.txt, printed by `npm run accounts` |
-| [`docs/08-outreach.md`](docs/08-outreach.md) | First emails, follow-ups, the first conversation, the demo |
-| [`docs/09-fundraising.md`](docs/09-fundraising.md) | Programmes and deadlines, the story, drafted application answers |
 | [`docs/research/`](docs/research/) | The sourced facts behind all of it, each with a confidence mark |
+
+Four files stay on the founders' disks and out of this public repository (`.gitignore`): the
+named accounts (`docs/07-accounts.md`, `data/accounts.csv`, printed by `npm run accounts`), the
+research that names people at those companies (`docs/research/03`), the outreach drafts
+(`docs/08`) and the fundraising plan (`docs/09`, `docs/research/04`).
 
 No buyer has been spoken to yet. The plan starts there.
 
 ## Layout
 
 ```
-app/              pages, API routes, globals.css (the whole design system)
-components/       Top (nav), Ticket (the mark), Door (the home scene), Tally
+app/              routes: one thin page.tsx per page (its title and description), layout.tsx (the
+                  fonts and every stylesheet, in isokra.ai's order), the API, .well-known/
+site/             isokra.ai's site (../eyeball at 08ac86b): Shell (header, footer), Page (head,
+                  sections, closing), Home and home/ (the street), pages/ (one per page, with their
+                  CSS), parts/, lab/ (the Decision Lab), eyes/ (tokens.css, the marks), borrowed/
+                  (the offer rules and receipt crypto its demos run in your browser)
+public/           icons, the social card, downloads/ (the pilot's evaluation kit)
 lib/eyeball/      world.ts (the made-up store), sim.ts (the day), protocol.ts (the messages),
                   live.ts (the live door), crypto.ts (Ed25519 + canonical JSON), view.ts
 lib/audit/        parse.ts (log formats), visitors.ts (who a user agent is), audit.ts, sample.ts,
@@ -108,7 +118,8 @@ data/             door-survey/ (stores.json, latest.json, raw files by date), ac
 examples/         agent.mjs, a dependency-free agent
 tests/            vitest: the day's invariants, receipts, the live door, the audit, robots.txt,
                   the shadow tally, the carry test, Web Bot Auth signatures
-design/           CONCEPT.md, identity.json, BUILDER.md (the house design record)
+design/           CONCEPT.md, identity.json (the design record), routes.mjs (every page
+                  answers with a headline and no dead links), drive.mjs (the browser drive)
 docs/             the plan (01 to 09), research/, experiments/, customer/ (empty until someone is
                   spoken to), 00-decision-log.md; history/ holds the CHOSEN docs
 ```
@@ -119,6 +130,7 @@ docs/             the plan (01 to 09), research/, experiments/, customer/ (empty
 npm install
 npm run dev          # http://127.0.0.1:3100
 npm run verify       # typecheck, lint, tests, build
+node design/routes.mjs            # every page answers 200, with a headline, and no dead links
 npm run audit-log -- --sample     # the log audit on a made-up day; give it a file for a real one
 npm run shadow -- --sample        # price a made-up day of agent visits; give it visits.jsonl campaigns.csv
 npm run carry -- --plan           # the carry test's trials; --emit, --score, --mock
@@ -130,4 +142,5 @@ npm run market       # print the tables in docs/02-market.md
 ```
 
 The previous product (CHOSEN, a benchmark of what AI assistants choose) is tagged
-`chosen-index-final`.
+`chosen-index-final`. The night-street site this repo had before it took isokra.ai's pages is
+tagged `night-street`.

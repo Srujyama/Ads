@@ -1,0 +1,143 @@
+/* Retailers (pages/Retailers.tsx). Owned by the brands + retailers lane. Its first screen takes
+   the Brands layout (br-top, br-h1, br-side, br-go and the street's box) from brands.css, which
+   every page loads. */
+
+/* ---- What stays yours: three things, each with the part of the format that keeps it ---- */
+.rt-yours {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto auto;
+  gap: 0 40px;
+}
+/* each column takes the three shared rows, so the boxes, the names and the words line up across */
+.rt-keep {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 10px;
+  align-content: start;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.rt-keep h3 {
+  margin-top: 14px;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.rt-keep-thing {
+  display: flex;
+  align-items: center;
+  min-height: 96px;
+  padding: 20px 22px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.rt-paid {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.rt-struck {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.rt-struck-mark {
+  padding-top: 5px;
+  color: var(--flag);
+}
+.rt-struck-mark svg {
+  display: block;
+}
+.rt-struck s {
+  display: block;
+  color: var(--ink-2);
+  text-decoration-color: var(--flag);
+}
+.rt-struck-why {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  color: var(--flag-ink);
+}
+.rt-signed {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.rt-signed svg {
+  flex: none;
+  display: block;
+}
+.rt-terms {
+  max-width: 40em;
+  margin-top: 56px;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* ---- What works today ---- */
+.rt-today {
+  border-top: 1px solid var(--ink);
+}
+.rt-today li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 40px;
+  align-items: baseline;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+/* ---- The ask ---- */
+.rt-ask .close {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.rt-ask .close-say {
+  max-width: 21em;
+}
+.rt-ask .close > div {
+  justify-items: start;
+  max-width: 34em;
+  text-align: left;
+}
+
+@media (max-width: 899px) {
+  .rt-yours {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 40px;
+  }
+  .rt-keep {
+    grid-row: auto;
+    grid-template-rows: none;
+  }
+  .rt-keep-thing {
+    min-height: 0;
+  }
+}
+@media (max-width: 719px) {
+  .rt-today li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rt-today li a {
+    justify-self: start;
+  }
+}
